@@ -4,6 +4,7 @@
   python -m app.cli load-company plik.json # wczytuje dane sprzedawcy
   python -m app.cli set-series 2026 66     # następna faktura: FV 67/2026
   python -m app.cli init-admin --out /root/invoice-admin.pw  # losowe hasło → hash do .env, hasło do pliku
+  python -m app.cli password-from-file /root/invoice-admin.pw # hash z hasła zapisanego w pliku
   echo '{...}' | python -m app.cli load-company -              # dane firmy ze stdin
 """
 import argparse
@@ -40,6 +41,8 @@ def main(argv=None):
     sub.add_parser("gen-secret")
     ia = sub.add_parser("init-admin")
     ia.add_argument("--out", required=True, help="plik, do którego trafi hasło (chmod 600)")
+    pf = sub.add_parser("password-from-file")
+    pf.add_argument("path")
     lc = sub.add_parser("load-company")
     lc.add_argument("path")
     ss = sub.add_parser("set-series")
@@ -62,6 +65,12 @@ def main(argv=None):
         out.write_text(pw + "\n", encoding="utf-8")
         os.chmod(out, 0o600)
         print(f"Hasło zapisane w {out}. Zrestartuj usługę: systemctl restart invoice")
+    elif args.cmd == "password-from-file":
+        pw = Path(args.path).read_text(encoding="utf-8").strip()
+        if len(pw) < 8:
+            sys.exit("Hasło w pliku jest krótsze niż 8 znaków — popraw plik i uruchom ponownie.")
+        set_env_var("INVOICE_ADMIN_PASSWORD_HASH", hash_password(pw))
+        print(f"Ustawiono hasło z pliku ({len(pw)} znaków). Zrestartuj usługę: systemctl restart invoice")
     elif args.cmd in ("load-company", "set-series"):
         from .db import SessionLocal
         from .services import invoices as svc
