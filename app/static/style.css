@@ -3,6 +3,7 @@
   --bg: #f6f6f7; --card: #fff; --ok: #1f7a3a; --warn: #a15c00; --bad: #b3122e; --radius: 10px;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }

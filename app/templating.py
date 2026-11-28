@@ -6,6 +6,7 @@ from .services.calc import VAT_RATES, format_pln
 from .services.validators import format_nrb
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
+STATIC_DIR = Path(__file__).parent / "static"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
 PAYMENT_STATUS = {
@@ -26,4 +27,6 @@ templates.env.filters["pln"] = format_pln
 templates.env.filters["nrb"] = format_nrb
 templates.env.filters["qty"] = _qty
 templates.env.filters["vat_label"] = lambda code: VAT_RATES.get(code, (None, code))[1]
+# wersja plików statycznych = czas modyfikacji style.css → przeglądarka pobiera nowy CSS po wdrożeniu
+templates.env.globals["static_v"] = int((STATIC_DIR / "style.css").stat().st_mtime)
 templates.env.globals.update(PAYMENT_STATUS=PAYMENT_STATUS, INVOICE_STATUS=INVOICE_STATUS, VAT_RATES=VAT_RATES)
