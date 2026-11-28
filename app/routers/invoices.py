@@ -1,0 +1,278 @@
+from datetime import date
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response
+from sqlalchemy import extract, select
+from sqlalchemy.orm import Session, selectinload
+
+from ..auth import require_user
+from ..db import get_db
+from ..ksef.fa3 import build_fa3_xml
+from ..models import Contractor, Invoice, InvoiceStatus, Payment, PaymentMethod
+from ..services import invoices as svc
+from ..services.calc import DEFAULT_VAT, VAT_RATES, parse_decimal, summarize
+from ..services.pdf import render_invoice_pdf
+from ..templating import templates
+from .common import flash, parse_date, parse_optional_date, pop_flash, redirect
+
+router = APIRouter(dependencies=[Depends(require_user)])
+
+
+def _get(db: Session, invoice_id: int) -> Invoice:
+    inv = db.get(Invoice, invoice_id, options=[selectinload(Invoice.items), selectinload(Invoice.payments)])
+    if inv is None:
+        raise HTTPException(404, "Nie ma takiej faktury")
+    return inv
+
+
+def _contractors(db: Session):
+    return db.scalars(select(Contractor).where(Contractor.active).order_by(Contractor.name)).all()
+
+
+def _form_from_invoice(inv: Invoice) -> dict:
+    items = [
+        {"name": i.name, "quantity": f"{i.quantity.normalize():f}", "unit": i.unit,
+         "price": f"{i.unit_price_net:.2f}", "vat": i.vat_rate}
+        for i in inv.items
+    ] or [{"name": "", "quantity": "1", "unit": "szt.", "price": "", "vat": DEFAULT_VAT}]
+    return {
+        "buyer_id": str(inv.buyer_id or ""), "issue_date": inv.issue_date.isoformat(),
+        "sale_date": inv.sale_date.isoformat(), "place_of_issue": inv.place_of_issue,
+        "payment_method": inv.payment_method.value,
+        "payment_due_date": inv.payment_due_date.isoformat() if inv.payment_due_date else "",
+        "split_payment": inv.split_payment, "notes": inv.notes, "items": items,
+    }
+
+
+async def _read_form(request: Request) -> dict:
+    f = await request.form()
+    names, qtys, units, prices, vats = (f.getlist(k) for k in
+                                        ("item_name", "item_qty", "item_unit", "item_price", "item_vat"))
+    items = [
+        {"name": n, "quantity": q, "unit": u, "price": p, "vat": v}
+        for n, q, u, p, v in zip(names, qtys, units, prices, vats)
+        if n.strip() or p.strip()  # pomiń puste wiersze
+    ]
+    return {
+        "buyer_id": f.get("buyer_id", ""), "issue_date": f.get("issue_date", ""),
+        "sale_date": f.get("sale_date", ""), "place_of_issue": f.get("place_of_issue", ""),
+        "payment_method": f.get("payment_method", "przelew"), "payment_due_date": f.get("payment_due_date", ""),
+        "split_payment": f.get("split_payment") == "on", "notes": f.get("notes", ""), "items": items,
+    }
+
+
+def _apply_form(db: Session, inv: Invoice, form: dict) -> Invoice:
+    buyer = db.get(Contractor, int(form["buyer_id"])) if form["buyer_id"] else None
+    items = []
+    for n, it in enumerate(form["items"], start=1):
+        if it["vat"] not in VAT_RATES:
+            raise ValueError(f"Pozycja {n}: nieznana stawka VAT")
+        items.append(svc.ItemInput(
+            name=it["name"], quantity=parse_decimal(it["quantity"], f"ilość (poz. {n})"), unit=it["unit"],
+            unit_price_net=parse_decimal(it["price"], f"cena (poz. {n})"), vat_rate=it["vat"],
+        ))
+    return svc.save_draft(
+        db, inv, buyer=buyer, items=items,
+        issue_date=parse_date(form["issue_date"], "data wystawienia"),
+        sale_date=parse_date(form["sale_date"], "data sprzedaży"),
+        place_of_issue=form["place_of_issue"].strip(),
+        payment_method=PaymentMethod(form["payment_method"]),
+        payment_due_date=parse_optional_date(form["payment_due_date"], "termin płatności"),
+        split_payment=form["split_payment"], notes=form["notes"].strip(),
+    )
+
+
+def _render_form(request, db, form, inv=None, error=None, status_code=200):
+    return templates.TemplateResponse(request, "invoices/form.html", {
+        "form": form, "inv": inv, "error": error, "contractors": _contractors(db),
+        "payment_methods": list(PaymentMethod), "flashes": pop_flash(request),
+        "next_number": svc.peek_next_number(db, date.today().year),
+    }, status_code=status_code)
+
+
+# --- lista ---------------------------------------------------------------
+
+@router.get("/")
+def index(request: Request, year: int | None = None, show: str = "all", db: Session = Depends(get_db)):
+    year = year or date.today().year
+    q = (select(Invoice).options(selectinload(Invoice.payments))
+         .where(extract("year", Invoice.issue_date) == year)
+         .order_by(Invoice.status, Invoice.seq.desc(), Invoice.id.desc()))
+    invoices = db.scalars(q).all()
+    issued = [i for i in invoices if i.status == InvoiceStatus.issued]
+    stats = {
+        "count": len(issued),
+        "gross": sum((i.total_gross for i in issued), Decimal("0")),
+        "due": sum((i.amount_due for i in issued), Decimal("0")),
+        "overdue": sum(1 for i in issued if i.payment_status == "overdue"),
+    }
+    if show == "unpaid":
+        invoices = [i for i in issued if i.payment_status != "paid"]
+    elif show == "drafts":
+        invoices = [i for i in invoices if i.status == InvoiceStatus.draft]
+    return templates.TemplateResponse(request, "invoices/list.html", {
+        "invoices": invoices, "year": year, "show": show, "stats": stats, "flashes": pop_flash(request),
+    })
+
+
+# --- tworzenie / edycja --------------------------------------------------
+
+@router.get("/invoices/new")
+def new_form(request: Request, buyer_id: int | None = None, db: Session = Depends(get_db)):
+    draft = svc.new_draft(db)
+    form = _form_from_invoice(draft)
+    if buyer_id:
+        form["buyer_id"] = str(buyer_id)
+        buyer = db.get(Contractor, buyer_id)
+        form["split_payment"] = bool(buyer and buyer.split_payment)
+    return _render_form(request, db, form)
+
+
+@router.post("/invoices/new")
+async def create(request: Request, db: Session = Depends(get_db)):
+    form = await _read_form(request)
+    try:
+        inv = _apply_form(db, svc.new_draft(db), form)
+        db.commit()
+    except ValueError as e:
+        db.rollback()
+        return _render_form(request, db, form, error=str(e), status_code=422)
+    flash(request, "Zapisano szkic faktury.")
+    return redirect(f"/invoices/{inv.id}")
+
+
+@router.get("/invoices/{invoice_id}/edit")
+def edit_form(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    if not inv.is_editable:
+        flash(request, "Wystawionej faktury nie można edytować.", "bad")
+        return redirect(f"/invoices/{inv.id}")
+    return _render_form(request, db, _form_from_invoice(inv), inv=inv)
+
+
+@router.post("/invoices/{invoice_id}/edit")
+async def update(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    form = await _read_form(request)
+    try:
+        _apply_form(db, inv, form)
+        db.commit()
+    except ValueError as e:
+        db.rollback()
+        return _render_form(request, db, form, inv=inv, error=str(e), status_code=422)
+    flash(request, "Zapisano zmiany.")
+    return redirect(f"/invoices/{inv.id}")
+
+
+# --- szczegóły i akcje ---------------------------------------------------
+
+@router.get("/invoices/{invoice_id}")
+def detail(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    rows, *_ = summarize(inv.items)
+    return templates.TemplateResponse(request, "invoices/detail.html", {
+        "inv": inv, "rate_rows": rows, "payment_methods": list(PaymentMethod), "today": date.today(),
+        "flashes": pop_flash(request),
+        "next_number": svc.peek_next_number(db, inv.issue_date.year) if inv.is_editable else None,
+    })
+
+
+@router.post("/invoices/{invoice_id}/issue")
+def issue(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    try:
+        svc.issue(db, inv)
+        db.commit()
+        flash(request, f"Wystawiono fakturę {inv.number}.")
+    except ValueError as e:
+        db.rollback()
+        flash(request, str(e), "bad")
+    return redirect(f"/invoices/{invoice_id}")
+
+
+@router.post("/invoices/{invoice_id}/payments")
+async def add_payment(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    f = await request.form()
+    try:
+        amount = parse_decimal(f.get("amount"), "kwota")
+        svc.add_payment(db, inv, amount, parse_date(f.get("paid_on"), "data wpłaty"),
+                        PaymentMethod(f.get("method", "przelew")), (f.get("note") or "").strip())
+        db.commit()
+        flash(request, "Dodano płatność.")
+    except ValueError as e:
+        db.rollback()
+        flash(request, str(e), "bad")
+    return redirect(f"/invoices/{invoice_id}")
+
+
+@router.post("/invoices/{invoice_id}/mark-paid")
+def mark_paid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    try:
+        if inv.amount_due <= 0:
+            raise ValueError("Faktura jest już opłacona.")
+        svc.add_payment(db, inv, inv.amount_due, date.today(), inv.payment_method, "oznaczono jako opłaconą")
+        db.commit()
+        flash(request, "Oznaczono jako opłaconą.")
+    except ValueError as e:
+        db.rollback()
+        flash(request, str(e), "bad")
+    return redirect(f"/invoices/{invoice_id}")
+
+
+@router.post("/invoices/{invoice_id}/payments/{payment_id}/delete")
+def delete_payment(invoice_id: int, payment_id: int, request: Request, db: Session = Depends(get_db)):
+    p = db.get(Payment, payment_id)
+    if p is None or p.invoice_id != invoice_id:
+        raise HTTPException(404)
+    db.delete(p)
+    db.commit()
+    flash(request, "Usunięto płatność.")
+    return redirect(f"/invoices/{invoice_id}")
+
+
+@router.post("/invoices/{invoice_id}/delete")
+def delete_draft(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    if not inv.is_editable:
+        flash(request, "Wystawionej faktury nie można usunąć — numeracja musi być ciągła.", "bad")
+        return redirect(f"/invoices/{invoice_id}")
+    db.delete(inv)
+    db.commit()
+    flash(request, "Usunięto szkic.")
+    return redirect("/")
+
+
+@router.post("/invoices/{invoice_id}/duplicate")
+def duplicate(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    copy = svc.duplicate(db, _get(db, invoice_id))
+    db.commit()
+    flash(request, "Utworzono nowy szkic na podstawie faktury.")
+    return redirect(f"/invoices/{copy.id}/edit")
+
+
+# --- eksport -------------------------------------------------------------
+
+def _filename(inv: Invoice, ext: str) -> str:
+    base = (inv.number or f"szkic-{inv.id}").replace(" ", "_").replace("/", "_")
+    return f"Faktura_{base}.{ext}"
+
+
+@router.get("/invoices/{invoice_id}/pdf")
+def pdf(invoice_id: int, copy: str = "Oryginał", db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    label = copy if copy in ("Oryginał", "Kopia") else "Oryginał"
+    data = render_invoice_pdf(inv, copy_label=label)
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{_filename(inv, "pdf")}"'})
+
+
+@router.get("/invoices/{invoice_id}/fa3.xml")
+def fa3_xml(invoice_id: int, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    if inv.status != InvoiceStatus.issued:
+        raise HTTPException(400, "XML FA(3) jest dostępny po wystawieniu faktury")
+    return Response(build_fa3_xml(inv), media_type="application/xml",
+                    headers={"Content-Disposition": f'attachment; filename="{_filename(inv, "xml")}"'})

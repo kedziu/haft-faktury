@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Ustawienia{% endblock %}
+{% block content %}
+<h1>Ustawienia</h1>
+
+<form method="post" action="/settings" class="card">
+  <h2>Dane sprzedawcy</h2>
+  <div class="grid">
+    <label class="wide">Nazwa firmy <input name="name" value="{{ c.name }}"></label>
+    <label>NIP <input name="nip" value="{{ c.nip }}" inputmode="numeric"></label>
+    <label>Telefon <input name="phone" value="{{ c.phone }}"></label>
+    <label class="wide">Ulica i numer <input name="street" value="{{ c.street }}"></label>
+    <label>Kod pocztowy <input name="postal_code" value="{{ c.postal_code }}"></label>
+    <label>Miejscowość <input name="city" value="{{ c.city }}"></label>
+    <label>E-mail <input type="email" name="email" value="{{ c.email }}"></label>
+    <label>Bank <input name="bank_name" value="{{ c.bank_name }}"></label>
+    <label class="wide">Numer konta <input name="bank_account" value="{{ c.bank_account }}"></label>
+  </div>
+  <h2>Domyślne wartości faktury</h2>
+  <div class="grid">
+    <label>Miejsce wystawienia <input name="place_of_issue" value="{{ c.place_of_issue }}"></label>
+    <label>Osoba wystawiająca <input name="issuer_name" value="{{ c.issuer_name }}"></label>
+    <label>Termin płatności (dni) <input type="number" min="0" name="default_payment_days" value="{{ c.default_payment_days }}"></label>
+    <label>Prefiks numeru <input name="invoice_prefix" value="{{ c.invoice_prefix }}"></label>
+    <label class="wide">Domyślne uwagi <input name="default_notes" value="{{ c.default_notes }}" placeholder="np. BDO 000469334"></label>
+    <label class="wide">Tekst pod logo na PDF <textarea name="tagline" rows="3">{{ c.tagline }}</textarea></label>
+  </div>
+  <div class="row actions"><button class="primary">Zapisz</button></div>
+</form>
+
+<form method="post" action="/settings/numbering" class="card">
+  <h2>Numeracja</h2>
+  <p>Wpisz numer <b>ostatniej</b> faktury wystawionej w innym programie, żeby numeracja była ciągła.
+     Następna faktura: <b>{{ next_number }}</b>.</p>
+  <div class="grid compact">
+    <label>Rok <input type="number" name="year" value="{{ year }}"></label>
+    <label>Ostatni numer <input type="number" min="0" name="last_seq" value="{{ last_seq }}"></label>
+    <button class="btn">Ustaw</button>
+  </div>
+</form>
+{% endblock %}

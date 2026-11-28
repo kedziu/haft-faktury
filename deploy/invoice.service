@@ -1,0 +1,21 @@
+[Unit]
+Description=Faktury Haft (FastAPI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=invoice
+Group=invoice
+WorkingDirectory=/opt/invoice
+EnvironmentFile=/opt/invoice/.env
+ExecStartPre=/opt/invoice/.venv/bin/alembic upgrade head
+ExecStart=/opt/invoice/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/invoice/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

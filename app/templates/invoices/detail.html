@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ inv.number or "Szkic" }}{% endblock %}
+{% block content %}
+{% set ps = PAYMENT_STATUS[inv.payment_status] %}
+<div class="row between">
+  <h1>{% if inv.number %}Faktura {{ inv.number }}{% else %}Szkic faktury{% endif %}</h1>
+  <div>
+    <span class="badge muted">{{ INVOICE_STATUS[inv.status.value] }}</span>
+    {% if inv.status.value == "issued" %}<span class="badge {{ ps[1] }}">{{ ps[0] }}</span>{% endif %}
+  </div>
+</div>
+
+<div class="row actions">
+  <a class="btn" href="/invoices/{{ inv.id }}/pdf" target="_blank">PDF</a>
+  {% if inv.is_editable %}
+    <a class="btn" href="/invoices/{{ inv.id }}/edit">Edytuj</a>
+    <form method="post" action="/invoices/{{ inv.id }}/issue" class="inline"
+          onsubmit="return confirm('Wystawić fakturę jako {{ next_number }}? Po wystawieniu nie da się jej edytować ani usunąć.')">
+      <button class="primary">Wystaw ({{ next_number }})</button>
+    </form>
+    <form method="post" action="/invoices/{{ inv.id }}/delete" class="inline" onsubmit="return confirm('Usunąć szkic?')">
+      <button class="btn danger">Usuń szkic</button>
+    </form>
+  {% else %}
+    <a class="btn" href="/invoices/{{ inv.id }}/pdf?copy=Kopia" target="_blank">PDF kopia</a>
+    <a class="btn" href="/invoices/{{ inv.id }}/fa3.xml">XML FA(3)</a>
+  {% endif %}
+  <form method="post" action="/invoices/{{ inv.id }}/duplicate" class="inline"><button class="btn">Powiel</button></form>
+</div>
+
+<div class="cols">
+  <section class="card">
+    <h2>Nabywca</h2>
+    {% set b = inv.buyer_snapshot or {} %}
+    <p><b>{{ b.name or "— nie wybrano —" }}</b><br>{{ b.street }}<br>{{ b.postal_code }} {{ b.city }}
+      {% if b.nip %}<br>NIP {{ b.nip }}{% endif %}</p>
+  </section>
+  <section class="card">
+    <h2>Daty i płatność</h2>
+    <dl>
+      <dt>Wystawienia</dt><dd>{{ inv.issue_date.isoformat() }}</dd>
+      <dt>Sprzedaży</dt><dd>{{ inv.sale_date.isoformat() }}</dd>
+      <dt>Forma</dt><dd>{{ inv.payment_method.value }}{% if inv.split_payment %} · MPP{% endif %}</dd>
+      <dt>Termin</dt><dd>{{ inv.payment_due_date.isoformat() if inv.payment_due_date else "—" }}</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Pozycje</h2>
+  <table class="list">
+    <thead><tr><th>Lp.</th><th>Nazwa</th><th class="r">Ilość</th><th class="r">Cena netto</th><th class="r">VAT</th><th class="r">Netto</th><th class="r">Brutto</th></tr></thead>
+    <tbody>
+    {% for it in inv.items %}
+      <tr><td>{{ it.position }}.</td><td>{{ it.name }}</td><td class="r">{{ it.quantity | qty }} {{ it.unit }}</td>
+        <td class="r">{{ it.unit_price_net | pln }}</td><td class="r">{{ it.vat_rate | vat_label }}</td>
+        <td class="r">{{ it.net | pln }}</td><td class="r">{{ it.gross | pln }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+    {% for r in rate_rows %}<tr><td colspan="4"></td><td class="r">{{ r.label }}</td><td class="r">{{ r.net | pln }}</td><td class="r">{{ r.gross | pln }}</td></tr>{% endfor %}
+    <tr class="sum"><td colspan="4"></td><td class="r">Razem</td><td class="r">{{ inv.total_net | pln }}</td><td class="r"><b>{{ inv.total_gross | pln }}</b></td></tr>
+    </tfoot>
+  </table>
+  {% if inv.notes %}<p class="muted">Uwagi: {{ inv.notes }}</p>{% endif %}
+</section>
+
+{% if inv.status.value == "issued" %}
+<section class="card">
+  <div class="row between">
+    <h2>Płatności</h2>
+    <div>Zapłacono <b>{{ inv.paid_amount | pln }}</b> · do zapłaty <b>{{ inv.amount_due | pln }}</b></div>
+  </div>
+  {% if inv.payments %}
+  <table class="list">
+    <tbody>
+    {% for p in inv.payments %}
+      <tr><td>{{ p.paid_on.isoformat() }}</td><td>{{ p.method.value }}</td><td>{{ p.note }}</td><td class="r">{{ p.amount | pln }}</td>
+        <td class="r"><form method="post" action="/invoices/{{ inv.id }}/payments/{{ p.id }}/delete" class="inline" onsubmit="return confirm('Usunąć płatność?')"><button class="link">usuń</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if inv.amount_due > 0 %}
+  <div class="row actions">
+    <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary">Opłacona w całości (dziś)</button></form>
+  </div>
+  <form method="post" action="/invoices/{{ inv.id }}/payments" class="grid compact">
+    <label>Kwota <input name="amount" inputmode="decimal" value="{{ '%.2f' % inv.amount_due }}"></label>
+    <label>Data <input type="date" name="paid_on" value="{{ today.isoformat() }}"></label>
+    <label>Forma <select name="method">{% for m in payment_methods %}<option value="{{ m.value }}" {{ "selected" if m == inv.payment_method }}>{{ m.value }}</option>{% endfor %}</select></label>
+    <label>Notatka <input name="note"></label>
+    <button class="btn">Dodaj wpłatę</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card muted">
+  <h2>KSeF</h2>
+  <p>{% if inv.ksef_number %}Numer KSeF: {{ inv.ksef_number }}{% else %}Nie wysłano do KSeF — integracja w fazie 2.{% endif %}</p>
+</section>
+{% endif %}
+{% endblock %}

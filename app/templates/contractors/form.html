@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name if c else "Nowy kontrahent" }}{% endblock %}
+{% block content %}
+<h1>{{ c.name if c else "Nowy kontrahent" }}</h1>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+<form method="post" class="card">
+  <div class="grid">
+    <label class="wide">Nazwa <input name="name" value="{{ form.name }}" required></label>
+    <label>NIP <input name="nip" value="{{ form.nip }}" inputmode="numeric" placeholder="10 cyfr"></label>
+    <label class="wide">Ulica i numer <input name="street" value="{{ form.street }}"></label>
+    <label>Kod pocztowy <input name="postal_code" value="{{ form.postal_code }}" placeholder="00-000"></label>
+    <label>Miejscowość <input name="city" value="{{ form.city }}"></label>
+    <label>E-mail <input type="email" name="email" value="{{ form.email }}"></label>
+    <label>Telefon <input name="phone" value="{{ form.phone }}"></label>
+    <label class="check wide"><input type="checkbox" name="split_payment" {{ "checked" if form.split_payment }}> Domyślnie mechanizm podzielonej płatności</label>
+    <label class="wide">Notatki <textarea name="notes" rows="2">{{ form.notes }}</textarea></label>
+  </div>
+  <div class="row actions">
+    <button class="primary">Zapisz</button>
+    <a href="/contractors">Anuluj</a>
+  </div>
+</form>
+{% if c %}
+<form method="post" action="/contractors/{{ c.id }}/archive" onsubmit="return confirm('Przenieść do archiwum?')">
+  <button class="link danger">Przenieś do archiwum</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edycja szkicu" if inv else "Nowa faktura" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edycja szkicu" if inv else "Nowa faktura" }}</h1>
+<p class="muted">Numer zostanie nadany przy wystawieniu (następny: <b>{{ next_number }}</b>).</p>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+
+<form method="post" class="card" id="invoice-form">
+  <div class="grid">
+    <label class="wide">Nabywca
+      <select name="buyer_id" id="buyer">
+        <option value="">— wybierz —</option>
+        {% for c in contractors %}
+        <option value="{{ c.id }}" data-mpp="{{ 1 if c.split_payment else 0 }}" {{ "selected" if form.buyer_id == c.id|string }}>
+          {{ c.name }}{% if c.nip %} · NIP {{ c.nip }}{% endif %}</option>
+        {% endfor %}
+      </select>
+      <small><a href="/contractors/new?next=/invoices/new">+ dodaj kontrahenta</a></small>
+    </label>
+    <label>Data wystawienia <input type="date" name="issue_date" value="{{ form.issue_date }}" required></label>
+    <label>Data sprzedaży <input type="date" name="sale_date" value="{{ form.sale_date }}" required></label>
+    <label>Miejsce wystawienia <input name="place_of_issue" value="{{ form.place_of_issue }}"></label>
+  </div>
+
+  <h2>Pozycje</h2>
+  <div class="items" id="items">
+    <div class="item head"><span>Nazwa</span><span>Ilość</span><span>J.m.</span><span>Cena netto</span><span>VAT</span><span class="r">Brutto</span><span></span></div>
+    {% for it in form["items"] %}
+    <div class="item">
+      <input name="item_name" value="{{ it.name }}" placeholder="np. kpl nadruków i haftów" aria-label="Nazwa">
+      <input name="item_qty" value="{{ it.quantity }}" inputmode="decimal" aria-label="Ilość">
+      <input name="item_unit" value="{{ it.unit }}" aria-label="Jednostka">
+      <input name="item_price" value="{{ it.price }}" inputmode="decimal" placeholder="0.00" aria-label="Cena netto">
+      <select name="item_vat" aria-label="Stawka VAT">
+        {% for code, (_, label) in VAT_RATES.items() %}<option value="{{ code }}" {{ "selected" if it.vat == code }}>{{ label }}</option>{% endfor %}
+      </select>
+      <span class="r gross">—</span>
+      <button type="button" class="link del" title="Usuń pozycję">✕</button>
+    </div>
+    {% endfor %}
+  </div>
+  <button type="button" class="btn" id="add-item">+ Pozycja</button>
+
+  <div class="totals" id="totals"></div>
+
+  <div class="grid">
+    <label>Forma płatności
+      <select name="payment_method">
+        {% for m in payment_methods %}<option value="{{ m.value }}" {{ "selected" if form.payment_method == m.value }}>{{ m.value }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Termin płatności <input type="date" name="payment_due_date" value="{{ form.payment_due_date }}"></label>
+    <label class="check"><input type="checkbox" name="split_payment" id="mpp" {{ "checked" if form.split_payment }}> Mechanizm podzielonej płatności</label>
+    <label class="wide">Uwagi <textarea name="notes" rows="2">{{ form.notes }}</textarea></label>
+  </div>
+
+  <div class="row actions">
+    <button class="primary">Zapisz szkic</button>
+    <a href="{{ '/invoices/%d' % inv.id if inv else '/' }}">Anuluj</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const rates = {"23": .23, "8": .08, "5": .05, "0": 0, "zw": 0};
+  const labels = {"23": "23%", "8": "8%", "5": "5%", "0": "0%", "zw": "zw"};
+  const box = document.getElementById("items");
+  const num = v => parseFloat(String(v).replace(/\s/g, "").replace(",", ".")) || 0;
+  const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+  const fmt = v => v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " zł";
+
+  function recalc() {
+    const byRate = {};
+    box.querySelectorAll(".item:not(.head)").forEach(row => {
+      const q = num(row.querySelector("[name=item_qty]").value);
+      const p = num(row.querySelector("[name=item_price]").value);
+      const rate = row.querySelector("[name=item_vat]").value;
+      const net = r2(q * p);
+      row.querySelector(".gross").textContent = net ? fmt(r2(net + r2(net * rates[rate]))) : "—";
+      byRate[rate] = (byRate[rate] || 0) + net;
+    });
+    let html = "", tn = 0, tv = 0;
+    for (const code of Object.keys(rates)) {
+      if (!(code in byRate)) continue;
+      const n = r2(byRate[code]), v = r2(n * rates[code]);
+      tn += n; tv += v;
+      html += `<div><span>${labels[code]}</span><span>${fmt(n)}</span><span>${fmt(v)}</span><span>${fmt(n + v)}</span></div>`;
+    }
+    html += `<div class="sum"><span>Razem</span><span>${fmt(tn)}</span><span>${fmt(tv)}</span><span>${fmt(r2(tn + tv))}</span></div>`;
+    document.getElementById("totals").innerHTML = html;
+  }
+
+  document.getElementById("add-item").onclick = () => {
+    const rows = box.querySelectorAll(".item:not(.head)");
+    const clone = rows[rows.length - 1].cloneNode(true);
+    clone.querySelectorAll("input").forEach(i => i.value = i.name === "item_qty" ? "1" : i.name === "item_unit" ? "szt." : "");
+    box.appendChild(clone);
+    clone.querySelector("[name=item_name]").focus();
+    recalc();
+  };
+  box.addEventListener("click", e => {
+    if (!e.target.classList.contains("del")) return;
+    const rows = box.querySelectorAll(".item:not(.head)");
+    if (rows.length > 1) e.target.closest(".item").remove();
+    recalc();
+  });
+  box.addEventListener("input", recalc);
+  document.getElementById("buyer").addEventListener("change", e => {
+    const opt = e.target.selectedOptions[0];
+    if (opt && opt.dataset.mpp !== undefined) document.getElementById("mpp").checked = opt.dataset.mpp === "1";
+  });
+  recalc();
+})();
+</script>
+{% endblock %}

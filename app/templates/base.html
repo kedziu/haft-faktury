@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Faktury{% endblock %} — Haft</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="/">Haft · Faktury</a>
+  <nav>
+    <a href="/" class="{{ 'on' if request.url.path == '/' or request.url.path.startswith('/invoices') }}">Faktury</a>
+    <a href="/contractors" class="{{ 'on' if request.url.path.startswith('/contractors') }}">Kontrahenci</a>
+    <a href="/settings" class="{{ 'on' if request.url.path.startswith('/settings') }}">Ustawienia</a>
+    <form method="post" action="/logout" class="inline"><button class="link">Wyloguj</button></form>
+  </nav>
+</header>
+<main>
+  {% for kind, msg in flashes or [] %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

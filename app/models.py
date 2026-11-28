@@ -1,0 +1,194 @@
+"""Model danych.
+
+Pola nazwane z myślą o strukturze FA(3) (KSeF), żeby faza 2 była mapowaniem, a nie przebudową.
+Faktura po wystawieniu przechowuje *migawkę* danych sprzedawcy i nabywcy — późniejsza zmiana
+kontrahenta nie zmienia treści wystawionej faktury.
+"""
+from __future__ import annotations
+
+import enum
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    JSON, Boolean, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text,
+    UniqueConstraint, func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+Money = Numeric(14, 2)
+
+
+class InvoiceStatus(str, enum.Enum):
+    draft = "draft"        # szkic — bez numeru, edytowalny
+    issued = "issued"      # wystawiona — numer nadany, treść zablokowana
+    cancelled = "cancelled"
+
+
+class KsefStatus(str, enum.Enum):
+    none = "none"
+    pending = "pending"
+    accepted = "accepted"
+    rejected = "rejected"
+
+
+class PaymentMethod(str, enum.Enum):
+    przelew = "przelew"
+    gotowka = "gotówka"
+    karta = "karta"
+
+
+class Company(Base):
+    """Dane sprzedawcy — jeden wiersz (id=1)."""
+    __tablename__ = "company"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), default="")
+    nip: Mapped[str] = mapped_column(String(10), default="")
+    street: Mapped[str] = mapped_column(String(255), default="")
+    postal_code: Mapped[str] = mapped_column(String(10), default="")
+    city: Mapped[str] = mapped_column(String(100), default="")
+    country_code: Mapped[str] = mapped_column(String(2), default="PL")
+    phone: Mapped[str] = mapped_column(String(50), default="")
+    email: Mapped[str] = mapped_column(String(255), default="")
+    bank_name: Mapped[str] = mapped_column(String(100), default="")
+    bank_account: Mapped[str] = mapped_column(String(64), default="")
+    place_of_issue: Mapped[str] = mapped_column(String(100), default="")
+    issuer_name: Mapped[str] = mapped_column(String(255), default="")
+    default_payment_days: Mapped[int] = mapped_column(Integer, default=7)
+    default_notes: Mapped[str] = mapped_column(Text, default="")
+    tagline: Mapped[str] = mapped_column(String(255), default="")
+    invoice_prefix: Mapped[str] = mapped_column(String(10), default="FV")
+
+
+class NumberSeries(Base):
+    """Licznik numeracji per rok. last_seq=66 → następna faktura FV 67/rok."""
+    __tablename__ = "number_series"
+
+    year: Mapped[int] = mapped_column(Integer, primary_key=True)
+    last_seq: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Contractor(Base):
+    __tablename__ = "contractors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    nip: Mapped[str | None] = mapped_column(String(10), index=True)
+    street: Mapped[str] = mapped_column(String(255), default="")
+    postal_code: Mapped[str] = mapped_column(String(10), default="")
+    city: Mapped[str] = mapped_column(String(100), default="")
+    country_code: Mapped[str] = mapped_column(String(2), default="PL")
+    email: Mapped[str] = mapped_column(String(255), default="")
+    phone: Mapped[str] = mapped_column(String(50), default="")
+    split_payment: Mapped[bool] = mapped_column(Boolean, default=False)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    invoices: Mapped[list[Invoice]] = relationship(back_populates="buyer")
+
+
+class Invoice(Base):
+    __tablename__ = "invoices"
+    __table_args__ = (UniqueConstraint("year", "seq", name="uq_invoice_year_seq"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    status: Mapped[InvoiceStatus] = mapped_column(Enum(InvoiceStatus), default=InvoiceStatus.draft, index=True)
+    kind: Mapped[str] = mapped_column(String(10), default="VAT")  # FA(3) RodzajFaktury: VAT, KOR, ZAL...
+
+    number: Mapped[str | None] = mapped_column(String(50), unique=True)  # P_2
+    year: Mapped[int | None] = mapped_column(Integer)
+    seq: Mapped[int | None] = mapped_column(Integer)
+
+    issue_date: Mapped[date] = mapped_column(Date)            # P_1
+    sale_date: Mapped[date] = mapped_column(Date)             # P_6
+    place_of_issue: Mapped[str] = mapped_column(String(100), default="")  # P_1M
+    currency: Mapped[str] = mapped_column(String(3), default="PLN")
+
+    buyer_id: Mapped[int | None] = mapped_column(ForeignKey("contractors.id", ondelete="SET NULL"))
+    buyer: Mapped[Contractor | None] = relationship(back_populates="invoices")
+    seller_snapshot: Mapped[dict | None] = mapped_column(JSON)  # Podmiot1
+    buyer_snapshot: Mapped[dict | None] = mapped_column(JSON)   # Podmiot2
+
+    payment_method: Mapped[PaymentMethod] = mapped_column(Enum(PaymentMethod), default=PaymentMethod.przelew)
+    payment_due_date: Mapped[date | None] = mapped_column(Date)
+    split_payment: Mapped[bool] = mapped_column(Boolean, default=False)  # P_18A
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+    total_net: Mapped[Decimal] = mapped_column(Money, default=Decimal("0"))
+    total_vat: Mapped[Decimal] = mapped_column(Money, default=Decimal("0"))
+    total_gross: Mapped[Decimal] = mapped_column(Money, default=Decimal("0"))  # P_15
+
+    # KSeF — faza 2
+    ksef_status: Mapped[KsefStatus] = mapped_column(Enum(KsefStatus), default=KsefStatus.none)
+    ksef_number: Mapped[str | None] = mapped_column(String(64))
+    ksef_reference: Mapped[str | None] = mapped_column(String(128))
+    ksef_xml_sha256: Mapped[str | None] = mapped_column(String(64))
+    ksef_sent_at: Mapped[datetime | None] = mapped_column(DateTime)
+    ksef_error: Mapped[str | None] = mapped_column(Text)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+    issued_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    items: Mapped[list[InvoiceItem]] = relationship(
+        back_populates="invoice", cascade="all, delete-orphan", order_by="InvoiceItem.position"
+    )
+    payments: Mapped[list[Payment]] = relationship(
+        back_populates="invoice", cascade="all, delete-orphan", order_by="Payment.paid_on"
+    )
+
+    @property
+    def paid_amount(self) -> Decimal:
+        return sum((p.amount for p in self.payments), Decimal("0"))
+
+    @property
+    def amount_due(self) -> Decimal:
+        return max(self.total_gross - self.paid_amount, Decimal("0"))
+
+    @property
+    def payment_status(self) -> str:
+        """unpaid | partial | paid | overdue"""
+        if self.total_gross > 0 and self.paid_amount >= self.total_gross:
+            return "paid"
+        if self.status == InvoiceStatus.issued and self.payment_due_date and self.payment_due_date < date.today():
+            return "overdue"
+        return "partial" if self.paid_amount > 0 else "unpaid"
+
+    @property
+    def is_editable(self) -> bool:
+        return self.status == InvoiceStatus.draft
+
+
+class InvoiceItem(Base):
+    """Pozycja faktury — FA(3) FaWiersz."""
+    __tablename__ = "invoice_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"), index=True)
+    invoice: Mapped[Invoice] = relationship(back_populates="items")
+    position: Mapped[int] = mapped_column(Integer)                       # NrWierszaFa
+    name: Mapped[str] = mapped_column(String(512))                       # P_7
+    unit: Mapped[str] = mapped_column(String(20), default="szt.")        # P_8A
+    quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3))            # P_8B
+    unit_price_net: Mapped[Decimal] = mapped_column(Numeric(14, 2))      # P_9A
+    vat_rate: Mapped[str] = mapped_column(String(4))                     # P_12: 23, 8, 5, 0, zw
+    net: Mapped[Decimal] = mapped_column(Money)                          # P_11
+    vat: Mapped[Decimal] = mapped_column(Money)
+    gross: Mapped[Decimal] = mapped_column(Money)
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"), index=True)
+    invoice: Mapped[Invoice] = relationship(back_populates="payments")
+    paid_on: Mapped[date] = mapped_column(Date)
+    amount: Mapped[Decimal] = mapped_column(Money)
+    method: Mapped[PaymentMethod] = mapped_column(Enum(PaymentMethod), default=PaymentMethod.przelew)
+    note: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

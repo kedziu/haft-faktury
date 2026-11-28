@@ -1,0 +1,55 @@
+from pathlib import Path
+
+from fastapi import FastAPI, Form, Request
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
+
+from . import __version__
+from .auth import LoginRequired, check_credentials, login_redirect
+from .config import settings
+from .routers import contractors, invoices, settings as settings_router
+from .routers.common import redirect
+from .templating import templates
+
+app = FastAPI(title="Faktury — Haft", version=__version__, docs_url=None, redoc_url=None)
+app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, same_site="lax",
+                   https_only=settings.session_https_only, max_age=60 * 60 * 24 * 14)
+app.add_exception_handler(LoginRequired, login_redirect)
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+
+
+def _safe_next(url: str | None) -> str:
+    return url if url and url.startswith("/") and not url.startswith("//") else "/"
+
+
+@app.get("/login")
+def login_form(request: Request, next: str = "/"):
+    return templates.TemplateResponse(request, "login.html", {"next": _safe_next(next), "error": None,
+                                                              "configured": bool(settings.admin_password_hash)})
+
+
+@app.post("/login")
+def login(request: Request, username: str = Form(...), password: str = Form(...), next: str = Form("/")):
+    if check_credentials(username, password):
+        request.session.clear()
+        request.session["user"] = username
+        return redirect(_safe_next(next))
+    return templates.TemplateResponse(request, "login.html", {
+        "next": _safe_next(next), "error": "Niepoprawny login lub hasło.",
+        "configured": bool(settings.admin_password_hash)}, status_code=401)
+
+
+@app.post("/logout")
+def logout(request: Request):
+    request.session.clear()
+    return redirect("/login")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "version": __version__}
+
+
+app.include_router(invoices.router)
+app.include_router(contractors.router)
+app.include_router(settings_router.router)

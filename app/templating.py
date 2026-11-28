@@ -1,0 +1,29 @@
+from pathlib import Path
+
+from fastapi.templating import Jinja2Templates
+
+from .services.calc import VAT_RATES, format_pln
+from .services.validators import format_nrb
+
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
+
+PAYMENT_STATUS = {
+    "paid": ("Opłacona", "ok"),
+    "partial": ("Częściowo", "warn"),
+    "unpaid": ("Nieopłacona", "muted"),
+    "overdue": ("Po terminie", "bad"),
+}
+INVOICE_STATUS = {"draft": "Szkic", "issued": "Wystawiona", "cancelled": "Anulowana"}
+
+
+def _qty(v):
+    s = f"{v:f}"
+    return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+templates.env.filters["pln"] = format_pln
+templates.env.filters["nrb"] = format_nrb
+templates.env.filters["qty"] = _qty
+templates.env.filters["vat_label"] = lambda code: VAT_RATES.get(code, (None, code))[1]
+templates.env.globals.update(PAYMENT_STATUS=PAYMENT_STATUS, INVOICE_STATUS=INVOICE_STATUS, VAT_RATES=VAT_RATES)

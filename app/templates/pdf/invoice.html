@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Faktura {{ inv.kind }} nr {{ inv.number or "SZKIC" }}</title>
+<style>
+  @page {
+    size: A4; margin: 14mm 14mm 18mm 14mm;
+    @bottom-left { content: "{{ inv.issue_date.isoformat() }}"; font-size: 7.5pt; color: #555; font-family: "DejaVu Sans", sans-serif; }
+    @bottom-center { content: "{{ copy_label }} - strona " counter(page) "/" counter(pages); font-size: 7.5pt; font-weight: bold; font-family: "DejaVu Sans", sans-serif; }
+    @bottom-right { content: "Faktura {{ inv.kind }} nr {{ inv.number or 'SZKIC' }}"; font-size: 7.5pt; font-family: "DejaVu Sans", sans-serif; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 8.5pt; color: #111; }
+  .accent { color: #6b2a0e; }
+  .head { text-align: center; }
+  .head h1 { font-size: 11pt; font-weight: normal; margin: 0 0 2pt; }
+  .head h1 b { font-weight: bold; }
+  .head div { font-size: 7.5pt; margin: 1pt 0; }
+  .draft { color: #b00; font-weight: bold; font-size: 10pt; }
+  .top { display: flex; justify-content: space-between; margin-top: 10pt; }
+  .brand img { max-height: 100pt; }
+  .brand .tag { font-weight: bold; font-size: 11pt; line-height: 1.3; margin-top: 4pt; }
+  .dates td { text-align: left; }
+  .kv { border-collapse: collapse; }
+  .kv td { padding: 0 0 1pt; vertical-align: top; }
+  .kv td.k { text-align: right; padding-right: 4pt; color: #6b2a0e; white-space: nowrap; }
+  .parties { display: flex; justify-content: space-between; margin-top: 18pt; }
+  .party { width: 47%; }
+  .party h2 { font-size: 15pt; font-weight: normal; color: #6b2a0e; margin: 0 0 4pt;
+              border-bottom: 0.5pt solid #ddd; padding-bottom: 2pt; text-align: center; }
+  table.items { width: 100%; border-collapse: collapse; margin-top: 22pt; }
+  table.items th { font-weight: normal; color: #6b2a0e; text-align: right; vertical-align: bottom;
+                   border-bottom: 0.7pt solid #6b2a0e; padding: 2pt 3pt; }
+  table.items th.l, table.items td.l { text-align: left; }
+  table.items td { text-align: right; padding: 3pt; border-bottom: 0.5pt solid #ccc; white-space: nowrap; }
+  table.items td.name { white-space: normal; }
+  table.sum { margin-left: auto; border-collapse: collapse; margin-top: 6pt; }
+  table.sum td { text-align: right; padding: 2pt 3pt; white-space: nowrap; }
+  table.sum tr.total td { border-top: 0.7pt solid #6b2a0e; }
+  table.sum td.k { color: #6b2a0e; }
+  .pay { display: flex; justify-content: space-between; margin-top: 18pt; }
+  .block { margin-top: 14pt; }
+  .sign { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 26pt; }
+  .sign .s { width: 38%; text-align: center; font-size: 7pt; color: #6b2a0e; border-top: 0.5pt solid #ccc; padding-top: 2pt; }
+  .sign .s .who { color: #111; font-size: 9pt; }
+  .qr { text-align: center; font-size: 7pt; }
+  .qr img { width: 80pt; height: 80pt; }
+  .qr a { color: #00c; word-break: break-all; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>Faktura {{ inv.kind }} nr <b>{{ inv.number or "—" }}</b></h1>
+    {% if inv.ksef_number %}<div>Numer KSeF faktury: {{ inv.ksef_number }}</div>{% endif %}
+    {% if inv.split_payment %}<div>mechanizm podzielonej płatności</div>{% endif %}
+    <div><i>{{ copy_label }}</i></div>
+    {% if not inv.number %}<div class="draft">SZKIC — dokument nie jest fakturą</div>{% endif %}
+  </div>
+
+  <div class="top">
+    <div class="brand">
+      {% if logo_uri %}<img src="{{ logo_uri }}" alt="logo">{% endif %}
+      {% if seller.tagline %}<div class="tag">{{ seller.tagline | replace("\n", "<br>") | safe }}</div>{% endif %}
+    </div>
+    <table class="kv dates">
+      <tr><td class="k">Data wystawienia:</td><td>{{ inv.issue_date.isoformat() }}</td></tr>
+      <tr><td class="k">Data sprzedaży:</td><td>{{ inv.sale_date.isoformat() }}</td></tr>
+      {% if inv.place_of_issue %}<tr><td class="k">Miejsce wystawienia:</td><td>{{ inv.place_of_issue }}</td></tr>{% endif %}
+    </table>
+  </div>
+
+  <div class="parties">
+    {% for title, p in (("Sprzedawca", seller), ("Nabywca", buyer)) %}
+    <div class="party">
+      <h2>{{ title }}</h2>
+      <table class="kv">
+        <tr><td class="k">Nazwa:</td><td>{{ p.name }}</td></tr>
+        <tr><td class="k">Adres:</td><td>{{ p.street }}<br>{{ p.postal_code }} {{ p.city }}{% if title == "Sprzedawca" %}<br>POLSKA{% endif %}</td></tr>
+        {% if p.nip %}<tr><td class="k">NIP:</td><td>{{ p.nip }}</td></tr>{% endif %}
+        {% if p.phone %}<tr><td class="k">Telefon:</td><td>{{ p.phone }}</td></tr>{% endif %}
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+
+  <table class="items">
+    <thead><tr>
+      <th class="l">Lp.</th><th class="l">Nazwa towaru lub usługi</th><th>Ilość</th><th>Cena<br>netto</th>
+      <th>Stawka<br>VAT</th><th>Wartość<br>netto</th><th>Wartość<br>VAT</th><th>Wartość<br>brutto</th>
+    </tr></thead>
+    <tbody>
+    {% for it in inv.items %}
+      <tr>
+        <td class="l">{{ it.position }}.</td><td class="l name">{{ it.name }}</td>
+        <td>{{ it.quantity | qty }} {{ it.unit }}</td><td>{{ it.unit_price_net | pln }}</td>
+        <td>{{ it.vat_rate | vat_label }}</td><td>{{ it.net | pln }}</td><td>{{ it.vat | pln }}</td><td>{{ it.gross | pln }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="sum">
+    {% for r in rate_rows %}
+    <tr><td>{{ r.label }}</td><td>{{ r.net | pln }}</td><td>{{ r.vat | pln }}</td><td>{{ r.gross | pln }}</td></tr>
+    {% endfor %}
+    <tr class="total"><td class="k">Razem</td><td>{{ total_net | pln }}</td><td>{{ total_vat | pln }}</td><td>{{ total_gross | pln }}</td></tr>
+  </table>
+
+  {% if inv.payment_method.value == "przelew" and seller.bank_account %}
+  <table class="kv block" style="margin-left: 40pt">
+    {% if seller.bank_name %}<tr><td class="k">Bank:</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
+    <tr><td class="k">Nr konta:</td><td>{{ seller.bank_account | nrb }}</td></tr>
+  </table>
+  {% endif %}
+
+  <div class="pay">
+    <table class="kv">
+      <tr><td class="k">Forma płatności:</td><td>{{ inv.payment_method.value }}</td></tr>
+      {% if inv.payment_due_date %}
+      <tr><td class="k">Termin płatności:</td><td>{{ inv.payment_due_date.isoformat() }}<br>({{ payment_days }} dni)</td></tr>
+      {% endif %}
+    </table>
+    <table class="kv">
+      <tr><td class="k">Razem:</td><td style="text-align:right">{{ total_gross | pln }}</td></tr>
+      <tr><td class="k">Przedpłata/Zapłacono:</td><td style="text-align:right">{{ paid | pln }}</td></tr>
+      <tr><td class="k">Do zapłaty:</td><td style="text-align:right">{{ due | pln }}</td></tr>
+    </table>
+  </div>
+
+  <table class="kv block" style="margin-left: 40pt">
+    <tr><td class="k">Słownie:</td><td>{{ in_words }}</td></tr>
+  </table>
+  {% if inv.notes %}
+  <table class="kv block" style="margin-left: 40pt">
+    <tr><td class="k">Uwagi:</td><td><i>{{ inv.notes }}</i></td></tr>
+  </table>
+  {% endif %}
+
+  <div class="sign">
+    <div class="s"><div class="who">{{ seller.issuer_name }}</div>Osoba upoważniona do wystawienia</div>
+    {% if qr_svg %}
+    <div class="qr"><img src="{{ qr_svg }}" alt="QR KSeF"><br>Link weryfikacyjny KSeF:<br><a href="{{ ksef_qr_url }}">{{ ksef_qr_url }}</a></div>
+    {% endif %}
+    <div class="s"><div class="who">&nbsp;</div>Osoba upoważniona do odbioru</div>
+  </div>
+</body>
+</html>

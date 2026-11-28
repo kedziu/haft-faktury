@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logowanie — Haft</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="center">
+<form method="post" action="/login" class="card login">
+  <h1>Haft · Faktury</h1>
+  {% if not configured %}<div class="flash bad">Hasło nie jest skonfigurowane (INVOICE_ADMIN_PASSWORD_HASH w .env).</div>{% endif %}
+  {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <label>Login <input name="username" autocomplete="username" required autofocus></label>
+  <label>Hasło <input name="password" type="password" autocomplete="current-password" required></label>
+  <button class="primary">Zaloguj</button>
+</form>
+</body>
+</html>

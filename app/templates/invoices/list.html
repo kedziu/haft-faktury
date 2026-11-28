@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row between">
+  <h1>Faktury {{ year }}</h1>
+  <a class="btn primary" href="/invoices/new">+ Nowa faktura</a>
+</div>
+
+<div class="stats">
+  <div><span>Wystawione</span><b>{{ stats.count }}</b></div>
+  <div><span>Sprzedaż brutto</span><b>{{ stats.gross | pln }}</b></div>
+  <div><span>Do zapłaty</span><b>{{ stats.due | pln }}</b></div>
+  <div class="{{ 'bad' if stats.overdue }}"><span>Po terminie</span><b>{{ stats.overdue }}</b></div>
+</div>
+
+<div class="row filters">
+  <a class="chip {{ 'on' if show == 'all' }}" href="?year={{ year }}&show=all">Wszystkie</a>
+  <a class="chip {{ 'on' if show == 'unpaid' }}" href="?year={{ year }}&show=unpaid">Nieopłacone</a>
+  <a class="chip {{ 'on' if show == 'drafts' }}" href="?year={{ year }}&show=drafts">Szkice</a>
+  <span class="spacer"></span>
+  <a href="?year={{ year - 1 }}&show={{ show }}">← {{ year - 1 }}</a>
+  <a href="?year={{ year + 1 }}&show={{ show }}">{{ year + 1 }} →</a>
+</div>
+
+{% if invoices %}
+<table class="list">
+  <thead><tr><th>Numer</th><th>Data</th><th>Nabywca</th><th class="r">Brutto</th><th>Płatność</th></tr></thead>
+  <tbody>
+  {% for i in invoices %}
+    {% set ps = PAYMENT_STATUS[i.payment_status] %}
+    <tr onclick="location.href='/invoices/{{ i.id }}'">
+      <td><a href="/invoices/{{ i.id }}">{{ i.number or "szkic" }}</a></td>
+      <td>{{ i.issue_date.strftime("%d.%m") }}</td>
+      <td>{{ (i.buyer_snapshot or {}).get("name", "—") }}</td>
+      <td class="r">{{ i.total_gross | pln }}</td>
+      <td>{% if i.status.value == "issued" %}<span class="badge {{ ps[1] }}">{{ ps[0] }}</span>{% else %}<span class="badge muted">{{ INVOICE_STATUS[i.status.value] }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Brak faktur w tym widoku.</p>
+{% endif %}
+{% endblock %}

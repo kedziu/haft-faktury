@@ -1,0 +1,69 @@
+# Faktury — Haft
+
+Aplikacja do fakturowania dla działalności „Haft” (haft komputerowy, nadruki na odzieży).
+FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowany pod KSeF 2.0 / FA(3).
+
+## Co umie (faza 1)
+
+- **Faktury VAT**: szkic → wystawienie. Numer (`FV 67/2026`) nadawany dopiero przy wystawieniu,
+  atomowo i bez dziur. Licznik roczny, ustawiany w Ustawieniach (kontynuacja numeracji z eFakturki).
+- **Pozycje** ze stawkami 23 / 8 / 5 / 0 / zw. VAT w podsumowaniu liczony od sumy netto w stawce.
+- **Płatności**: wpłaty częściowe, „opłacona w całości”, statusy: nieopłacona / częściowo / opłacona / po terminie.
+- **Kontrahenci** z walidacją NIP i domyślnym MPP. Faktura zapisuje migawkę danych nabywcy i sprzedawcy,
+  więc późniejsza zmiana kontrahenta nie zmienia wystawionych faktur.
+- **PDF** w układzie obecnych faktur (oryginał / kopia), kwota słownie, logo z `data/logo.png`.
+- **XML FA(3)** do pobrania dla wystawionej faktury (wersja robocza do walidacji z XSD).
+- Wystawionych faktur nie można edytować ani usuwać.
+
+## Faza 2 — KSeF
+
+1. Pobrać oficjalny XSD FA(3) → `app/ksef/schema/FA3.xsd`; test `test_fa3_xml_validates_against_xsd` zacznie działać.
+2. Zaimplementować `app/ksef/client.py` (uwierzytelnienie tokenem, sesja online, szyfrowanie AES/RSA, status, UPO).
+3. Testy na środowisku testowym KSeF, potem produkcja. Token tylko w `.env`.
+4. Na PDF pojawi się numer KSeF i kod QR (`app/ksef/qr.py` już generuje link).
+
+## Struktura
+
+```
+app/
+  main.py            aplikacja, logowanie
+  models.py          model danych (pola opisane nazwami FA(3))
+  services/          kwoty, numeracja, słownie, NIP, PDF
+  routers/           faktury, kontrahenci, ustawienia
+  ksef/              FA(3) XML, QR, klient API (szkielet)
+  templates/         widoki HTML + pdf/invoice.html
+alembic/             migracje bazy
+deploy/              systemd + skrypt instalacji
+tests/               pytest
+```
+
+## Uruchomienie lokalnie
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+python -m app.cli hash-password      # wynik wklej do INVOICE_ADMIN_PASSWORD_HASH
+alembic upgrade head
+uvicorn app.main:app --reload
+pytest
+```
+
+## Serwer (LXC 102 „invoice”, 192.168.123.102)
+
+Kod w `/opt/invoice`, usługa `invoice` (systemd), port 8000. Dane w `/opt/invoice/data` (baza, logo).
+
+```bash
+bash deploy/install.sh               # instalacja / aktualizacja
+systemctl status invoice
+journalctl -u invoice -f
+.venv/bin/python -m app.cli set-series 2026 66   # następna faktura FV 67/2026
+```
+
+Migracje uruchamiają się automatycznie przy starcie usługi.
+
+## Do zrobienia
+
+- Backup: harmonogram vzdump dla LXC 102 + kopia `data/invoice.db` poza serwer
+- Dostęp dla rodziców: Tailscale (zalecane) albo reverse proxy z HTTPS (`INVOICE_SESSION_HTTPS_ONLY=true`)
+- Korekty faktur (RodzajFaktury KOR), wysyłka PDF mailem, pobieranie danych z GUS po NIP
