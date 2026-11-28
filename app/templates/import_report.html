@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Import z eFakturki{% endblock %}
+{% block content %}
+<h1>Import z eFakturki{% if dry_run and report %} — sprawdzenie{% endif %}</h1>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+{% if report %}
+  <div class="flash {{ 'warn' if dry_run else 'ok' }}">
+    {% if dry_run %}To było tylko sprawdzenie — nic nie zapisano. Odznacz „Tylko sprawdź”, żeby zaimportować.{% else %}Import zapisany.{% endif %}
+  </div>
+  <section class="card">
+    <dl>
+      <dt>Faktury do importu</dt><dd><b>{{ report.imported | length }}</b></dd>
+      <dt>Sprzedaż brutto</dt><dd>{{ report.gross_total | pln }}</dd>
+      <dt>Wpłaty</dt><dd>{{ report.paid_total | pln }}</dd>
+      <dt>Pominięte (numer istnieje)</dt><dd>{{ report.skipped | length }}{% if report.skipped %} — {{ report.skipped | join(", ") }}{% endif %}</dd>
+      <dt>Nowi kontrahenci</dt><dd>{{ report.new_contractors | length }}{% if report.new_contractors %} — {{ report.new_contractors | join(", ") }}{% endif %}</dd>
+      <dt>Uzupełnieni kontrahenci</dt><dd>{{ report.updated_contractors | length }}</dd>
+      {% for y, s in report.series.items() %}<dt>Licznik {{ y }}</dt><dd>ostatni numer {{ s }}</dd>{% endfor %}
+    </dl>
+    {% if report.warnings %}<h2>Uwagi</h2><ul>{% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+{% endif %}
+<p><a href="/settings">← Ustawienia</a>{% if report and not dry_run %} · <a href="/">Lista faktur</a>{% endif %}</p>
+{% endblock %}

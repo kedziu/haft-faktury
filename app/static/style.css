@@ -98,3 +98,4 @@ body.center { display: grid; place-items: center; min-height: 100vh; }
   .totals div { grid-template-columns: 50px repeat(3, 1fr); }
   table.list th:nth-child(2), table.list td:nth-child(2) { display: none; }
 }
+.flash.warn { background: #fdf0dc; color: var(--warn); }

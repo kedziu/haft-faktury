@@ -192,3 +192,23 @@ def duplicate(db: Session, src: Invoice) -> Invoice:
         place_of_issue=draft.place_of_issue, payment_method=src.payment_method,
         payment_due_date=draft.payment_due_date, split_payment=src.split_payment, notes=src.notes,
     )
+
+
+def delete_test_invoice(db: Session, number: str) -> None:
+    """Usuwa testową fakturę wystawioną w aplikacji i cofa licznik — tylko dla OSTATNIEJ faktury w roku,
+    bez numeru KSeF, wystawionej tutaj (nie z importu). Dostępne wyłącznie z CLI."""
+    inv = db.scalar(select(Invoice).where(Invoice.number == number))
+    if inv is None:
+        raise InvoiceError(f"Nie ma faktury {number}.")
+    if inv.status != InvoiceStatus.issued or inv.source != "app":
+        raise InvoiceError("Można usunąć tylko fakturę wystawioną w tej aplikacji.")
+    if inv.ksef_number:
+        raise InvoiceError("Faktura ma numer KSeF — nie można jej usunąć, wystaw korektę.")
+    series = db.get(NumberSeries, inv.year)
+    max_seq = db.scalar(select(Invoice.seq).where(Invoice.year == inv.year).order_by(Invoice.seq.desc()).limit(1))
+    if inv.seq != max_seq or (series and series.last_seq != inv.seq):
+        raise InvoiceError("To nie jest ostatnia faktura w roku — usunięcie zrobiłoby dziurę w numeracji.")
+    db.delete(inv)
+    if series:
+        series.last_seq = inv.seq - 1
+    db.flush()

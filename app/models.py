@@ -99,6 +99,11 @@ class Invoice(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     status: Mapped[InvoiceStatus] = mapped_column(Enum(InvoiceStatus), default=InvoiceStatus.draft, index=True)
     kind: Mapped[str] = mapped_column(String(10), default="VAT")  # FA(3) RodzajFaktury: VAT, KOR, ZAL...
+    # skąd faktura: "app" (wystawiona tutaj) lub "efakturka" (import historii)
+    source: Mapped[str] = mapped_column(String(20), default="app", server_default="app")
+    external_ref: Mapped[str | None] = mapped_column(String(64))
+    # "rate" — VAT od sumy netto w stawce (domyślnie); "line" — suma VAT z pozycji (faktury z eFakturki)
+    vat_method: Mapped[str] = mapped_column(String(8), default="rate", server_default="rate")
 
     number: Mapped[str | None] = mapped_column(String(50), unique=True)  # P_2
     year: Mapped[int | None] = mapped_column(Integer)

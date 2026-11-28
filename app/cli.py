@@ -7,6 +7,8 @@
   python -m app.cli password-from-file /root/invoice-admin.pw # hash z hasła zapisanego w pliku
   echo '{...}' | python -m app.cli load-company -              # dane firmy ze stdin
   python -m app.cli import-contractors lista.txt [--dry-run]   # import kontrahentów (TSV z eFakturki)
+  python -m app.cli import-efakturka faktury.json [--dry-run]  # import historii faktur z eFakturki
+  python -m app.cli delete-test-invoice "FV 1/2026" --yes      # usuwa OSTATNIĄ testową fakturę i cofa licznik
 """
 import argparse
 import getpass
@@ -45,6 +47,12 @@ def main(argv=None):
     ic = sub.add_parser("import-contractors")
     ic.add_argument("path")
     ic.add_argument("--dry-run", action="store_true")
+    ie = sub.add_parser("import-efakturka")
+    ie.add_argument("path")
+    ie.add_argument("--dry-run", action="store_true")
+    dt = sub.add_parser("delete-test-invoice")
+    dt.add_argument("number")
+    dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     pf = sub.add_parser("password-from-file")
     pf.add_argument("path")
     lc = sub.add_parser("load-company")
@@ -69,6 +77,26 @@ def main(argv=None):
         out.write_text(pw + "\n", encoding="utf-8")
         os.chmod(out, 0o600)
         print(f"Hasło zapisane w {out}. Zrestartuj usługę: systemctl restart invoice")
+    elif args.cmd == "import-efakturka":
+        from .db import SessionLocal
+        from .services.efakturka import import_invoices
+        with SessionLocal() as db:
+            report = import_invoices(db, json.loads(Path(args.path).read_text(encoding="utf-8")))
+            print(report.summary())
+            if args.dry_run:
+                db.rollback()
+                print("(dry-run — nic nie zapisano)")
+            else:
+                db.commit()
+    elif args.cmd == "delete-test-invoice":
+        from .db import SessionLocal
+        from .services.invoices import delete_test_invoice
+        if not args.yes:
+            sys.exit("Dodaj --yes, żeby potwierdzić usunięcie.")
+        with SessionLocal() as db:
+            delete_test_invoice(db, args.number)
+            db.commit()
+        print(f"Usunięto {args.number}, licznik cofnięty.")
     elif args.cmd == "password-from-file":
         pw = Path(args.path).read_text(encoding="utf-8").strip()
         if len(pw) < 8:

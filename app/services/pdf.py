@@ -12,7 +12,7 @@ _LOGO_CANDIDATES = (BASE_DIR / "data" / "logo.png", BASE_DIR / "app" / "static" 
 
 
 def invoice_context(inv: Invoice, copy_label: str = "Oryginał", ksef_qr_url: str | None = None) -> dict:
-    rows, net, vat, gross = summarize(inv.items)
+    rows, net, vat, gross = summarize(inv.items, inv.vat_method)
     qr_svg = None
     if ksef_qr_url:
         from ..ksef.qr import qr_svg_data_uri

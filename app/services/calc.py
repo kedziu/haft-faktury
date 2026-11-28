@@ -60,16 +60,21 @@ class RateSummary:
     gross: Decimal
 
 
-def summarize(items) -> tuple[list[RateSummary], Decimal, Decimal, Decimal]:
-    """items: obiekty z polami net, vat_rate. Zwraca (podsumowanie per stawka, netto, vat, brutto)."""
+def summarize(items, method: str = "rate") -> tuple[list[RateSummary], Decimal, Decimal, Decimal]:
+    """items: obiekty z polami net, vat_rate (i vat dla method="line").
+    method="rate": VAT od sumy netto w stawce; method="line": suma VAT z pozycji.
+    Zwraca (podsumowanie per stawka, netto, vat, brutto)."""
     by_rate: dict[str, Decimal] = {}
+    vat_by_rate: dict[str, Decimal] = {}
     for it in items:
         by_rate[it.vat_rate] = by_rate.get(it.vat_rate, Decimal("0")) + it.net
+        if method == "line":
+            vat_by_rate[it.vat_rate] = vat_by_rate.get(it.vat_rate, Decimal("0")) + it.vat
     rows = []
     for code in VAT_RATES:  # stała kolejność
         if code in by_rate:
             net = money(by_rate[code])
-            vat = money(net * VAT_RATES[code][0])
+            vat = money(vat_by_rate[code]) if method == "line" else money(net * VAT_RATES[code][0])
             rows.append(RateSummary(code, VAT_RATES[code][1], net, vat, net + vat))
     total_net = sum((r.net for r in rows), Decimal("0"))
     total_vat = sum((r.vat for r in rows), Decimal("0"))

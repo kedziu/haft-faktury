@@ -107,7 +107,7 @@ def build_fa3_xml(inv: Invoice, created_at: datetime | None = None) -> bytes:
     if inv.sale_date != inv.issue_date:
         _sub(fa, "P_6", inv.sale_date.isoformat())
 
-    rows, _, _, total_gross = summarize(inv.items)
+    rows, _, _, total_gross = summarize(inv.items, inv.vat_method)
     for r in rows:
         net_f, vat_f = RATE_FIELDS[r.rate]
         _sub(fa, net_f, _amt(r.net))

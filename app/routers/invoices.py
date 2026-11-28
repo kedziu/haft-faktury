@@ -170,7 +170,7 @@ async def update(invoice_id: int, request: Request, db: Session = Depends(get_db
 @router.get("/invoices/{invoice_id}")
 def detail(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
-    rows, *_ = summarize(inv.items)
+    rows, *_ = summarize(inv.items, inv.vat_method)
     return templates.TemplateResponse(request, "invoices/detail.html", {
         "inv": inv, "rate_rows": rows, "payment_methods": list(PaymentMethod), "today": date.today(),
         "flashes": pop_flash(request),

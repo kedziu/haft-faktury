@@ -1,12 +1,14 @@
+import json
 from datetime import date
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, UploadFile
 from sqlalchemy.orm import Session
 
 from ..auth import require_user
 from ..db import get_db
 from ..models import NumberSeries
 from ..services import invoices as svc
+from ..services.efakturka import EfakturkaFormatError, import_invoices
 from ..services.validators import is_valid_nip, normalize_nip
 from ..templating import templates
 from .common import flash, pop_flash, redirect
@@ -62,3 +64,33 @@ async def numbering(request: Request, db: Session = Depends(get_db)):
         db.rollback()
         flash(request, str(e), "bad")
     return redirect("/settings")
+
+
+MAX_IMPORT_BYTES = 5 * 1024 * 1024
+
+
+@router.post("/import-efakturka")
+async def import_efakturka(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    upload: UploadFile | None = form.get("file")
+    dry_run = form.get("dry_run") == "on"
+    error, report = None, None
+    if not upload or not getattr(upload, "filename", ""):
+        error = "Wybierz plik JSON z eFakturki."
+    else:
+        raw = await upload.read(MAX_IMPORT_BYTES + 1)
+        if len(raw) > MAX_IMPORT_BYTES:
+            error = "Plik jest za duży (limit 5 MB)."
+        else:
+            try:
+                report = import_invoices(db, json.loads(raw.decode("utf-8")))
+                if dry_run:
+                    db.rollback()
+                else:
+                    db.commit()
+            except (ValueError, KeyError, TypeError) as e:  # JSONDecodeError i EfakturkaFormatError to ValueError
+                db.rollback()
+                error = f"Nie udało się zaimportować: {e}"
+    return templates.TemplateResponse(request, "import_report.html", {
+        "report": report, "error": error, "dry_run": dry_run, "flashes": pop_flash(request),
+    }, status_code=422 if error else 200)
