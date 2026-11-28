@@ -56,3 +56,12 @@ def test_nip():
 
 def test_nrb_format():
     assert format_nrb("09114020040000350281297628") == "09 1140 2004 0000 3502 8129 7628"
+
+
+def test_set_env_var(tmp_path):
+    from app.cli import set_env_var
+    env = tmp_path / ".env"
+    env.write_text("A=1\nB=2\n")
+    set_env_var("B", "scrypt$x/y+z$abc", env)
+    set_env_var("C", "3", env)
+    assert env.read_text() == "A=1\nB=scrypt$x/y+z$abc\nC=3\n"

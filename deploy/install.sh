@@ -15,8 +15,8 @@ mkdir -p data
 
 if [ ! -f .env ]; then
   cp .env.example .env
-  sed -i "s|^INVOICE_SECRET_KEY=.*|INVOICE_SECRET_KEY=$(.venv/bin/python -m app.cli gen-secret)|" .env
-  echo ">> Utworzono .env — ustaw INVOICE_ADMIN_PASSWORD_HASH (python -m app.cli hash-password)"
+  .venv/bin/python -c "from app.cli import set_env_var; from secrets import token_urlsafe; set_env_var('INVOICE_SECRET_KEY', token_urlsafe(48))"
+  echo ">> Utworzono .env — ustaw hasło: .venv/bin/python -m app.cli init-admin --out /root/invoice-admin.pw"
 fi
 chmod 600 .env
 chown -R invoice:invoice data .env

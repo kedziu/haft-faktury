@@ -3,14 +3,34 @@
   python -m app.cli hash-password          # generuje hash do INVOICE_ADMIN_PASSWORD_HASH
   python -m app.cli load-company plik.json # wczytuje dane sprzedawcy
   python -m app.cli set-series 2026 66     # następna faktura: FV 67/2026
+  python -m app.cli init-admin --out /root/invoice-admin.pw  # losowe hasło → hash do .env, hasło do pliku
+  echo '{...}' | python -m app.cli load-company -              # dane firmy ze stdin
 """
 import argparse
 import getpass
 import json
 import secrets
+import os
 import sys
+from pathlib import Path
 
 from .auth import hash_password
+from .config import BASE_DIR
+
+
+def set_env_var(key: str, value: str, env_path: Path = BASE_DIR / ".env") -> None:
+    lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+    out, found = [], False
+    for line in lines:
+        if line.startswith(f"{key}="):
+            out.append(f"{key}={value}")
+            found = True
+        else:
+            out.append(line)
+    if not found:
+        out.append(f"{key}={value}")
+    env_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    os.chmod(env_path, 0o600)
 
 
 def main(argv=None):
@@ -18,6 +38,8 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("hash-password")
     sub.add_parser("gen-secret")
+    ia = sub.add_parser("init-admin")
+    ia.add_argument("--out", required=True, help="plik, do którego trafi hasło (chmod 600)")
     lc = sub.add_parser("load-company")
     lc.add_argument("path")
     ss = sub.add_parser("set-series")
@@ -32,13 +54,22 @@ def main(argv=None):
         print(hash_password(pw))
     elif args.cmd == "gen-secret":
         print(secrets.token_urlsafe(48))
+    elif args.cmd == "init-admin":
+        pw = secrets.token_urlsafe(12)
+        set_env_var("INVOICE_ADMIN_PASSWORD_HASH", hash_password(pw))
+        out = Path(args.out)
+        out.touch(mode=0o600, exist_ok=True)
+        out.write_text(pw + "\n", encoding="utf-8")
+        os.chmod(out, 0o600)
+        print(f"Hasło zapisane w {out}. Zrestartuj usługę: systemctl restart invoice")
     elif args.cmd in ("load-company", "set-series"):
         from .db import SessionLocal
         from .services import invoices as svc
         with SessionLocal() as db:
             if args.cmd == "load-company":
                 c = svc.get_company(db)
-                for k, v in json.load(open(args.path, encoding="utf-8")).items():
+                src = sys.stdin if args.path == "-" else open(args.path, encoding="utf-8")
+                for k, v in json.load(src).items():
                     if not hasattr(c, k):
                         sys.exit(f"Nieznane pole: {k}")
                     setattr(c, k, v)
