@@ -6,6 +6,7 @@
   python -m app.cli init-admin --out /root/invoice-admin.pw  # losowe hasło → hash do .env, hasło do pliku
   python -m app.cli password-from-file /root/invoice-admin.pw # hash z hasła zapisanego w pliku
   echo '{...}' | python -m app.cli load-company -              # dane firmy ze stdin
+  python -m app.cli import-contractors lista.txt [--dry-run]   # import kontrahentów (TSV z eFakturki)
 """
 import argparse
 import getpass
@@ -41,6 +42,9 @@ def main(argv=None):
     sub.add_parser("gen-secret")
     ia = sub.add_parser("init-admin")
     ia.add_argument("--out", required=True, help="plik, do którego trafi hasło (chmod 600)")
+    ic = sub.add_parser("import-contractors")
+    ic.add_argument("path")
+    ic.add_argument("--dry-run", action="store_true")
     pf = sub.add_parser("password-from-file")
     pf.add_argument("path")
     lc = sub.add_parser("load-company")
@@ -71,6 +75,18 @@ def main(argv=None):
             sys.exit("Hasło w pliku jest krótsze niż 8 znaków — popraw plik i uruchom ponownie.")
         set_env_var("INVOICE_ADMIN_PASSWORD_HASH", hash_password(pw))
         print(f"Ustawiono hasło z pliku ({len(pw)} znaków). Zrestartuj usługę: systemctl restart invoice")
+    elif args.cmd == "import-contractors":
+        from .db import SessionLocal
+        from .services.importer import import_contractors, parse_tsv
+        text = sys.stdin.read() if args.path == "-" else Path(args.path).read_text(encoding="utf-8")
+        with SessionLocal() as db:
+            report = import_contractors(db, parse_tsv(text))
+            print(report.summary())
+            if args.dry_run:
+                db.rollback()
+                print("(dry-run — nic nie zapisano)")
+            else:
+                db.commit()
     elif args.cmd in ("load-company", "set-series"):
         from .db import SessionLocal
         from .services import invoices as svc

@@ -12,7 +12,7 @@
         <option value="">— wybierz —</option>
         {% for c in contractors %}
         <option value="{{ c.id }}" data-mpp="{{ 1 if c.split_payment else 0 }}" {{ "selected" if form.buyer_id == c.id|string }}>
-          {{ c.name }}{% if c.nip %} · NIP {{ c.nip }}{% endif %}</option>
+          {% if c.short_name and c.short_name != c.name %}{{ c.short_name }} — {% endif %}{{ c.name }}{% if c.nip %} · NIP {{ c.nip }}{% endif %}</option>
         {% endfor %}
       </select>
       <small><a href="/contractors/new?next=/invoices/new">+ dodaj kontrahenta</a></small>

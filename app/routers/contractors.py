@@ -11,7 +11,7 @@ from .common import flash, pop_flash, redirect
 
 router = APIRouter(prefix="/contractors", dependencies=[Depends(require_user)])
 
-FIELDS = ("name", "nip", "street", "postal_code", "city", "email", "phone", "notes")
+FIELDS = ("name", "short_name", "nip", "street", "postal_code", "city", "email", "phone", "notes")
 
 
 @router.get("")
@@ -19,7 +19,7 @@ def index(request: Request, q: str = "", db: Session = Depends(get_db)):
     stmt = select(Contractor).where(Contractor.active).order_by(Contractor.name)
     if q:
         like = f"%{q}%"
-        stmt = stmt.where(or_(Contractor.name.ilike(like), Contractor.nip.like(like), Contractor.city.ilike(like)))
+        stmt = stmt.where(or_(Contractor.name.ilike(like), Contractor.short_name.ilike(like), Contractor.nip.like(like.replace("-", "")), Contractor.city.ilike(like)))
     contractors = db.scalars(stmt).all()
     counts = dict(db.execute(
         select(Invoice.buyer_id, func.count()).where(Invoice.status == InvoiceStatus.issued).group_by(Invoice.buyer_id)

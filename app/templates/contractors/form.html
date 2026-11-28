@@ -5,7 +5,8 @@
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
 <form method="post" class="card">
   <div class="grid">
-    <label class="wide">Nazwa <input name="name" value="{{ form.name }}" required></label>
+    <label class="wide">Nazwa pełna <input name="name" value="{{ form.name }}" required></label>
+    <label>Nazwa skrócona <input name="short_name" value="{{ form.short_name }}" placeholder="do wyszukiwania"></label>
     <label>NIP <input name="nip" value="{{ form.nip }}" inputmode="numeric" placeholder="10 cyfr"></label>
     <label class="wide">Ulica i numer <input name="street" value="{{ form.street }}"></label>
     <label>Kod pocztowy <input name="postal_code" value="{{ form.postal_code }}" placeholder="00-000"></label>

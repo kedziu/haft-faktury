@@ -76,6 +76,7 @@ class Contractor(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(255))
+    short_name: Mapped[str] = mapped_column(String(100), default="", server_default="")
     nip: Mapped[str | None] = mapped_column(String(10), index=True)
     street: Mapped[str] = mapped_column(String(255), default="")
     postal_code: Mapped[str] = mapped_column(String(10), default="")
