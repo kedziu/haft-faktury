@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
-from sqlalchemy import extract, select
+from sqlalchemy import extract, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..auth import require_user
@@ -26,8 +26,15 @@ def _get(db: Session, invoice_id: int) -> Invoice:
     return inv
 
 
-def _contractors(db: Session):
-    return db.scalars(select(Contractor).where(Contractor.active).order_by(Contractor.name)).all()
+def _contractors(db: Session) -> list[dict]:
+    """Kontrahenci do wyszukiwarki w formularzu, z liczbą faktur (najczęstsi pokazywani na starcie)."""
+    counts = dict(db.execute(
+        select(Invoice.buyer_id, func.count()).where(Invoice.status == InvoiceStatus.issued).group_by(Invoice.buyer_id)
+    ).all())
+    rows = db.scalars(select(Contractor).where(Contractor.active).order_by(Contractor.name)).all()
+    return [{"id": c.id, "name": c.name, "short": c.short_name or "", "nip": c.nip or "", "city": c.city or "",
+             "street": c.street or "", "postal": c.postal_code or "", "mpp": c.split_payment, "n": counts.get(c.id, 0)}
+            for c in rows]
 
 
 def _form_from_invoice(inv: Invoice) -> dict:

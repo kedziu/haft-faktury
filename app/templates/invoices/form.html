@@ -7,16 +7,20 @@
 
 <form method="post" class="card" id="invoice-form">
   <div class="grid">
-    <label class="wide">Nabywca
-      <select name="buyer_id" id="buyer">
-        <option value="">— wybierz —</option>
-        {% for c in contractors %}
-        <option value="{{ c.id }}" data-mpp="{{ 1 if c.split_payment else 0 }}" {{ "selected" if form.buyer_id == c.id|string }}>
-          {% if c.short_name and c.short_name != c.name %}{{ c.short_name }} — {% endif %}{{ c.name }}{% if c.nip %} · NIP {{ c.nip }}{% endif %}</option>
-        {% endfor %}
-      </select>
+    <div class="wide buyer-picker" id="buyer-picker">
+      <label for="buyer-search">Nabywca</label>
+      <input type="hidden" name="buyer_id" id="buyer-id" value="{{ form.buyer_id }}">
+      <div class="buyer-selected" id="buyer-selected" hidden>
+        <div><b data-f="name"></b><br><span class="muted" data-f="addr"></span></div>
+        <button type="button" class="link" id="buyer-change">zmień</button>
+      </div>
+      <div id="buyer-search-wrap">
+        <input id="buyer-search" type="search" autocomplete="off" placeholder="Szukaj: nazwa, skrót, NIP lub miasto"
+               role="combobox" aria-expanded="false" aria-controls="buyer-results" aria-autocomplete="list">
+        <ul class="buyer-results" id="buyer-results" role="listbox" hidden></ul>
+      </div>
       <small><a href="/contractors/new?next=/invoices/new">+ dodaj kontrahenta</a></small>
-    </label>
+    </div>
     <label>Data wystawienia <input type="date" name="issue_date" value="{{ form.issue_date }}" required></label>
     <label>Data sprzedaży <input type="date" name="sale_date" value="{{ form.sale_date }}" required></label>
     <label>Miejsce wystawienia <input name="place_of_issue" value="{{ form.place_of_issue }}"></label>
@@ -107,11 +111,61 @@
     recalc();
   });
   box.addEventListener("input", recalc);
-  document.getElementById("buyer").addEventListener("change", e => {
-    const opt = e.target.selectedOptions[0];
-    if (opt && opt.dataset.mpp !== undefined) document.getElementById("mpp").checked = opt.dataset.mpp === "1";
-  });
   recalc();
+
+  // --- wyszukiwarka nabywcy ---
+  const buyers = {{ contractors | tojson }};
+  const norm = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, " ").trim();
+  buyers.forEach(b => { b._k = norm([b.name, b.short, b.city].join(" ")); b._nip = b.nip.replace(/\D/g, ""); });
+  const idEl = document.getElementById("buyer-id"), search = document.getElementById("buyer-search");
+  const results = document.getElementById("buyer-results"), selected = document.getElementById("buyer-selected");
+  const searchWrap = document.getElementById("buyer-search-wrap");
+  let shown = [], active = -1;
+
+  function match(q) {
+    const words = norm(q).split(" ").filter(Boolean), digits = q.replace(/\D/g, "");
+    if (!words.length) return [...buyers].filter(b => b.n > 0).sort((a, b) => b.n - a.n).slice(0, 8);
+    return buyers.filter(b => (digits.length >= 3 && b._nip.includes(digits)) || words.every(w => b._k.includes(w)))
+      .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "pl")).slice(0, 12);
+  }
+  const esc = t => t.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  function render(q) {
+    shown = match(q); active = shown.length ? 0 : -1;
+    results.innerHTML = shown.length ? shown.map((b, i) =>
+      `<li role="option" data-i="${i}" class="${i === active ? "on" : ""}"><b>${esc(b.short && b.short !== b.name ? b.short + " — " + b.name : b.name)}</b>` +
+      `<span>${esc([b.nip && "NIP " + b.nip, b.city].filter(Boolean).join(" · "))}${b.n ? ` · ${b.n} fakt.` : ""}</span></li>`).join("")
+      : `<li class="none">Brak wyników — <a href="/contractors/new?next=/invoices/new">dodaj kontrahenta</a></li>`;
+    if (!q.trim() && shown.length) results.insertAdjacentHTML("afterbegin", '<li class="hint">Najczęstsi klienci</li>');
+    results.hidden = false; search.setAttribute("aria-expanded", "true");
+  }
+  function highlight() { results.querySelectorAll("li[data-i]").forEach(li => li.classList.toggle("on", +li.dataset.i === active)); }
+  function choose(b, fromUser = true) {
+    idEl.value = b.id;
+    selected.querySelector('[data-f="name"]').textContent = b.name + (b.nip ? " · NIP " + b.nip : "");
+    selected.querySelector('[data-f="addr"]').textContent = [b.street, [b.postal, b.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    selected.hidden = false; searchWrap.hidden = true; results.hidden = true;
+    if (fromUser) document.getElementById("mpp").checked = b.mpp;
+  }
+  function clearChoice() {
+    idEl.value = ""; selected.hidden = true; searchWrap.hidden = false; search.value = ""; search.focus(); render("");
+  }
+  search.addEventListener("input", () => render(search.value));
+  search.addEventListener("focus", () => render(search.value));
+  search.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (!shown.length) return;
+      active = (active + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length; highlight();
+    } else if (e.key === "Enter") {
+      if (!results.hidden && active >= 0) { e.preventDefault(); choose(shown[active]); }
+    } else if (e.key === "Escape") { results.hidden = true; }
+  });
+  results.addEventListener("mousedown", e => {  // mousedown: przed blur pola
+    const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); choose(shown[+li.dataset.i]); }
+  });
+  search.addEventListener("blur", () => setTimeout(() => { results.hidden = true; search.setAttribute("aria-expanded", "false"); }, 150));
+  document.getElementById("buyer-change").addEventListener("click", clearChoice);
+  const pre = buyers.find(b => String(b.id) === idEl.value);
+  if (pre) choose(pre, false);
 })();
 </script>
 {% endblock %}

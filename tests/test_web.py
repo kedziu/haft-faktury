@@ -76,3 +76,12 @@ def test_settings_title_clean(logged_in):
     title = html.split("<title>")[1].split("</title>")[0]
     assert title == "Ustawienia — Haft"
     assert html.count('action="/settings/import-efakturka"') == 1
+
+
+def test_invoice_form_has_buyer_search(logged_in, buyer):
+    html = logged_in.get("/invoices/new").text
+    assert 'id="buyer-search"' in html and 'name="buyer_id"' in html
+    assert '"nip": "6222697335"' in html and "West Frost" in html
+    # wstępnie wybrany nabywca (np. z listy kontrahentów)
+    html = logged_in.get(f"/invoices/new?buyer_id={buyer.id}").text
+    assert f'id="buyer-id" value="{buyer.id}"' in html

@@ -99,3 +99,16 @@ body.center { display: grid; place-items: center; min-height: 100vh; }
   table.list th:nth-child(2), table.list td:nth-child(2) { display: none; }
 }
 .flash.warn { background: #fdf0dc; color: var(--warn); }
+
+.buyer-picker { position: relative; display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; color: var(--muted); }
+.buyer-picker > label { font-size: .85rem; }
+.buyer-selected { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .55rem .7rem;
+                  border: 1px solid var(--accent); border-radius: 8px; background: #fff7f8; color: var(--ink); font-size: .95rem; }
+.buyer-results { position: absolute; z-index: 10; left: 0; right: 0; margin: .2rem 0 0; padding: .25rem; list-style: none;
+                 background: #fff; border: 1px solid #d4d4d8; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
+                 max-height: 340px; overflow-y: auto; }
+.buyer-results li { padding: .45rem .6rem; border-radius: 6px; cursor: pointer; color: var(--ink); display: flex; flex-direction: column; }
+.buyer-results li span { font-size: .8rem; color: var(--muted); }
+.buyer-results li.on, .buyer-results li[data-i]:hover { background: #fbe9ec; }
+.buyer-results li.hint { cursor: default; font-size: .75rem; color: var(--muted); padding: .2rem .6rem; }
+.buyer-results li.none { cursor: default; color: var(--muted); }
