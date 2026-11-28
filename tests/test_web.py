@@ -69,3 +69,10 @@ def test_form_error_keeps_input(logged_in):
 def test_settings_numbering(logged_in):
     logged_in.post("/settings/numbering", data={"year": "2026", "last_seq": "66"})
     assert "FV 67/2026" in logged_in.get("/settings").text
+
+
+def test_settings_title_clean(logged_in):
+    html = logged_in.get("/settings").text
+    title = html.split("<title>")[1].split("</title>")[0]
+    assert title == "Ustawienia — Haft"
+    assert html.count('action="/settings/import-efakturka"') == 1
