@@ -5,7 +5,7 @@ cd /opt/invoice
 
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-  python3-venv libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core >/dev/null
+  python3-venv libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fontconfig fonts-dejavu-core >/dev/null
 
 id invoice >/dev/null 2>&1 || useradd --system --home /opt/invoice --shell /usr/sbin/nologin invoice
 mkdir -p data
