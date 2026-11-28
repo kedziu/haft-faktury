@@ -50,6 +50,8 @@ def main(argv=None):
     ie = sub.add_parser("import-efakturka")
     ie.add_argument("path")
     ie.add_argument("--dry-run", action="store_true")
+    ie.add_argument("--assume-unmonitored-paid", action="store_true",
+                    help="faktury niemonitorowane (bez koloru) uznaj za opłacone")
     dt = sub.add_parser("delete-test-invoice")
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
@@ -81,7 +83,8 @@ def main(argv=None):
         from .db import SessionLocal
         from .services.efakturka import import_invoices
         with SessionLocal() as db:
-            report = import_invoices(db, json.loads(Path(args.path).read_text(encoding="utf-8")))
+            report = import_invoices(db, json.loads(Path(args.path).read_text(encoding="utf-8")),
+                                     assume_unmonitored_paid=args.assume_unmonitored_paid)
             print(report.summary())
             if args.dry_run:
                 db.rollback()

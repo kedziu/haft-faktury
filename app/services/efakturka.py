@@ -7,6 +7,8 @@
   * faktura o istniejącym numerze jest pomijana — import można powtarzać,
   * nabywca dopasowany po NIP; brakujący kontrahent jest dodawany, puste e-mail/telefon uzupełniane,
   * kwota "Zapłacono" zapisywana jako wpłata z datą terminu płatności (eFakturka nie podaje daty wpłaty),
+  * opcja assume_unmonitored_paid: faktury bez koloru na liście (niemonitorowane w eFakturce) uznawane
+    za opłacone — reszta kwoty zapisywana jako wpłata z notatką, że to założenie,
   * licznik numeracji ustawiany na najwyższy zaimportowany numer w roku.
 """
 from __future__ import annotations
@@ -41,10 +43,14 @@ class EfakturkaReport:
     series: dict[int, int] = field(default_factory=dict)
     gross_total: Decimal = Decimal("0")
     paid_total: Decimal = Decimal("0")
+    assumed_paid: list[str] = field(default_factory=list)
+    assumed_total: Decimal = Decimal("0")
 
     def summary(self) -> str:
         lines = [f"Zaimportowano faktur: {len(self.imported)} (brutto {self.gross_total:.2f} zł, wpłaty {self.paid_total:.2f} zł)",
                  f"Pominięto (numer już istnieje): {len(self.skipped)}"]
+        if self.assumed_paid:
+            lines.append(f"Uznane za opłacone (niemonitorowane): {len(self.assumed_paid)} na {self.assumed_total:.2f} zł")
         if self.new_contractors:
             lines.append(f"Nowi kontrahenci: {len(self.new_contractors)}: " + ", ".join(self.new_contractors))
         if self.updated_contractors:
@@ -119,7 +125,10 @@ def _contractor(db: Session, f: dict, report: EfakturkaReport) -> Contractor:
     return c
 
 
-def import_invoices(db: Session, data: dict) -> EfakturkaReport:
+ASSUMED_NOTE = "import: uznano za opłaconą (w eFakturce niemonitorowana, brak daty wpłaty)"
+
+
+def import_invoices(db: Session, data: dict, assume_unmonitored_paid: bool = False) -> EfakturkaReport:
     report = EfakturkaReport()
     company = get_company(db)
     if not company.nip:
@@ -179,6 +188,13 @@ def import_invoices(db: Session, data: dict) -> EfakturkaReport:
             inv.payments.append(Payment(amount=paid, paid_on=due or issue, method=inv.payment_method,
                                         note="import z eFakturki (data = termin płatności)"))
             report.paid_total += paid
+        remaining = inv.total_gross - paid
+        if assume_unmonitored_paid and not f.get("kolor") and remaining > 0:
+            inv.payments.append(Payment(amount=remaining, paid_on=due or issue, method=inv.payment_method,
+                                        note=ASSUMED_NOTE))
+            report.assumed_paid.append(number)
+            report.assumed_total += remaining
+            report.paid_total += remaining
 
         db.add(inv)
         existing.add(number)

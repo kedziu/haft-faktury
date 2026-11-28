@@ -74,6 +74,7 @@ async def import_efakturka(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
     upload: UploadFile | None = form.get("file")
     dry_run = form.get("dry_run") == "on"
+    assume_paid = form.get("assume_paid") == "on"
     error, report = None, None
     if not upload or not getattr(upload, "filename", ""):
         error = "Wybierz plik JSON z eFakturki."
@@ -83,7 +84,7 @@ async def import_efakturka(request: Request, db: Session = Depends(get_db)):
             error = "Plik jest za duży (limit 5 MB)."
         else:
             try:
-                report = import_invoices(db, json.loads(raw.decode("utf-8")))
+                report = import_invoices(db, json.loads(raw.decode("utf-8")), assume_unmonitored_paid=assume_paid)
                 if dry_run:
                     db.rollback()
                 else:

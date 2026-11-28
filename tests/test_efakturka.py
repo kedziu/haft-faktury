@@ -121,3 +121,18 @@ def test_web_import_dry_run_and_real(logged_in, db, buyer):
     assert r.status_code == 200 and "Import zapisany" in r.text and db.query(Invoice).count() == 2
     bad = logged_in.post("/settings/import-efakturka", files={"file": ("x.json", b"nie json", "application/json")})
     assert bad.status_code == 422
+
+
+def test_assume_unmonitored_paid(db, company, buyer):
+    data = {**DATA, "faktury": [list(r) for r in DATA["faktury"]]}
+    data["faktury"][0][20] = "czerwony"   # FV 7 monitorowana → zostaje nieopłacona
+    extra = inv("FV 9/2026", "6222697335", "West Frost sp. z o.o.",
+                [["x", "", "szt.", "1", "100,00", "0%", "23%", "100,00", "23,00", "123,00"]], due="123,00")
+    data["faktury"].append(extra)        # bez koloru, nieopłacona → uznana za opłaconą
+    report = import_invoices(db, data, assume_unmonitored_paid=True)
+    db.commit()
+    assert report.assumed_paid == ["FV 9/2026"] and report.assumed_total == D("123.00")
+    assert db.query(Invoice).filter_by(number="FV 9/2026").one().payment_status == "paid"
+    assert db.query(Invoice).filter_by(number="FV 7/2026").one().payment_status != "paid"
+    fv8 = db.query(Invoice).filter_by(number="FV 8/2026").one()
+    assert len(fv8.payments) == 1  # już opłacona w eFakturce — bez dodatkowej wpłaty
