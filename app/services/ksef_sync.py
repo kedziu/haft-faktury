@@ -123,6 +123,9 @@ def process_pending(db: Session, gateway_factory: Callable[[str], Gateway] = get
     for inv in invoices:
         process_invoice(db, inv, gw, force=force)
         db.commit()
+        if inv.ksef_status == KsefStatus.accepted:  # PDF z numerem KSeF i QR → Dysk Google
+            from . import gdrive_sync
+            threading.Thread(target=gdrive_sync.sync_in_background, args=(inv.id,), daemon=True).start()
     return len(invoices)
 
 

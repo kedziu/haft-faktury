@@ -156,6 +156,7 @@ class Invoice(Base):
     issued_at: Mapped[datetime | None] = mapped_column(DateTime)
     gdrive_pdf_id: Mapped[str | None] = mapped_column(String(64))   # plik faktury na Dysku Google (od 2026)
     gdrive_synced_at: Mapped[datetime | None] = mapped_column(DateTime)
+    gdrive_with_qr: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())  # PDF na Dysku z numerem KSeF i QR
     gdrive_error: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     items: Mapped[list[InvoiceItem]] = relationship(

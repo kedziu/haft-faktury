@@ -160,3 +160,9 @@ def sheet_update(spreadsheet_id: str, rng: str, values: list[list], raw: bool = 
     from urllib.parse import quote
     _req("PUT", f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}/values/{quote(rng)}"
                 f"?valueInputOption={'RAW' if raw else 'USER_ENTERED'}", json={"values": values})
+
+
+def drive_update(file_id: str, data: bytes, mime: str) -> dict:
+    """Podmienia zawartość pliku (ten sam id i link; poprzednia wersja zostaje w historii wersji Dysku)."""
+    return _req("PATCH", f"https://www.googleapis.com/upload/drive/v3/files/{file_id}?uploadType=media&fields=id,size",
+                data=data, headers={"Content-Type": mime})

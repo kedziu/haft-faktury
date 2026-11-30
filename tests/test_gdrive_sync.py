@@ -67,3 +67,22 @@ def test_sync_creates_pdf_note_row_idempotent(db, monkeypatch):
 def test_eligible(db):
     assert gs.eligible(_inv(db))
     assert not gs.eligible(_inv(db, "01/2025", date(2025, 1, 1)))
+
+
+def test_replaces_existing_pdf_with_ksef_version(db, monkeypatch):
+    fake = FakeGoogle()
+    updates = []
+    fake.drive_update = lambda fid, data, mime: updates.append(fid) or fake.files.update(
+        {"2026-11-16_fv_baltic-power_05-2026.pdf": {"id": fid, "name": "2026-11-16_fv_baltic-power_05-2026.pdf", "size": str(len(data))}})
+    for n in ("drive_folder", "drive_list", "drive_upload", "_get", "sheet_values", "sheet_gid", "sheet_insert_row", "sheet_update", "drive_update"):
+        monkeypatch.setattr(gs.google, n, getattr(fake, n))
+    monkeypatch.setattr(gs, "make_pdf", lambda db, inv: b"%PDF-with-qr")
+    inv = _inv(db)
+    inv.buyer_snapshot["short_name"] = "Baltic Power"
+    fake.files["2026-11-16_fv_baltic-power_05-2026.pdf"] = {"id": "OLD", "name": "2026-11-16_fv_baltic-power_05-2026.pdf", "size": "5"}
+    inv.ksef_number, inv.ksef_xml = "123-KSEF", "<xml/>"
+    rep = gs.sync_invoice(db, inv)
+    assert not rep.error, rep.error
+    assert updates == ["OLD"] and inv.gdrive_with_qr, rep.actions
+    gs.sync_invoice(db, inv)
+    assert updates == ["OLD"]  # drugi raz nie podmienia

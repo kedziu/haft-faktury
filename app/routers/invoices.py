@@ -230,9 +230,10 @@ def issue(invoice_id: int, request: Request, db: Session = Depends(get_db)):
         db.commit()
         if inv.ksef_status.value == "pending":
             ksef_sync.send_now_in_background(inv.id)
-        import threading
-        from ..services import gdrive_sync
-        threading.Thread(target=gdrive_sync.sync_in_background, args=(inv.id,), daemon=True).start()
+        if inv.ksef_status.value != "pending":  # przy wysyłce do KSeF Dysk dostaje PDF dopiero z numerem KSeF i QR
+            import threading
+            from ..services import gdrive_sync
+            threading.Thread(target=gdrive_sync.sync_in_background, args=(inv.id,), daemon=True).start()
         flash(request, f"Wystawiono fakturę {inv.number}.")
     except ValueError as e:
         db.rollback()

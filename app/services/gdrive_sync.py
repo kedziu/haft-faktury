@@ -170,7 +170,19 @@ def sync_invoice(db: Session, inv: Invoice, dry_run: bool = False) -> Report:
             else:
                 rep.actions.append(f"utworzyć folder {inv.issue_date.year}")
         # PDF
-        if pdf_name in existing:
+        want_qr = bool(inv.ksef_number and inv.ksef_xml)
+        if pdf_name in existing and want_qr and not inv.gdrive_with_qr:
+            pdf_id = existing[pdf_name]["id"]
+            if dry_run:
+                rep.actions.append(f"podmienić PDF {pdf_name} na wersję z numerem KSeF i kodem QR")
+            else:
+                data = make_pdf(db, inv)
+                google.drive_update(pdf_id, data, "application/pdf")
+                chk = google.drive_list(pdf_name, year_folder)
+                if not chk or int(chk[0].get("size", 0)) != len(data):
+                    raise google.GoogleError("Weryfikacja podmienionego PDF na Dysku nie powiodła się")
+                rep.actions.append(f"podmieniono PDF {pdf_name} (wersja z KSeF i QR)")
+        elif pdf_name in existing:
             pdf_id = existing[pdf_name]["id"]
             rep.actions.append(f"PDF jest już na Dysku ({pdf_name})")
         elif dry_run:
@@ -232,6 +244,7 @@ def sync_invoice(db: Session, inv: Invoice, dry_run: bool = False) -> Report:
             rep.actions.append(f"dopisano wiersz {row} w arkuszu Faktury")
         if not dry_run and pdf_id:
             inv.gdrive_pdf_id, inv.gdrive_synced_at, inv.gdrive_error = pdf_id, datetime.now(), ""
+            inv.gdrive_with_qr = want_qr
             db.commit()
     except Exception as e:  # nie psuje wystawiania faktury
         rep.error = str(e)
@@ -244,7 +257,7 @@ def sync_invoice(db: Session, inv: Invoice, dry_run: bool = False) -> Report:
 
 def sync_all(db: Session, dry_run: bool = False) -> list[Report]:
     invs = db.scalars(select(Invoice).where(Invoice.status == InvoiceStatus.issued).order_by(Invoice.issue_date)).all()
-    return [sync_invoice(db, i, dry_run) for i in invs if eligible(i) and not (i.gdrive_synced_at and not dry_run)]
+    return [sync_invoice(db, i, dry_run) for i in invs if eligible(i) and not (i.gdrive_synced_at and not dry_run and (i.gdrive_with_qr or not i.ksef_number))]
 
 
 def sync_in_background(invoice_id: int) -> None:
