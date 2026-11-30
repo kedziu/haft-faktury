@@ -4,6 +4,7 @@
 {% macro cell(a, period, field) %}<span class="editable" data-period="{{ period }}" data-field="{{ field }}" data-value="{{ '%.2f' % a.value if a.value is not none else '' }}" title="Dwuklik — edytuj kwotę">{% if a.value is none %}<span class="muted">—</span>{% elif a.estimated %}<span class="muted" title="Szacunek — dwuklik, żeby wpisać kwotę od księgowej">~{{ a.value | amt("PLN") }}</span>{% else %}{{ a.value | amt("PLN") }}{% endif %}</span>{% endmacro %}
 <div class="row between">
   <h1>Podatki i ZUS {{ year }}</h1>
+  <div class="row"><a href="?year={{ year - 1 }}">← {{ year - 1 }}</a><a href="?year={{ year + 1 }}">{{ year + 1 }} →</a></div>
 </div>
 
 <div class="stats">

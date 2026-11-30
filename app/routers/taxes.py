@@ -45,7 +45,7 @@ def _row(db: Session, period: str) -> svc.TaxRow:
 
 @router.get("")
 def index(request: Request, year: int | None = None, db: Session = Depends(get_db)):
-    year = 2026  # na razie tylko rok 2026
+    year = year or date.today().year
     rows = svc.year_rows(db, year)
     totals = {k: sum((getattr(r, k).value or Decimal("0") for r in rows), Decimal("0")) for k in ("zus", "pit", "vat")}
     totals["all"] = sum(totals.values(), Decimal("0"))
