@@ -11,7 +11,7 @@ h1 { font-size: 1.5rem; margin: .2rem 0 .8rem; }
 h2 { font-size: 1.05rem; margin: 0 0 .6rem; }
 main { max-width: 1040px; margin: 0 auto; padding: 1rem; }
 
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+.topbar { display: flex; align-items: center; justify-content: center; gap: 2rem; flex-wrap: wrap;
           background: var(--card); border-bottom: 1px solid var(--line); padding: .6rem 1rem; }
 .topbar .logo { font-weight: 700; color: var(--accent); font-size: 1.1rem; }
 .topbar nav { display: flex; gap: .2rem; align-items: center; flex-wrap: wrap; }
@@ -132,6 +132,6 @@ dialog::backdrop { background: rgba(0,0,0,.3); }
 td.status { cursor: pointer; user-select: none; text-align: center; }
 table.list thead th { text-align: center; }
 
-.subnav { display: flex; gap: .2rem; flex-wrap: wrap; padding: .35rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
+.subnav { display: flex; justify-content: center; gap: .2rem; flex-wrap: wrap; padding: .35rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
 .subnav a { color: var(--ink); padding: .3rem .7rem; border-radius: 6px; font-size: .92rem; }
 .subnav a.on { background: #fbe9ec; color: var(--accent); }
