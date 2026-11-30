@@ -7,8 +7,8 @@
 
 <div class="stats">
   <div><span>Wystawione</span><b>{{ stats.count }}</b></div>
-  <div><span>Sprzedaż netto (PLN){% if stats.foreign %}, bez {{ stats.foreign }} fakt. w walucie{% endif %}</span><b>{{ stats.net | pln }}</b></div>
-  <div><span>Do zapłaty</span><b>{{ stats.due | pln }}</b></div>
+  <div><span>Sprzedaż netto (PLN){% if stats.foreign %}, bez {{ stats.foreign }} fakt. bez kursu{% endif %}</span><b>{{ stats.net | pln }}</b></div>
+  <div><span>Do zapłaty netto (PLN) · nieopłaconych: {{ stats.unpaid }}</span><b>{{ stats.due | pln }}</b></div>
   <div class="{{ 'bad' if stats.overdue }}"><span>Po terminie</span><b>{{ stats.overdue }}</b></div>
 </div>
 
