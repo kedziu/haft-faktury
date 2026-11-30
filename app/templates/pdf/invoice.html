@@ -122,8 +122,8 @@
       </tbody>
     </table>
     {% if inv.currency != "PLN" and inv.fx_rate and total_vat > 0 %}
-    <div class="note" style="text-align:right">{% if inv.fx_note %}{{ inv.fx_note }}: {% endif %}1 {{ inv.currency }} = {{ "%.4f"|format(inv.fx_rate) }} PLN</div>
-    <div class="note" style="text-align:right">{{ t.rate_info }}: {{ total_vat | money(inv.currency) | replace(" " ~ inv.currency, "") }} * {{ "%.4f"|format(inv.fx_rate) }} = <b>{{ vat_pln | money("PLN") }}</b></div>
+    <div class="note">{% if inv.fx_note %}{{ inv.fx_note }}: {% endif %}1 {{ inv.currency }} = {{ "%.4f"|format(inv.fx_rate) }} PLN</div>
+    <div class="note">{{ t.rate_info }}: {{ total_vat | money(inv.currency) | replace(" " ~ inv.currency, "") }} * {{ "%.4f"|format(inv.fx_rate) }} = <b>{{ vat_pln | money("PLN") }}</b></div>
     {% endif %}
     <div class="note">{{ t.in_words }}: {{ in_words }}</div>
     {% if inv.notes %}<div class="note">{{ t.notes }}: <i>{{ inv.notes | replace("\n", "<br>") | safe }}</i></div>{% endif %}
