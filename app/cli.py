@@ -75,6 +75,7 @@ def main(argv=None):
     ip_.add_argument("--from", dest="date_from", default="2026-02-01")
     ip_.add_argument("--to", dest="date_to")
     sub.add_parser("show-purchases")
+    sub.add_parser("wipe-purchases", help="usuń wszystkie zaimportowane faktury zakupowe (do ponownego importu)")
     sub.add_parser("show-bank")
     vf = sub.add_parser("validate-fa3", help="zbuduj XML FA(3) faktury i sprawdź ze schematem (bez wysyłki)")
     vf.add_argument("number")
@@ -209,6 +210,14 @@ def main(argv=None):
             rep = sync_purchases(db, get_gateway(nip), _d.fromisoformat(args.date_from),
                                  _d.fromisoformat(args.date_to) if args.date_to else None)
             print(rep.summary())
+    elif args.cmd == "wipe-purchases":
+        from sqlalchemy import delete
+        from .db import SessionLocal
+        from .models import PurchaseInvoice
+        with SessionLocal() as db:
+            n = db.execute(delete(PurchaseInvoice)).rowcount
+            db.commit()
+            print(f"Usunięto faktur zakupowych: {n}")
     elif args.cmd == "show-purchases":
         from sqlalchemy import select
         from .db import SessionLocal

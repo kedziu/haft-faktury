@@ -76,7 +76,7 @@ class SdkGateway:
         from ksef2.models import InvoicesFilter
         auth = self._auth()
         filters = InvoicesFilter(
-            role=role, date_type="issue_date",
+            role="seller", date_type="issue_date",
             date_from=datetime.combine(issue_date - timedelta(days=1), datetime.min.time()),
             date_to=datetime.combine(issue_date + timedelta(days=1), datetime.min.time()),
             invoice_number=invoice_number)
@@ -104,7 +104,7 @@ class SdkGateway:
         while start <= date_to:
             end = min(start + timedelta(days=89), date_to)
             filters = InvoicesFilter(
-                role="seller", date_type="issue_date",
+                role=role, date_type="issue_date",
                 date_from=datetime.combine(start, datetime.min.time()),
                 date_to=datetime.combine(end + timedelta(days=1), datetime.min.time()))
             for meta in auth.invoices.search(filters):
