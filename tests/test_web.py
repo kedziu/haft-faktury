@@ -98,3 +98,20 @@ def test_settings_account_currency_saved_and_shown(logged_in, db):
     assert (c.bank_account, c.bank_currency) == ("PL40249000050000460000391683", "EUR")
     assert (c.vat_bank_account, c.vat_bank_currency) == ("PL04249000050000453000011844", "PLN")
     assert seller_snapshot(c)["bank_account"].endswith("[EUR]")
+
+
+
+def test_mpp_parts_payment(logged_in, db, company, buyer):
+    from tests.test_invoices import make_draft
+    inv = make_draft(db, buyer)
+    inv.split_payment = True
+    svc_issue = __import__("app.services.invoices", fromlist=["issue"]).issue
+    svc_issue(db, inv)
+    db.commit()
+    r = logged_in.get(f"/invoices/{inv.id}")
+    assert "Część VAT" in r.text
+    logged_in.post(f"/invoices/{inv.id}/payments/mpp/net", follow_redirects=False)
+    logged_in.post(f"/invoices/{inv.id}/payments/mpp/vat", follow_redirects=False)
+    db.expire_all()
+    assert inv.amount_due == 0
+    assert sorted(p.note for p in inv.payments) == ["MPP – VAT", "MPP – netto"]

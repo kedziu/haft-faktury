@@ -247,6 +247,32 @@ async def add_payment(invoice_id: int, request: Request, db: Session = Depends(g
     return redirect(f"/invoices/{invoice_id}")
 
 
+MPP_PARTS = {"net": "MPP – netto", "vat": "MPP – VAT"}
+
+
+@router.post("/invoices/{invoice_id}/payments/mpp/{part}")
+async def add_mpp_part(invoice_id: int, part: str, request: Request, db: Session = Depends(get_db)):
+    """MPP: osobna wpłata za część netto (rachunek zwykły) i za część VAT (rachunek VAT)."""
+    if part not in MPP_PARTS:
+        raise HTTPException(404)
+    inv = _get(db, invoice_id)
+    f = await request.form()
+    try:
+        if not inv.split_payment:
+            raise ValueError("Faktura nie jest w MPP.")
+        if any(p.note == MPP_PARTS[part] for p in inv.payments):
+            raise ValueError("Ta część jest już opłacona.")
+        amount = inv.total_net if part == "net" else inv.total_vat
+        svc.add_payment(db, inv, amount, parse_date(f.get("paid_on") or date.today().isoformat(), "data wpłaty"),
+                        inv.payment_method, MPP_PARTS[part])
+        db.commit()
+        flash(request, f"Dodano płatność: {MPP_PARTS[part]}.")
+    except ValueError as e:
+        db.rollback()
+        flash(request, str(e), "bad")
+    return redirect(f"/invoices/{invoice_id}")
+
+
 @router.post("/invoices/{invoice_id}/mark-paid")
 def mark_paid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
