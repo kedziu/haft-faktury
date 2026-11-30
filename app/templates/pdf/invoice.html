@@ -91,26 +91,6 @@
   </div>
 
   <div class="card">
-    <h2>{{ t.dates }}</h2>
-    <table class="kv">
-      <tr><td class="k">{{ t.issue_date }}</td><td>{{ inv.issue_date.isoformat() }}{% if inv.place_of_issue %} · {{ inv.place_of_issue }}{% endif %}</td></tr>
-      <tr><td class="k">{{ t.sale_date }}</td><td>{{ inv.sale_date.isoformat() }}</td></tr>
-      <tr><td class="k">{{ t.method }}</td><td>{{ t.methods[inv.payment_method.value] }}</td></tr>
-      {% if inv.split_payment %}<tr><td class="k">MPP</td><td><b>{{ t.split_label }}</b></td></tr>{% endif %}
-      <tr><td class="k">{{ t.due }}</td><td>{% if inv.payment_due_date %}{{ inv.payment_due_date.isoformat() }}{% if payment_days is not none %} ({{ payment_days }} {{ t.days }}){% endif %}{% else %}—{% endif %}</td></tr>
-      {% if inv.payment_method.value == "przelew" and seller.bank_account %}
-      {% if seller.bank_name %}<tr><td class="k">{{ t.bank }}</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
-      <tr><td class="k">{{ t.account }}</td><td>{{ seller.bank_account | nrb }}</td></tr>
-      {% if inv.split_payment %}
-      <tr><td class="k">{{ t.pay_net }}</td><td><b>{{ total_net | money(inv.currency) }}</b></td></tr>
-      {% if seller.vat_bank_account %}<tr><td class="k">{{ t.vat_account }}</td><td>{{ seller.vat_bank_account | nrb }}</td></tr>{% endif %}
-      <tr><td class="k">{{ t.pay_vat }}</td><td><b>{% if inv.currency != "PLN" and vat_pln %}{{ vat_pln | money("PLN") }}{% else %}{{ total_vat | money(inv.currency) }}{% endif %}</b></td></tr>
-      {% endif %}
-      {% endif %}
-    </table>
-  </div>
-
-  <div class="card">
     <h2>{{ t.lines }}</h2>
     <table class="items">
       <thead><tr>
@@ -137,6 +117,26 @@
     <div class="note">{{ t.in_words }}: {{ in_words }}</div>
     {% if inv.split_payment %}<div class="note"><b>{{ t.split_note }}</b></div>{% endif %}
     {% if inv.notes %}<div class="note">{{ t.notes }}: <i>{{ inv.notes | replace("\n", "<br>") | safe }}</i></div>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>{{ t.dates }}</h2>
+    <table class="kv">
+      <tr><td class="k">{{ t.issue_date }}</td><td>{{ inv.issue_date.isoformat() }}{% if inv.place_of_issue %} · {{ inv.place_of_issue }}{% endif %}</td></tr>
+      <tr><td class="k">{{ t.sale_date }}</td><td>{{ inv.sale_date.isoformat() }}</td></tr>
+      <tr><td class="k">{{ t.method }}</td><td>{{ t.methods[inv.payment_method.value] }}</td></tr>
+      {% if inv.split_payment %}<tr><td class="k">MPP</td><td><b>{{ t.split_label }}</b></td></tr>{% endif %}
+      <tr><td class="k">{{ t.due }}</td><td>{% if inv.payment_due_date %}{{ inv.payment_due_date.isoformat() }}{% if payment_days is not none %} ({{ payment_days }} {{ t.days }}){% endif %}{% else %}—{% endif %}</td></tr>
+      {% if inv.payment_method.value == "przelew" and seller.bank_account %}
+      {% if seller.bank_name %}<tr><td class="k">{{ t.bank }}</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
+      <tr><td class="k">{{ t.account }}</td><td>{{ seller.bank_account | nrb }}</td></tr>
+      {% if inv.split_payment %}
+      <tr><td class="k">{{ t.pay_net }}</td><td><b>{{ total_net | money(inv.currency) }}</b></td></tr>
+      {% if seller.vat_bank_account %}<tr><td class="k">{{ t.vat_account }}</td><td>{{ seller.vat_bank_account | nrb }}</td></tr>{% endif %}
+      <tr><td class="k">{{ t.pay_vat }}</td><td><b>{% if inv.currency != "PLN" and vat_pln %}{{ vat_pln | money("PLN") }}{% else %}{{ total_vat | money(inv.currency) }}{% endif %}</b></td></tr>
+      {% endif %}
+      {% endif %}
+    </table>
   </div>
 
 
