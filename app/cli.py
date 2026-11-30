@@ -78,6 +78,8 @@ def main(argv=None):
     sub.add_parser("wipe-purchases", help="usuń wszystkie zaimportowane faktury zakupowe (do ponownego importu)")
     it_ = sub.add_parser("import-taxes", help="wczytaj miesięczne ZUS/PIT/VAT z JSON (nie nadpisuje istniejących okresów)")
     it_.add_argument("path")
+    wt = sub.add_parser("wipe-taxes", help="usuń okresy podatkowe sprzed podanego roku")
+    wt.add_argument("--before", type=int, required=True)
     sub.add_parser("show-bank")
     vf = sub.add_parser("validate-fa3", help="zbuduj XML FA(3) faktury i sprawdź ze schematem (bez wysyłki)")
     vf.add_argument("number")
@@ -244,6 +246,14 @@ def main(argv=None):
                 n += 1
             db.commit()
             print(f"Zaimportowano okresów: {n}, pominięto istniejące: {len(data) - n}")
+    elif args.cmd == "wipe-taxes":
+        from sqlalchemy import delete
+        from .db import SessionLocal
+        from .models import TaxPeriod
+        with SessionLocal() as db:
+            n = db.execute(delete(TaxPeriod).where(TaxPeriod.period < f"{args.before:04d}")).rowcount
+            db.commit()
+            print(f"Usunięto okresów sprzed {args.before}: {n}")
     elif args.cmd == "show-bank":
         from sqlalchemy import select
         from .db import SessionLocal

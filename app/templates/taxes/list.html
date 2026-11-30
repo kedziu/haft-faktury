@@ -4,7 +4,6 @@
 {% macro cell(a) %}{% if a.value is none %}<span class="muted">—</span>{% elif a.estimated %}<span class="muted" title="Szacunek z faktur / ustawień — wpisz kwotę od księgowej">~{{ a.value | amt("PLN") }}</span>{% else %}{{ a.value | amt("PLN") }}{% endif %}{% endmacro %}
 <div class="row between">
   <h1>Podatki i ZUS {{ year }}</h1>
-  <div class="row"><a href="?year={{ year - 1 }}">← {{ year - 1 }}</a><a href="?year={{ year + 1 }}">{{ year + 1 }} →</a></div>
 </div>
 
 <div class="stats">
