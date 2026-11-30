@@ -14,7 +14,7 @@ from ..config import settings
 from ..services import invoices as svc
 from ..services import ksef_sync
 from ..services import nbp
-from ..services.calc import DEFAULT_VAT, VAT_RATES, parse_decimal, summarize
+from ..services.calc import DEFAULT_VAT, VAT_RATES, money, parse_decimal, summarize
 from ..services.pdf import render_invoice_pdf
 from ..templating import templates
 from .common import flash, parse_date, parse_optional_date, pop_flash, redirect
@@ -206,9 +206,10 @@ async def update(invoice_id: int, request: Request, db: Session = Depends(get_db
 @router.get("/invoices/{invoice_id}")
 def detail(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
-    rows, *_ = summarize(inv.items, inv.vat_method)
+    rows, _net, vat, _gross = summarize(inv.items, inv.vat_method)
+    vat_pln = money(vat * inv.fx_rate) if inv.currency != "PLN" and inv.fx_rate else None
     return templates.TemplateResponse(request, "invoices/detail.html", {
-        "inv": inv, "rate_rows": rows, "payment_methods": list(PaymentMethod), "today": date.today(),
+        "inv": inv, "rate_rows": rows, "vat_pln": vat_pln, "payment_methods": list(PaymentMethod), "today": date.today(),
         "flashes": pop_flash(request),
         "next_number": svc.peek_next_number(db, inv.issue_date.year) if inv.is_editable else None,
     })

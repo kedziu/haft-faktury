@@ -86,7 +86,7 @@
   <table class="list">
     <tbody>
     {% for key, label, note, amount in (("net", "Część netto — rachunek zwykły", "MPP – netto", inv.total_net), ("vat", "Część VAT — rachunek VAT", "MPP – VAT", inv.total_vat)) %}
-      <tr><td>{{ label }}</td><td class="r"><b>{{ amount | money(inv.currency) }}</b></td>
+      <tr><td>{{ label }}</td><td class="r"><b>{% if key == "vat" and vat_pln is not none %}{{ vat_pln | money("PLN") }}</b> <span class="muted">({{ amount | money(inv.currency) }} × {{ inv.fx_rate }})</span>{% else %}{{ amount | money(inv.currency) }}</b>{% endif %}</td>
         <td class="r">{% if note in paid_notes %}<span class="badge ok">opłacona</span>{% elif inv.status.value == "issued" %}
           <form method="post" action="/invoices/{{ inv.id }}/payments/mpp/{{ key }}" class="inline"><button class="btn">Opłacona (dziś)</button></form>{% endif %}</td></tr>
     {% endfor %}
