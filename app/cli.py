@@ -10,6 +10,7 @@
   python -m app.cli import-efakturka faktury.json [--dry-run]  # import historii faktur z eFakturki
   python -m app.cli delete-test-invoice "FV 1/2026" --yes      # usuwa OSTATNIĄ testową fakturę i cofa licznik
   python -m app.cli ksef-check                                 # test logowania tokenem do KSeF (bez wysyłania faktur)
+  python -m app.cli ksef-test-token                            # TYLKO środowisko TEST: generuje token testowy i zapisuje w .env
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
 """
 import argparse
@@ -58,6 +59,7 @@ def main(argv=None):
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     sub.add_parser("ksef-check")
+    sub.add_parser("ksef-test-token")
     wd = sub.add_parser("wipe-data")
     wd.add_argument("--yes", action="store_true", help="potwierdzenie (nieodwracalne)")
     wd.add_argument("--reset-series", action="store_true", help="wyzeruj liczniki numeracji")
@@ -106,6 +108,21 @@ def main(argv=None):
             delete_test_invoice(db, args.number)
             db.commit()
         print(f"Usunięto {args.number}, licznik cofnięty.")
+    elif args.cmd == "ksef-test-token":
+        from ksef2 import Client, Environment
+        from .db import SessionLocal
+        from .services.invoices import get_company
+        with SessionLocal() as db:
+            nip = get_company(db).nip
+        if not nip:
+            sys.exit("Najpierw wpisz NIP firmy w ustawieniach aplikacji.")
+        auth = Client(Environment.TEST).authentication.with_test_certificate(nip=nip)
+        tok = auth.tokens.generate(permissions=["invoice_read", "invoice_write"], description="haft-faktury (test)")
+        secret = tok.token  # KSeF pokazuje go tylko raz
+        set_env_var("INVOICE_KSEF_ENV", "test")
+        set_env_var("INVOICE_KSEF_TOKEN", secret)
+        tok.wait()
+        print(f"Token testowy dla NIP {nip} zapisany w .env (INVOICE_KSEF_ENV=test). Zrestartuj usługę: systemctl restart invoice")
     elif args.cmd == "ksef-check":
         from .config import settings
         from .db import SessionLocal
