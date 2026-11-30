@@ -233,14 +233,12 @@ def issue(invoice_id: int, request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/invoices/{invoice_id}/mark-paid")
-async def mark_paid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+def mark_paid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
-    f = await request.form()
     try:
         if inv.amount_due <= 0:
             raise ValueError("Faktura jest już opłacona.")
-        svc.add_payment(db, inv, inv.amount_due, parse_date(f.get("paid_on") or date.today().isoformat(), "data wpłaty"),
-                        inv.payment_method, "oznaczono jako opłaconą")
+        svc.add_payment(db, inv, inv.amount_due, date.today(), inv.payment_method, "oznaczono jako opłaconą")
         db.commit()
         flash(request, "Oznaczono jako opłaconą.")
     except ValueError as e:
