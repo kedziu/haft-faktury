@@ -10,6 +10,7 @@ import enum
 from datetime import date, datetime
 from decimal import Decimal
 
+from sqlalchemy import false as sa_false
 from sqlalchemy import (
     JSON, Boolean, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text,
     UniqueConstraint, func,
@@ -155,13 +156,11 @@ class Invoice(Base):
     items: Mapped[list[InvoiceItem]] = relationship(
         back_populates="invoice", cascade="all, delete-orphan", order_by="InvoiceItem.position"
     )
-    payments: Mapped[list[Payment]] = relationship(
-        back_populates="invoice", cascade="all, delete-orphan", order_by="Payment.paid_on"
-    )
+    paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
 
     @property
     def paid_amount(self) -> Decimal:
-        return sum((p.amount for p in self.payments), Decimal("0"))
+        return self.total_gross if self.paid else Decimal("0")
 
     @property
     def amount_due(self) -> Decimal:
@@ -169,12 +168,12 @@ class Invoice(Base):
 
     @property
     def payment_status(self) -> str:
-        """unpaid | partial | paid | overdue"""
-        if self.total_gross > 0 and self.paid_amount >= self.total_gross:
+        """unpaid | paid | overdue"""
+        if self.paid:
             return "paid"
         if self.status == InvoiceStatus.issued and self.payment_due_date and self.payment_due_date < date.today():
             return "overdue"
-        return "partial" if self.paid_amount > 0 else "unpaid"
+        return "unpaid"
 
     @property
     def is_editable(self) -> bool:
@@ -197,16 +196,3 @@ class InvoiceItem(Base):
     net: Mapped[Decimal] = mapped_column(Money)                          # P_11
     vat: Mapped[Decimal] = mapped_column(Money)
     gross: Mapped[Decimal] = mapped_column(Money)
-
-
-class Payment(Base):
-    __tablename__ = "payments"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"), index=True)
-    invoice: Mapped[Invoice] = relationship(back_populates="payments")
-    paid_on: Mapped[date] = mapped_column(Date)
-    amount: Mapped[Decimal] = mapped_column(Money)
-    method: Mapped[PaymentMethod] = mapped_column(Enum(PaymentMethod), default=PaymentMethod.przelew)
-    note: Mapped[str] = mapped_column(String(255), default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

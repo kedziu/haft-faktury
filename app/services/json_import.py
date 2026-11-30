@@ -17,7 +17,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Contractor, Invoice, InvoiceItem, InvoiceStatus, NumberSeries, Payment, PaymentMethod
+from ..models import Contractor, Invoice, InvoiceItem, InvoiceStatus, NumberSeries, PaymentMethod
 from .calc import VAT_RATES, line_amounts, summarize
 from .invoices import buyer_snapshot, get_company, seller_snapshot
 from .validators import normalize_nip
@@ -73,8 +73,7 @@ def import_invoices(db: Session, data: dict) -> dict:
                                          unit_price_net=p, vat_rate=it["vat"], net=a.net, vat=a.vat, gross=a.gross))
         _, inv.total_net, inv.total_vat, inv.total_gross = summarize(inv.items)
         if f.get("paid_on"):
-            inv.payments.append(Payment(amount=inv.total_gross, paid_on=date.fromisoformat(f["paid_on"]),
-                                        method=inv.payment_method, note="import"))
+            inv.paid = True
         db.add(inv)
         existing.add(number)
         imported.append(f"{number} ({inv.total_gross} {inv.currency})")

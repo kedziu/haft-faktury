@@ -74,20 +74,12 @@ def test_issue_requires_seller_data(db, buyer):
         svc.issue(db, inv)
 
 
-def test_payments_and_status(db, company, buyer):
+def test_paid_flag_and_status(db, company, buyer):
     inv = make_draft(db, buyer); svc.issue(db, inv); db.commit()
-    assert inv.payment_status in ("unpaid", "overdue")
-    svc.add_payment(db, inv, D("500"), date(2026, 11, 5), PaymentMethod.przelew)
-    db.commit(); db.refresh(inv)
-    assert inv.payment_status in ("partial", "overdue") and inv.amount_due == D("436.03")
-    svc.add_payment(db, inv, D("436.03"), date(2026, 11, 6), PaymentMethod.przelew)
+    assert inv.payment_status in ("unpaid", "overdue") and inv.amount_due == inv.total_gross
+    inv.paid = True
     db.commit(); db.refresh(inv)
     assert inv.payment_status == "paid" and inv.amount_due == 0
-
-
-def test_payment_on_draft_rejected(db, company, buyer):
-    with pytest.raises(svc.InvoiceError):
-        svc.add_payment(db, make_draft(db, buyer), D("1"), date.today(), PaymentMethod.przelew)
 
 
 def test_fa3_xml_contains_key_fields(db, company, buyer):

@@ -12,7 +12,6 @@ templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
 PAYMENT_STATUS = {
     "paid": ("Opłacona", "ok"),
-    "partial": ("Częściowo", "warn"),
     "unpaid": ("Nieopłacona", "muted"),
     "overdue": ("Po terminie", "bad"),
 }

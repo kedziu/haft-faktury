@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from ..auth import require_user
 from ..db import get_db
 from ..ksef.fa3 import build_fa3_xml
-from ..models import Contractor, Invoice, InvoiceStatus, Payment, PaymentMethod
+from ..models import Contractor, Invoice, InvoiceStatus, PaymentMethod
 from ..config import settings
 from ..services import invoices as svc
 from ..services import ksef_sync
@@ -23,7 +23,7 @@ router = APIRouter(dependencies=[Depends(require_user)])
 
 
 def _get(db: Session, invoice_id: int) -> Invoice:
-    inv = db.get(Invoice, invoice_id, options=[selectinload(Invoice.items), selectinload(Invoice.payments)])
+    inv = db.get(Invoice, invoice_id, options=[selectinload(Invoice.items)])
     if inv is None:
         raise HTTPException(404, "Nie ma takiej faktury")
     return inv
@@ -120,7 +120,7 @@ def _render_form(request, db, form, inv=None, error=None, status_code=200):
 @router.get("/")
 def index(request: Request, year: int | None = None, show: str = "all", db: Session = Depends(get_db)):
     year = year or date.today().year
-    q = (select(Invoice).options(selectinload(Invoice.payments), selectinload(Invoice.buyer))
+    q = (select(Invoice).options(selectinload(Invoice.buyer))
          .where(extract("year", Invoice.issue_date) == year)
          .order_by(Invoice.status, Invoice.seq.desc(), Invoice.id.desc()))
     invoices = db.scalars(q).all()
@@ -261,26 +261,21 @@ async def add_mpp_part(invoice_id: int, part: str, request: Request, db: Session
 @router.post("/invoices/{invoice_id}/mark-paid")
 def mark_paid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
-    try:
-        if inv.amount_due <= 0:
-            raise ValueError("Faktura jest już opłacona.")
-        svc.add_payment(db, inv, inv.amount_due, date.today(), inv.payment_method, "oznaczono jako opłaconą")
+    if inv.status != InvoiceStatus.issued:
+        flash(request, "Opłacić można tylko wystawioną fakturę.", "bad")
+    else:
+        inv.paid = True
         db.commit()
         flash(request, "Oznaczono jako opłaconą.")
-    except ValueError as e:
-        db.rollback()
-        flash(request, str(e), "bad")
     return redirect(f"/invoices/{invoice_id}")
 
 
-@router.post("/invoices/{invoice_id}/payments/{payment_id}/delete")
-def delete_payment(invoice_id: int, payment_id: int, request: Request, db: Session = Depends(get_db)):
-    p = db.get(Payment, payment_id)
-    if p is None or p.invoice_id != invoice_id:
-        raise HTTPException(404)
-    db.delete(p)
+@router.post("/invoices/{invoice_id}/mark-unpaid")
+def mark_unpaid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    inv.paid = False
     db.commit()
-    flash(request, "Usunięto płatność.")
+    flash(request, "Oznaczono jako nieopłaconą.")
     return redirect(f"/invoices/{invoice_id}")
 
 

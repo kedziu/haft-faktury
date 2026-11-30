@@ -68,35 +68,14 @@
 {% if inv.status.value == "issued" %}
 <section class="card">
   <div class="row between">
-    <h2>Płatności</h2>
+    <h2>Płatność</h2>
+    {% if inv.paid %}
+    <div class="row"><span class="badge ok">Opłacona</span>
+      <form method="post" action="/invoices/{{ inv.id }}/mark-unpaid" class="inline"><button class="link">oznacz jako nieopłaconą</button></form></div>
+    {% else %}
+    <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary pay">Opłacona</button></form>
+    {% endif %}
   </div>
-  {% if inv.payments %}
-  <table class="list">
-    <tbody>
-    {% for p in inv.payments %}
-      <tr><td>{{ p.paid_on.isoformat() }}</td><td>{{ p.method.value }}</td><td>{{ p.note }}</td><td class="r">{{ p.amount | amt(inv.currency) }}</td>
-        <td class="r"><form method="post" action="/invoices/{{ inv.id }}/payments/{{ p.id }}/delete" class="inline" onsubmit="return confirm('Usunąć płatność?')"><button class="link">usuń</button></form></td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-  {% if inv.split_payment %}
-  {% set paid_notes = inv.payments | map(attribute="note") | list %}
-  <table class="list">
-    <tbody>
-    {% for key, label, note, amount in (("net", "Część netto — rachunek zwykły", "MPP – netto", inv.total_net), ("vat", "Część VAT — rachunek VAT", "MPP – VAT", inv.total_vat)) %}
-      <tr><td>{{ label }}</td><td class="r"><b>{% if key == "vat" and vat_pln is not none %}{{ vat_pln | amt("PLN") }}</b>{% else %}{{ amount | amt(inv.currency) }}</b>{% endif %}</td>
-        <td class="r">{% if note in paid_notes %}<span class="badge ok">opłacona</span>{% elif inv.status.value == "issued" %}
-          <form method="post" action="/invoices/{{ inv.id }}/payments/mpp/{{ key }}" class="inline"><button class="btn pay">Opłacona</button></form>{% endif %}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-  {% if inv.amount_due > 0 %}
-  <div class="row actions" style="justify-content:flex-end;padding-right:.5rem">
-    <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary pay">Opłacona w całości</button></form>
-  </div>
-  {% endif %}
 </section>
 
 <section class="card">

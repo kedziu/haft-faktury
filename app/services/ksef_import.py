@@ -22,7 +22,7 @@ from lxml import etree
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import (Contractor, Invoice, InvoiceItem, InvoiceStatus, KsefStatus, NumberSeries, Payment,
+from ..models import (Contractor, Invoice, InvoiceItem, InvoiceStatus, KsefStatus, NumberSeries,
                       PaymentMethod)
 from .calc import VAT_RATES, line_amounts, money
 from .invoices import get_company
@@ -208,8 +208,7 @@ def import_xml_invoices(db: Session, source: Iterable[tuple[str, bytes]]) -> Kse
         if calc_net != inv.total_net:
             report.warnings.append(f"{number}: suma netto z pozycji ({calc_net}) ≠ P_13 z XML ({inv.total_net})")
         if f["paid"]:
-            inv.payments.append(Payment(amount=inv.total_gross, paid_on=f["paid_on"] or f["issue_date"],
-                                        method=inv.payment_method, note="import z KSeF (pole Zapłacono)"))
+            inv.paid = True
         db.add(inv)
         have_numbers.add(number)
         have_ksef.add(ksef_number)

@@ -9,7 +9,7 @@ from sqlalchemy import insert, select, text
 from sqlalchemy.orm import Session
 
 from ..models import (
-    Company, Contractor, Invoice, InvoiceItem, InvoiceStatus, NumberSeries, Payment, PaymentMethod,
+    Company, Contractor, Invoice, InvoiceItem, InvoiceStatus, NumberSeries, PaymentMethod,
 )
 from .calc import DEFAULT_VAT, line_amounts, money, summarize
 
@@ -189,11 +189,11 @@ def set_series(db: Session, year: int, last_seq: int) -> None:
 
 
 def wipe_data(db: Session, reset_series: bool = False) -> dict:
-    """Kasuje wszystkie faktury (z pozycjami i płatnościami) i kontrahentów.
+    """Kasuje wszystkie faktury (z pozycjami) i kontrahentów.
     Zostawia dane firmy; liczniki tylko na żądanie. Tylko do użytku z CLI."""
     from sqlalchemy import delete
     counts = {}
-    for name, model in (("payments", Payment), ("items", InvoiceItem), ("invoices", Invoice),
+    for name, model in (("items", InvoiceItem), ("invoices", Invoice),
                         ("contractors", Contractor)):
         counts[name] = db.execute(delete(model)).rowcount
     if reset_series:
@@ -201,17 +201,6 @@ def wipe_data(db: Session, reset_series: bool = False) -> dict:
     db.flush()
     return counts
 
-
-def add_payment(db: Session, invoice: Invoice, amount: Decimal, paid_on: date,
-                method: PaymentMethod, note: str = "") -> Payment:
-    if invoice.status != InvoiceStatus.issued:
-        raise InvoiceError("Płatność można dodać tylko do wystawionej faktury.")
-    if amount <= 0:
-        raise InvoiceError("Kwota płatności musi być dodatnia.")
-    p = Payment(invoice=invoice, amount=money(amount), paid_on=paid_on, method=method, note=note)
-    db.add(p)
-    db.flush()
-    return p
 
 
 def duplicate(db: Session, src: Invoice) -> Invoice:
