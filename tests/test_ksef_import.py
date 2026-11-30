@@ -1,0 +1,42 @@
+from datetime import date, timedelta
+from decimal import Decimal as D
+
+from app.ksef import fa3
+from app.models import Invoice, InvoiceStatus, KsefStatus
+from app.services import invoices as svc
+from app.services.ksef_import import import_xml_invoices, parse_fa3
+from tests.test_invoices import make_draft
+
+
+def _xml_from_app(db, buyer, price="761.00"):
+    inv = make_draft(db, buyer, price=price)
+    svc.issue(db, inv); db.commit()
+    return inv, fa3.build_fa3_xml(inv)
+
+
+def test_roundtrip_import_from_generated_xml(db, company, buyer):
+    inv, xml = _xml_from_app(db, buyer)
+    f = parse_fa3(xml)
+    assert f["number"] == "FV 1/2026" and f["gross"] == D("936.03") and f["split_payment"] is True
+    # symulacja czystej bazy: usuń fakturę i zaimportuj z XML
+    svc.wipe_data(db, reset_series=True); db.commit()
+    rep = import_xml_invoices(db, [("6221473941-20261103-AAAAAA-BB", xml)])
+    db.commit()
+    assert rep.imported == ["FV 1/2026"] and not rep.warnings and rep.series == {2026: 1}
+    got = db.query(Invoice).one()
+    assert got.source == "ksef" and got.ksef_status == KsefStatus.accepted
+    assert got.total_gross == D("936.03") and got.total_vat == D("175.03")
+    assert got.items[0].name == "kpl nadruków i haftów" and got.items[0].unit_price_net == D("761.00")
+    assert got.buyer.nip == "6222697335" and got.buyer_snapshot["city"] == "Ostrów Wlkp"
+    assert got.payment_due_date == date(2026, 11, 10) and got.notes == "BDO 000469334"
+    # powtórny import nic nie dubluje
+    rep2 = import_xml_invoices(db, [("6221473941-20261103-AAAAAA-BB", xml)])
+    assert rep2.imported == [] and len(rep2.skipped) == 1
+
+
+def test_unsupported_kinds_are_reported_not_imported(db, company, buyer):
+    _, xml = _xml_from_app(db, buyer)
+    bad = xml.replace(b"<RodzajFaktury>VAT</RodzajFaktury>", b"<RodzajFaktury>KOR</RodzajFaktury>")
+    svc.wipe_data(db); db.commit()
+    rep = import_xml_invoices(db, [("X-1", bad)])
+    assert rep.imported == [] and "KOR" in rep.unsupported[0]

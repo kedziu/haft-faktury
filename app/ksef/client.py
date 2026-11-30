@@ -87,5 +87,33 @@ class SdkGateway:
         return None
 
 
+    def iter_seller_invoices(self, date_from: date, date_to: date, on_wait=None):
+        """Generator (ksef_number, xml_bytes) faktur sprzedażowych z KSeF.
+        Zakres dzielony na okna ≤ 90 dni (limit API: 3 miesiące). Pobieranie po numerze ma limit
+        16 zapytań/min, więc robimy przerwy; przy przekroczeniu limitu generator kończy się (import jest wznawialny)."""
+        import time
+        from datetime import datetime, timedelta
+        from ksef2 import KSeFRateLimitError
+        from ksef2.models import InvoicesFilter
+        auth = self._auth()
+        start = date_from
+        while start <= date_to:
+            end = min(start + timedelta(days=89), date_to)
+            filters = InvoicesFilter(
+                role="seller", date_type="issue_date",
+                date_from=datetime.combine(start, datetime.min.time()),
+                date_to=datetime.combine(end + timedelta(days=1), datetime.min.time()))
+            for meta in auth.invoices.search(filters):
+                try:
+                    xml = auth.invoices.download(meta.ksef_number, timeout=30)
+                except KSeFRateLimitError:
+                    if on_wait:
+                        on_wait("Limit zapytań KSeF — przerywam; uruchom import ponownie za ok. godzinę (pominie już pobrane).")
+                    return
+                yield meta.ksef_number, xml
+                time.sleep(4.2)  # 16 zapytań/min
+            start = end + timedelta(days=1)
+
+
 def get_gateway(nip: str) -> Gateway:
     return SdkGateway(nip)

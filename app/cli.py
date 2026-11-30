@@ -11,6 +11,7 @@
   python -m app.cli delete-test-invoice "FV 1/2026" --yes      # usuwa OSTATNIĄ testową fakturę i cofa licznik
   python -m app.cli ksef-check                                 # test logowania tokenem do KSeF (bez wysyłania faktur)
   python -m app.cli ksef-test-token                            # TYLKO środowisko TEST: generuje token testowy i zapisuje w .env
+  python -m app.cli import-ksef --from 2026-02-01 [--to RRRR-MM-DD] [--dry-run]  # import faktur sprzedażowych z KSeF
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
 """
 import argparse
@@ -59,6 +60,10 @@ def main(argv=None):
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     sub.add_parser("ksef-check")
+    ik = sub.add_parser("import-ksef")
+    ik.add_argument("--from", dest="date_from", required=True, help="RRRR-MM-DD, początek (data wystawienia)")
+    ik.add_argument("--to", dest="date_to", help="RRRR-MM-DD, domyślnie dziś")
+    ik.add_argument("--dry-run", action="store_true")
     sub.add_parser("ksef-test-token")
     wd = sub.add_parser("wipe-data")
     wd.add_argument("--yes", action="store_true", help="potwierdzenie (nieodwracalne)")
@@ -123,6 +128,23 @@ def main(argv=None):
         set_env_var("INVOICE_KSEF_TOKEN", secret)
         tok.wait()
         print(f"Token testowy dla NIP {nip} zapisany w .env (INVOICE_KSEF_ENV=test). Zrestartuj usługę: systemctl restart invoice")
+    elif args.cmd == "import-ksef":
+        from datetime import date as _date
+        from .db import SessionLocal
+        from .ksef.client import SdkGateway
+        from .services.invoices import get_company
+        from .services.ksef_import import import_xml_invoices
+        d_from = _date.fromisoformat(args.date_from)
+        d_to = _date.fromisoformat(args.date_to) if args.date_to else _date.today()
+        with SessionLocal() as db:
+            gw = SdkGateway(get_company(db).nip)
+            report = import_xml_invoices(db, gw.iter_seller_invoices(d_from, d_to, on_wait=print))
+            print(report.summary())
+            if args.dry_run:
+                db.rollback()
+                print("(dry-run — nic nie zapisano)")
+            else:
+                db.commit()
     elif args.cmd == "ksef-check":
         from .config import settings
         from .db import SessionLocal
