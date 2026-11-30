@@ -132,8 +132,8 @@
     <h2>{{ t.dates }}</h2>
     <table class="kv">
       <tr><td class="k">{{ t.method }}</td><td>{{ t.methods[inv.payment_method.value] }}</td></tr>
-      {% if inv.split_payment %}<tr><td class="k">MPP</td><td><b>{{ t.split_label }}</b></td></tr>{% endif %}
       <tr><td class="k">{{ t.due }}</td><td>{% if inv.payment_due_date %}{{ inv.payment_due_date.isoformat() }}{% if payment_days is not none %} ({{ payment_days }} {{ t.days }}){% endif %}{% else %}—{% endif %}</td></tr>
+      {% if inv.split_payment %}<tr><td class="k">MPP</td><td><b>{{ t.split_label }}</b></td></tr>{% endif %}
       {% if inv.payment_method.value == "przelew" and seller.bank_account %}
       {% if seller.bank_name %}<tr><td class="k">{{ t.bank }}</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
       <tr><td class="k">{{ t.account }}</td><td>{{ seller.bank_account | nrb }}</td></tr>
