@@ -27,12 +27,12 @@ def index(request: Request, tab: str = "podsumowanie", year: int = 2026, q: str 
     ctx = {"tab": tab, "year": year, "q": q, "error": None, "flashes": pop_flash(request), "svc": svc}
     try:
         if tab == "podsumowanie":
-            ctx.update(sums=svc.summary(r), banks=_safe(svc.accounts) or [], crypto=_safe(svc.crypto) or [])
+            ctx.update(pf=svc.portfolio(r), crypto=_safe(svc.crypto) or [])
         else:
             rows = svc.table(tab, year, r)
             if q:
                 rows = [x for x in rows if q.lower() in " ".join(str(v) for v in x.values()).lower()]
             ctx.update(rows=rows, cols=svc.COLS[tab])
     except google.GoogleError as e:
-        ctx.update(error=str(e), rows=[], cols=[], sums=[], banks=[], crypto=[])
+        ctx.update(error=str(e), rows=[], cols=[], pf=None, crypto=[])
     return templates.TemplateResponse(request, "gielda/index.html", ctx)

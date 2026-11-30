@@ -196,3 +196,21 @@ tr.warnrow { background: #fff4e0; } td.neg { color: var(--bad); font-weight: 600
 .btn:hover { text-decoration: none; background: #f0f0f2; }
 .rowfilter { min-width: 16rem; padding: .35rem .6rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .nowrap { white-space: nowrap; }
+
+/* Giełda › Podsumowanie */
+.sum-sec { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin: .4rem .2rem .6rem; }
+.sum-sec h2 { margin: 0; }
+.sum-banks { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+.sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1rem; }
+.sc { margin-bottom: 0; }
+.sc header { margin-bottom: .7rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); }
+.sc h3 { margin: 0; font-size: .95rem; }
+.sc.bond { background: #f1f1f3; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: .6rem; }
+.pair .k { font-size: .78rem; color: var(--muted); margin-bottom: .2rem; }
+.pair .v { font-size: 1.3rem; font-weight: 600; letter-spacing: -.01em; }
+.pair .d { font-size: .8rem; color: var(--muted); margin-top: .25rem; }
+.gain { color: #1f7a3a; } .loss { color: var(--bad); }
+.kpi b.gain { color: #1f7a3a; } .kpi b.loss { color: var(--bad); }
+.pie-b li.sub { display: block; padding-left: 19px; font-size: .75rem; color: var(--muted); }
+.warn-note { font-size: .78rem; color: var(--warn); margin-top: .3rem; }

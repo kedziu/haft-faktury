@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import tag %}
 {% block title %}Giełda{% endblock %}
 {% block content %}
 <div class="row between"><h1>Giełda</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
@@ -9,17 +10,37 @@
 {% endif %}
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
-{% if tab == 'podsumowanie' %}
-<h3>Otwarte pozycje wg waluty</h3>
-<div class="stats">{% for s in sums %}<div><span>{{ s.cur }} · {{ s.n }} pozycji</span><b>{{ '{:,.2f}'.format(s.value).replace(',', ' ') }}</b>
-  <span>koszt {{ '{:,.2f}'.format(s.cost).replace(',', ' ') }}</span>
-  <span class="{{ 'pos' if s.pl >= 0 else 'neg' }}">P/L {{ '{:+,.2f}'.format(s.pl).replace(',', ' ') }} ({{ '%+.1f' % s.pct }}%)</span></div>{% endfor %}</div>
-{% if crypto %}<h3>Krypto</h3><div class="stats">{% for c in crypto %}<div><span>{{ c.sym }}</span><b>{{ c.usd }} USD</b><span>{{ c.pln }} PLN</span></div>{% endfor %}</div>{% endif %}
-{% if banks %}<h3>Konta · alokacja</h3>
-<div class="stats">{% for b in banks %}<div><span><b>{{ b.bank }}</b></span>{% for r in b.rows %}<span>{{ r.cur }}: zainw. {{ r.invested }} · wolne {{ r.free }}</span>{% endfor %}</div>{% endfor %}</div>{% endif %}
+{% if tab == 'podsumowanie' and pf %}
+{% if pf.kpis %}<div class="kpis">{% for l, v, sub, c in pf.kpis %}<div class="kpi"><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b><small>{{ sub }}</small></div>{% endfor %}</div>{% endif %}
+{% if crypto %}<div class="kpis">{% for c in crypto %}<div class="kpi"><span>{{ c.sym }}</span><b>{{ c.usd }} USD</b><small>{{ c.pln }} PLN</small></div>{% endfor %}</div>{% endif %}
+
+{% if pf.banks %}
+<div class="sum-sec"><h2 class="lc-h">Konta · alokacja</h2><span class="muted">zainwestowane (pełny kolor) i wolne środki (jaśniejszy) w PLN</span></div>
+<div class="sum-banks">{% for b in pf.banks %}
+  <article class="card sc"><header class="row between"><h3>{{ b.label }}</h3><span class="muted">{{ b.total_txt }}{% if b.inv + b.cash > 0 %} · {{ b.cash_pct }}% gotówka{% endif %}</span></header>
+    <div class="pie"><div class="pie-c"><svg viewBox="0 0 42 42" class="dn" aria-hidden="true"><g transform="rotate(-90 21 21)"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#ececee" stroke-width="6"/>{% for g in b.segs %}<circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ g.color }}" stroke-opacity="{{ g.op }}" stroke-width="6" pathLength="100" stroke-dasharray="{{ g.dash }}" stroke-dashoffset="{{ g.off }}"><title>{{ g.tip }}</title></circle>{% endfor %}</g></svg></div>
+      <div class="pie-b"><ul>{% for c in b.currencies %}<li title="zainwestowane {{ c.inv_txt }} · wolne środki {{ c.cash_txt }}"><i style="background:{{ c.color }}"></i><span class="pn">{{ c.cur }}</span><b class="mono">{{ c.pln_txt }}</b><span class="pp">{{ c.share }}%</span></li>
+        <li class="sub">zainwestowane: {{ c.inv_txt }}<br>wolne środki: {{ c.cash_txt }}</li>{% else %}<li class="muted">Brak aktywnych pozycji.</li>{% endfor %}</ul>
+        {% if b.missing %}<div class="warn-note">Brak kursu dla: {{ b.missing | join(', ') }} (pominięte)</div>{% endif %}</div></div></article>
+{% endfor %}</div>
+{% endif %}
+
+<div class="sum-sec"><h2 class="lc-h">Wyniki wg grup</h2><span class="muted">otwarte pozycje · waluty w każdej grupie osobno</span></div>
+<div class="sum">{% for g in pf.groups %}
+  <article class="card sc"><header class="row between"><h3>{{ g.label }}</h3><span class="muted">Otwarte: {{ g.positions }}</span></header>
+    {% for c in g.currencies %}<div class="pair"><div><div class="k">Niezrealizowany · {{ c.cur }}</div><div class="v {{ c.pl_cls }}">{{ c.pl_txt }}</div>
+      {% if c.pl_pct is not none %}<div class="d"><b class="{{ c.plpct_cls }}">{{ c.plpct_txt }}</b> od kosztu</div>{% endif %}
+      {% if c.day_txt %}<div class="d">Dziś <b class="{{ c.day_cls }}">{{ c.day_txt }}</b>{% if c.daypct_txt %} ({{ c.daypct_txt }}){% endif %}</div>{% endif %}</div>
+      <div><div class="k">Wartość · {{ c.cur }}</div><div class="v">{{ c.val_txt }}</div><div class="d">Koszt zakupu {{ c.cost_txt }}</div>
+      {% if c.no_price %}<div class="d">Brak wyceny: {{ c.no_price }}; wynik obejmuje wycenione pozycje.</div>{% endif %}</div></div>{% endfor %}
+  </article>{% else %}<p class="empty">Brak otwartych pozycji.</p>{% endfor %}
+  {% if pf.bond.count %}<article class="card sc bond"><header class="row between"><h3>Obligacje</h3><span class="muted">{{ pf.bond.count }} szt., PLN</span></header>
+    <div class="pair"><div><div class="k">Niezrealizowany</div><div class="v {{ pf.bond.pl_cls }}">{{ pf.bond.pl_txt }}</div><div class="d">wycena ręczna z arkusza</div></div>
+    <div><div class="k">Wartość</div><div class="v">{{ pf.bond.val_txt }}</div><div class="d">Zainwestowane {{ pf.bond.cost_txt }}</div></div></div></article>{% endif %}
+</div>
 {% else %}
 <table class="list"><thead><tr>{% for c in cols %}<th>{{ svc.label(c) }}</th>{% endfor %}</tr></thead><tbody>
-{% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}">{{ v }}</td>{% endfor %}</tr>
+{% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}{{ ' mono' if c in svc.SIGNED }}">{% if c == 'bank' and v %}{{ tag(v) }}{% elif c == 'ticker' %}<span class="muted mono">{{ v }}</span>{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
 {% else %}<tr><td colspan="{{ cols|length }}" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
 {% endif %}
 <p class="muted">Dane czytane na żywo z arkusza Giełda w Google (tylko odczyt, bufor 1 min; ceny liczy GOOGLEFINANCE w arkuszu). Kupno, zamykanie pozycji i wolne środki — w aplikacji vault (Google).</p>

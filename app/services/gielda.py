@@ -1,6 +1,7 @@
 """Giełda (osobny arkusz Google Sheets, tylko odczyt): otwarte, watchlist, zamknięte, obligacje, konta, kursy krypto."""
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from decimal import Decimal
 
@@ -83,3 +84,212 @@ def crypto() -> list[dict]:
             if r and str(r[0]).strip() in ("BTC", "ETH") and len(r) >= 3:
                 out.append({"sym": r[0], "usd": r[1], "pln": r[2]})
     return out
+
+
+# ───────── Podsumowanie jak w aplikacji vault: KPI w PLN, konta z pierścieniami, wyniki wg grup ─────────
+BANK_NAMES = {"alior": "Alior", "saxo": "Saxo", "okx": "OKX"}
+BANK_ORDER = ["alior", "saxo", "okx"]
+CUR_ORDER = ["PLN", "EUR", "USD", "GBP", "CHF"]
+PIE_PAL = ["#2f9e8a", "#d99a4e", "#5b8bb0", "#b06fa0", "#7fa96a", "#c4695a", "#8d8ad0"]
+
+
+def amt(s) -> float | None:
+    """„1 234,56 zł” / „-0,6%” / 12.5 → liczba (procenty NIE są dzielone przez 100)."""
+    t = re.sub(r"[^0-9,.\-]", "", str(s if s is not None else "").replace("\xa0", ""))
+    t = t.replace(",", ".")
+    try:
+        return float(t) if t not in ("", "-", ".") else None
+    except ValueError:
+        return None
+
+
+def pct_frac(s) -> float | None:
+    v = amt(s)
+    return None if v is None else v / 100
+
+
+def money(x: float | None, cur: str = "", sign: bool = False, d: int = 2) -> str:
+    if x is None:
+        return "—"
+    t = f"{x:{'+' if sign else ''},.{d}f}".replace(",", " ").replace(".", ",")
+    return f"{t} {cur}".strip()
+
+
+def pct(x: float | None) -> str:
+    return "—" if x is None else f"{x * 100:+.1f}%".replace(".", ",")
+
+
+def rates(refresh: bool = False) -> dict[str, float]:
+    """Kursy do PLN z zakładki „kursy”: E waluta, F kurs; krypto A ticker, C cena PLN."""
+    out = {"PLN": 1.0}
+    for r in google.sheet_values(SHEET_ID, "kursy!A1:F60")[1:]:
+        r = list(r) + [""] * (6 - len(r))
+        cur, v = str(r[4]).strip().upper(), amt(r[5])
+        if cur and v:
+            out[cur] = v
+        tic, v = str(r[0]).strip().upper(), amt(r[2])
+        if re.match(r"^[A-Z]{2,5}$", tic) and v:
+            out.setdefault(tic, v)
+    return out
+
+
+def _alloc() -> list[dict]:
+    out = []
+    for r in google.sheet_values(SHEET_ID, "alokacja!A1:G60")[2:]:
+        r = list(r) + [""] * (5 - len(r))
+        raw = str(r[1]).strip().lower()
+        if not raw:
+            continue
+        bonds = "obligac" in raw
+        bank = (re.sub(r"obligac\w*", "", raw).strip() or "obligacje") if bonds else raw
+        cur, inv, cash = str(r[2]).strip().upper(), amt(r[3]), amt(r[4])
+        if cur and (inv is not None or cash is not None):
+            out.append({"bank": bank, "bonds": bonds, "cur": cur, "inv": inv, "cash": cash})
+    return out
+
+
+def banks_view(rt: dict[str, float]) -> list[dict]:
+    bk: dict[str, dict] = {}
+    for a in _alloc():
+        o = bk.setdefault(a["bank"], {"key": a["bank"], "label": BANK_NAMES.get(a["bank"], a["bank"].capitalize()),
+                                      "inv": 0.0, "cash": 0.0, "bonds_inv": 0.0, "cur": {}, "missing": []})
+        r = rt.get(a["cur"])
+        if not r:
+            if a["cur"] not in o["missing"]:
+                o["missing"].append(a["cur"])
+            continue
+        inv, cash = a["inv"] or 0.0, a["cash"] or 0.0
+        o["inv"] += inv * r
+        o["cash"] += cash * r
+        if a["bonds"]:
+            o["bonds_inv"] += inv * r
+            continue
+        c = o["cur"].setdefault(a["cur"], {"cur": a["cur"], "inv": 0.0, "cash": 0.0, "inv_cur": 0.0, "cash_cur": 0.0})
+        c["inv"] += inv * r
+        c["cash"] += cash * r
+        c["inv_cur"] += inv
+        c["cash_cur"] += cash
+    out = []
+    for o in sorted(bk.values(), key=lambda x: BANK_ORDER.index(x["key"]) if x["key"] in BANK_ORDER else 99):
+        cur = sorted(o["cur"].values(), key=lambda c: -(c["inv"] + c["cash"]))
+        cur = [c for c in cur if abs(c["inv_cur"]) > 1e-9 or abs(c["cash_cur"]) > 1e-9]
+        tot = sum(c["inv"] + c["cash"] for c in cur)
+        segs, off = [], 0.0
+        for i, c in enumerate(cur):
+            col = PIE_PAL[i % len(PIE_PAL)]
+            c["color"], c["share"] = col, round((c["inv"] + c["cash"]) / tot * 100) if tot else 0
+            for key, val, op in (("inv", c["inv"], 1), ("cash", c["cash"], .45)):
+                p = val / tot * 100 if tot else 0
+                if p > 0:
+                    segs.append({"color": col, "op": op, "dash": f"{p:.2f} {100 - p:.2f}", "off": f"{-off:.2f}",
+                                 "tip": f"{c['cur']}, {'zainwestowane' if key == 'inv' else 'wolne środki'}: {money(val, 'PLN')}"})
+                off += p
+            c["inv_txt"], c["cash_txt"] = money(c["inv_cur"], c["cur"]), money(c["cash_cur"], c["cur"])
+            c["pln_txt"] = money(c["inv"] + c["cash"], "PLN")
+        btot = o["inv"] + o["cash"]
+        out.append({**o, "currencies": cur, "segs": segs, "total_txt": money(btot, "PLN"),
+                    "cash_pct": round(max(o["cash"], 0) / btot * 100) if btot > 0 else 0,
+                    "tip": ""})
+    return out
+
+
+def open_positions(refresh: bool = False) -> list[dict]:
+    out = []
+    for s in table("otwarte", refresh=refresh):
+        qty, buy, price, pl = (amt(_get(s, k)) for k in ("ilość", "cena kupna", "cena bieżąca", "p/l (waluta pozycji)"))
+        out.append({"name": _get(s, "nazwa"), "cur": _get(s, "waluta").upper(), "group": _get(s, "grupa"),
+                    "cost": (buy or 0) * (qty or 0) if buy is not None and qty is not None else 0.0,
+                    "value": price * qty if price is not None and qty is not None else None,
+                    "pl": pl, "day": pct_frac(_get(s, "dziś %"))})
+    return out
+
+
+def groups_view(pos: list[dict]) -> list[dict]:
+    order, gm = [], {}
+    for p in pos:
+        if not p["cur"]:
+            continue
+        label = p["group"].strip() or "Bez grupy"
+        g = gm.get(label.upper())
+        if not g:
+            g = gm[label.upper()] = {"label": label, "positions": 0, "cur": {}}
+            order.append(g)
+        c = g["cur"].setdefault(p["cur"], {"cur": p["cur"], "cost": 0.0, "cost_priced": 0.0, "value": 0.0, "pl": 0.0,
+                                           "priced": 0, "no_price": 0, "day_pl": 0.0, "day_base": 0.0, "day_n": 0})
+        g["positions"] += 1
+        c["cost"] += p["cost"]
+        if p["value"] is not None and p["pl"] is not None:
+            c["cost_priced"] += p["cost"]
+            c["value"] += p["value"]
+            c["pl"] += p["pl"]
+            c["priced"] += 1
+            if p["day"] is not None and p["day"] > -1:
+                prev = p["value"] / (1 + p["day"])
+                c["day_pl"] += p["value"] - prev
+                c["day_base"] += prev
+                c["day_n"] += 1
+        else:
+            c["no_price"] += 1
+    res = []
+    for g in order:
+        cs = []
+        for k in sorted(g["cur"]):
+            c = g["cur"][k]
+            c["pl_pct"] = c["pl"] / c["cost_priced"] if c["cost_priced"] else None
+            c["day"] = c["day_pl"] if c["day_n"] else None
+            c["day_pct"] = c["day_pl"] / c["day_base"] if c["day_n"] and c["day_base"] else None
+            cs.append(c)
+        res.append({"label": g["label"], "positions": g["positions"], "currencies": cs})
+    return res
+
+
+def portfolio(refresh: bool = False) -> dict:
+    rt = rates(refresh)
+    banks = banks_view(rt)
+    pos = open_positions(refresh)
+    groups = groups_view(pos)
+    bonds = [b for b in table("obligacje", refresh=refresh) if not re.search("razem", _get(b, "obligacja"), re.I)]
+    b_cost = sum(amt(_get(b, "koszt pln")) or 0 for b in bonds)
+    b_val = sum(amt(_get(b, "wycena pln (ręcznie)")) or 0 for b in bonds if amt(_get(b, "wycena pln (ręcznie)")) is not None)
+    bond = {"count": len(bonds), "cost": b_cost, "value": b_val, "pl": b_val - sum(amt(_get(b, "koszt pln")) or 0 for b in bonds if amt(_get(b, "wycena pln (ręcznie)")) is not None)}
+    cash = sum(b["cash"] for b in banks)
+    bank_inv = sum(b["inv"] for b in banks)
+    bonds_alloc = sum(b["bonds_inv"] for b in banks)
+    open_val = day = day_base = 0.0
+    has_day = False
+    for g in groups:
+        for c in g["currencies"]:
+            r = rt.get(c["cur"])
+            if r:
+                open_val += c["value"] * r
+                if c["day"] is not None:
+                    day += c["day"] * r
+                    day_base += c["day_base"] * r
+                    has_day = True
+    stocks = (bank_inv - bonds_alloc) if banks else open_val
+    bonds_pln = bond["value"] if bond["count"] else bonds_alloc
+    invested = stocks + bonds_pln
+    total = invested + cash
+    kpis = []
+    if total > 0:
+        ip = round(invested / total * 100)
+        kpis = [("Portfel razem", money(total, "PLN"), f"{ip}% zainw. · {100 - ip}% gotówka", ""),
+                ("Zainwestowane", money(invested, "PLN"), f"akcje {money(stocks, 'PLN')}" + (f" · oblig. {money(bonds_pln, 'PLN')}" if bonds_pln else ""), ""),
+                ("Wolne środki", money(cash, "PLN"), f"{100 - ip}% portfela", ""),
+                ("Dziś (otwarte)", money(day, "PLN", True) if has_day else "—",
+                 (pct(day / day_base) + " od wczoraj") if has_day and day_base else "brak zmiany dziennej",
+                 ("gain" if day >= 0 else "loss") if has_day else "")]
+    for g in groups:
+        for c in g["currencies"]:
+            c["pl_txt"] = money(c["pl"], c["cur"], True) if c["priced"] else "—"
+            c["pl_cls"] = ("gain" if c["pl"] >= 0 else "loss") if c["priced"] else "muted"
+            c["val_txt"] = money(c["value"], c["cur"]) if c["priced"] else "—"
+            c["cost_txt"] = money(c["cost"], c["cur"])
+            c["plpct_txt"] = pct(c["pl_pct"])
+            c["plpct_cls"] = ("gain" if (c["pl_pct"] or 0) >= 0 else "loss")
+            c["day_txt"] = money(c["day"], c["cur"], True) if c["day"] is not None else ""
+            c["day_cls"] = ("gain" if (c["day"] or 0) >= 0 else "loss")
+            c["daypct_txt"] = pct(c["day_pct"]) if c["day_pct"] is not None else ""
+    bond["pl_txt"], bond["pl_cls"] = money(bond["pl"], "PLN", True), ("gain" if bond["pl"] >= 0 else "loss")
+    bond["val_txt"], bond["cost_txt"] = money(bond["value"], "PLN"), money(bond["cost"], "PLN")
+    return {"kpis": kpis, "banks": banks, "groups": groups, "bond": bond}
