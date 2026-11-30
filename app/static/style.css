@@ -135,3 +135,6 @@ table.list thead th { text-align: center; }
 .subnav { display: flex; justify-content: center; gap: .2rem; flex-wrap: wrap; padding: .35rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
 .subnav a { color: var(--ink); padding: .3rem .7rem; border-radius: 6px; font-size: .92rem; }
 .subnav a.on { background: #fbe9ec; color: var(--accent); }
+
+td.pos, .pos { color: var(--ok); }
+td.neg, .neg { color: var(--bad); }

@@ -16,6 +16,7 @@
     <a href="/osobiste" class="{{ 'on' if path.startswith('/osobiste') }}">Osobiste</a>
     <a href="/dom" class="{{ 'on' if path.startswith('/dom') }}">Dom</a>
     <a href="/samolot" class="{{ 'on' if path.startswith('/samolot') }}">Samolot</a>
+    <a href="/gielda" class="{{ 'on' if path.startswith('/gielda') }}">Giełda</a>
     <form method="post" action="/logout" class="inline"><button class="link">Wyloguj</button></form>
   </nav>
 </header>
@@ -39,6 +40,10 @@
 {% elif path.startswith('/samolot') %}
 <div class="subnav">
   {% for k, label in [('przeglad', 'Przegląd'), ('logbook', 'Logbook'), ('pot', 'POT SP-AOX'), ('crs', 'CRS'), ('ubezp', 'Ubezpieczenie')] %}<a href="/samolot?tab={{ k }}" class="{{ 'on' if (qtab or 'przeglad') == k }}">{{ label }}</a>{% endfor %}
+</div>
+{% elif path.startswith('/gielda') %}
+<div class="subnav">
+  {% for k, label in [('podsumowanie', 'Podsumowanie'), ('otwarte', 'Otwarte'), ('watchlist', 'Watchlist'), ('zamkniete', 'Zamknięte'), ('obligacje', 'Obligacje')] %}<a href="/gielda?tab={{ k }}" class="{{ 'on' if (qtab or 'podsumowanie') == k }}">{{ label }}</a>{% endfor %}
 </div>
 {% endif %}
 <main>

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Giełda{% endblock %}
+{% block content %}
+<div class="row between"><h1>Giełda</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
+{% if tab != 'podsumowanie' %}
+<div class="row"><form method="get" class="row inline"><input type="hidden" name="tab" value="{{ tab }}">
+  {% if tab == 'zamkniete' %}<select name="year" onchange="this.form.submit()"><option {{ 'selected' if year == 2026 }}>2026</option><option {{ 'selected' if year == 2025 }}>2025</option></select>{% endif %}
+  <input name="q" value="{{ q }}" placeholder="szukaj…"></form></div>
+{% endif %}
+{% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
+
+{% if tab == 'podsumowanie' %}
+<h3>Otwarte pozycje wg waluty</h3>
+<div class="stats">{% for s in sums %}<div><span>{{ s.cur }} · {{ s.n }} pozycji</span><b>{{ '{:,.2f}'.format(s.value).replace(',', ' ') }}</b>
+  <span>koszt {{ '{:,.2f}'.format(s.cost).replace(',', ' ') }}</span>
+  <span class="{{ 'pos' if s.pl >= 0 else 'neg' }}">P/L {{ '{:+,.2f}'.format(s.pl).replace(',', ' ') }} ({{ '%+.1f' % s.pct }}%)</span></div>{% endfor %}</div>
+{% if crypto %}<h3>Krypto</h3><div class="stats">{% for c in crypto %}<div><span>{{ c.sym }}</span><b>{{ c.usd }} USD</b><span>{{ c.pln }} PLN</span></div>{% endfor %}</div>{% endif %}
+{% if banks %}<h3>Konta · alokacja</h3>
+<div class="stats">{% for b in banks %}<div><span><b>{{ b.bank }}</b></span>{% for r in b.rows %}<span>{{ r.cur }}: zainw. {{ r.invested }} · wolne {{ r.free }}</span>{% endfor %}</div>{% endfor %}</div>{% endif %}
+{% else %}
+<table class="list"><thead><tr>{% for c in cols %}<th>{{ svc.label(c) }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}">{{ v }}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="{{ cols|length }}" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+<p class="muted">Dane czytane na żywo z arkusza Giełda w Google (tylko odczyt, bufor 1 min; ceny liczy GOOGLEFINANCE w arkuszu). Kupno, zamykanie pozycji i wolne środki — w aplikacji vault (Google).</p>
+{% endblock %}
