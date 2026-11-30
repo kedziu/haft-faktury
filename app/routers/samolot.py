@@ -31,7 +31,7 @@ def index(request: Request, tab: str = "przeglad", reg: str = "", q: str = "", r
             ctx.update(total=len(fl), items=fl[:LIMIT])
         elif tab == "pot":
             jb = svc.journey(r)
-            ctx.update(jb=jb, items=jb["rows"][:LIMIT])
+            ctx.update(jb=jb, items=jb["rows"][:LIMIT], maint=_safe(svc.maintenance))
         elif tab == "crs":
             ctx["items"] = svc.crs(r)
         else:

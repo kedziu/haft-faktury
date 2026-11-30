@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import tag, files %}
+{% from "_macros.html" import tag, files, maint_table %}
 {% block title %}Samolot{% endblock %}
 {% block content %}
 <div class="row between"><h1>Samolot</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
@@ -28,8 +28,7 @@
 </div>
 <div class="cols">
   <section class="card"><div class="row between"><h2 class="lc-h">SP-AOX · przeglądy</h2><span class="muted">z arkusza vault</span></div>
-    {% if maint %}<table class="list mt"><thead><tr>{% for h in maint.headers %}<th{% if not loop.first %} class="r"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead><tbody>
-      {% for r in maint.rows %}<tr class="{{ 'warnrow' if r.warn }}" {% if r.note %}title="{{ r.note }}"{% endif %}><td>{{ tag(r.element) }}</td>{% for c in r.cells %}<td class="r mono{{ ' neg' if (loop.index == 4 and r.fh_neg) or (loop.index == 5 and r.days_neg) }}">{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    {% if maint %}{{ maint_table(maint) }}
     {% else %}<p class="empty">Brak tabeli przeglądów.</p>{% endif %}
     {% if jb %}<p class="muted">JourneyBook (total Time): <b>{{ jb.total }}</b>{% if jb.last_date %} · ostatni wpis {{ jb.last_date }}{% endif %} · godziny SP-AOX w logbooku: <b>{{ st.aox }}</b></p>{% endif %}
   </section>
@@ -47,10 +46,13 @@
 {% else %}<tr><td colspan="13" class="empty">Brak lotów.</td></tr>{% endfor %}</tbody></table>
 
 {% elif tab == 'pot' %}
-<div class="stats"><div><span>Total Time (ostatni wpis)</span><b>{{ jb.total }}</b></div><div><span>Ostatni wpis</span><b>{{ jb.last_date }}</b></div></div>
-<table class="list"><thead><tr><th>Data</th><th>Start / opis</th><th>Lądowanie</th><th class="r">Czas</th><th class="r">Paliwo</th><th class="r">Olej</th><th class="r">Total Time</th></tr></thead><tbody>
-{% for m in items %}<tr><td>{{ m['column 1'] }}</td><td>{{ m['dep'] }}</td><td>{{ m['arr'] }}</td><td class="r">{{ m['time'] }}</td><td class="r">{{ m['fuel'] }}</td><td class="r">{{ m['oil'] }}</td><td class="r">{{ m['total time'] }}</td></tr>{% endfor %}</tbody></table>
-<p class="muted">Pokazuję {{ items|length }} najnowszych wpisów. Wpisy „CRS” mają opis w kolumnach Start/Lądowanie.</p>
+<p class="muted">Dziennik pokładowy SP-AOX (JourneyBook) — najnowsze u góry.</p>
+<div class="row toolbar"><input id="q" class="rowfilter" data-target="#potbody" placeholder="Szukaj w POT…" autocomplete="off"><a class="btn" href="/samolot?tab=logbook">Logbook →</a></div>
+{% if maint %}<section class="card"><div class="row between"><h2 class="lc-h">Status zgodności z POT SP-AOX</h2><span class="muted">{% if maint.as_of %}stan na {{ maint.as_of }} · {% endif %}z arkusza POT</span></div>{{ maint_table(maint) }}</section>{% endif %}
+<section class="card"><table class="list"><thead><tr>{% for h in jb.headers %}<th{% if not loop.first %} class="r"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead><tbody id="potbody">
+{% for m in items %}<tr>{% for c in jb.columns %}<td class="mono{{ ' r' if not loop.first else ' nowrap' }}">{{ m[c] }}</td>{% endfor %}</tr>{% else %}<tr><td class="empty">Brak wpisów.</td></tr>{% endfor %}</tbody></table>
+<p class="muted">Pokazuję {{ items|length }} najnowszych wpisów.</p></section>
+<script src="/static/rowfilter.js"></script>
 
 {% elif tab == 'crs' %}
 <table class="list"><thead><tr><th>Data wystawienia</th><th>Numer</th><th>Zakres</th><th>Plik</th></tr></thead><tbody>

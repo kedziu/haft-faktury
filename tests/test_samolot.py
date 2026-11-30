@@ -63,3 +63,11 @@ def test_pie():
     pi = samolot.pie([("Towing", "2:00"), ("Acro", "1:00"), ("Zero", "0:00")])
     assert pi["total"] == "3:00" and [g["key"] for g in pi["segs"]] == ["Towing", "Acro"] and pi["segs"][0]["pct"] == 67
     assert samolot.pie([])["total"] == "0:00"
+
+
+def test_pot_page_like_vault(logged_in, monkeypatch):
+    _fake(monkeypatch)
+    monkeypatch.setattr(samolot, "maintenance", lambda: samolot.maintenance_table(MAINT))
+    html = logged_in.get("/samolot?tab=pot").text
+    assert "Status zgodności z POT SP-AOX" in html and "Column 1" in html and "rowfilter" in html
+    assert "15-07-2025" in html and "1013:21" in html

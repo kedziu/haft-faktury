@@ -194,3 +194,5 @@ tr.warnrow { background: #fff4e0; } td.neg { color: var(--bad); font-weight: 600
 .toolbar { margin: 0 0 .8rem; }
 .btn { display: inline-block; padding: .35rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
 .btn:hover { text-decoration: none; background: #f0f0f2; }
+.rowfilter { min-width: 16rem; padding: .35rem .6rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.nowrap { white-space: nowrap; }

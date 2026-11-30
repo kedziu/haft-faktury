@@ -90,7 +90,8 @@ def journey(refresh: bool = False) -> dict:
     rows = [s for s in shown if _get(s, "column 1")]
     total = next((_get(s, "total time") for s in reversed(rows) if _get(s, "total time")), "")
     rows.reverse()
-    return {"rows": rows, "total": total, "last_date": _get(rows[0], "column 1") if rows else ""}
+    cols = list(rows[0].keys()) if rows else []
+    return {"columns": cols, "headers": [c[:1].upper() + c[1:] for c in cols], "rows": rows, "total": total, "last_date": _get(rows[0], "column 1") if rows else ""}
 
 
 AOX_FH_WARN, AOX_DAYS_WARN = 10, 30   # jak w aplikacji vault: ostrzeżenie gdy FH/dni do przeglądu <= tyle
@@ -133,6 +134,7 @@ def maintenance_table(grid: list[list]) -> dict | None:
             break
     if h < 0:
         return None
+    as_of = next((c.strip().replace("/", ".") for c in grid[h][:idx[0]] if re.match(r"^\d{1,2}[/.]\d{1,2}[/.]\d{4}$", c.strip())), "")
     rows = []
     for row in grid[h + 1:]:
         el = next((c.strip() for c in row[1:idx[0]] if c.strip() and c.strip() != "***"), "")
@@ -149,7 +151,7 @@ def maintenance_table(grid: list[list]) -> dict | None:
         shown = [c if i == 4 or _hours(c) is None or ":" in c else _hhmm(_hours(c)) for i, c in enumerate(cells)]
         rows.append({"element": el, "cells": shown, "warn": bool(notes), "note": ", ".join(notes),
                      "fh_neg": fh is not None and fh < 0, "days_neg": days is not None and days < 0})
-    return {"headers": ["Element"] + [t for _, t in _MAINT_COLS], "rows": rows}
+    return {"headers": ["Element"] + [t for _, t in _MAINT_COLS], "rows": rows, "as_of": as_of}
 
 
 def maintenance() -> dict | None:
