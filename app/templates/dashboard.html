@@ -27,7 +27,8 @@
   {{ err('bills') }}
   {% if d.bills %}{% for b in d.bills.rows %}<div class="ditem"><span class="dot d-soon"></span>
     <div><div class="t">{{ b.vendor }} {{ tag(b.prop) }}</div><div class="m"><span class="mono">{{ b.day_raw }}</span> · {{ b.number }}</div></div>
-    <div class="r"><span class="mono"><b>{{ b.amount }}</b></span> {{ files(b.links, b.file, b.url) }}</div></div>
+    <div class="r"><span class="mono"><b>{{ b.amount }}</b></span> {{ files(b.links, b.file, b.url) }}
+      <form method="post" action="/pulpit/paid" class="inline" onsubmit="return confirm('Oznaczyć jako opłacone?')"><input type="hidden" name="row" value="{{ b.row }}"><input type="hidden" name="number" value="{{ b.number }}"><button class="mini">Opłacone ✓</button></form></div></div>
   {% else %}<p class="empty">Wszystko opłacone.</p>{% endfor %}{% endif %}
 </section>
 
@@ -52,7 +53,8 @@
 {% if d.todo %}{% for l in d.todo %}
 <section class="card pan" data-k="{{ l.key }}"><div class="row between"><h2 class="lc-h">{{ l.label }}</h2><a href="/dom?tab={{ l.key }}">{{ l['items']|length }} {{ 'do kupienia' if l.key == 'tobuy' else 'do zrobienia' }} →</a></div>
   {% for i in l['items'] %}<div class="ditem"><span class="dot {{ {'high': 'd-expired', 'normal': 'd-no', 'low': 'd-old'}[i.priority] }}" title="Priorytet: {{ i.priority }}"></span>
-    <div><div class="t">{{ i.text }}{% if i.priority == 'high' %} <span class="pill p-expired">pilne</span>{% endif %}</div>{% if i.details %}<div class="m">{{ i.details }}</div>{% endif %}</div></div>
+    <div><div class="t">{{ i.text }}{% if i.priority == 'high' %} <span class="pill p-expired">pilne</span>{% endif %}</div>{% if i.details %}<div class="m">{{ i.details }}</div>{% endif %}</div>
+    <div class="r"><form method="post" action="/pulpit/done" class="inline"><input type="hidden" name="tab" value="{{ 'To-Buy' if l.key == 'tobuy' else 'To-Do' }}"><input type="hidden" name="row" value="{{ i.row }}"><input type="hidden" name="text" value="{{ i.text }}"><button class="mini">{{ 'Kupione ✓' if l.key == 'tobuy' else 'Zrobione ✓' }}</button></form></div></div>
   {% else %}<p class="empty">Pusto.</p>{% endfor %}
 </section>{% endfor %}{% endif %}
 

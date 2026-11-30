@@ -287,3 +287,19 @@ th.sortable[data-dir]:not([data-dir=""])::after { content: " " attr(data-dir); f
 .sm-w { display: flex; justify-content: space-between; gap: .8rem; padding: .15rem 0; font-size: .9rem; }
 details summary { cursor: pointer; margin-top: .6rem; }
 
+
+button.mini { font-size: .78rem; padding: .2rem .6rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--card); color: var(--text, inherit); cursor: pointer; white-space: nowrap; }
+button.mini:hover { background: var(--hover); border-color: var(--accent); }
+/* cienkie, dyskretne suwaki w kafelkach */
+.pan .pbody, .pan .pbody * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.pan .pbody::-webkit-scrollbar, .pan .pbody *::-webkit-scrollbar { width: 6px; height: 6px; }
+.pan .pbody::-webkit-scrollbar-thumb, .pan .pbody *::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+.pan .pbody::-webkit-scrollbar-track, .pan .pbody *::-webkit-scrollbar-track { background: transparent; }
+.pan .pbody::-webkit-scrollbar-button { display: none; }
+.pan .pbody { padding-right: 2px; }
+/* przeglądy SP-AOX w kafelku: zwarta tabela bez poziomego przewijania */
+.pan table.mt { table-layout: auto; width: 100%; font-size: .82rem; }
+.pan table.mt th { font-size: .72rem; padding: .35rem .3rem; line-height: 1.15; white-space: normal; vertical-align: bottom; }
+.pan table.mt td { padding: .35rem .3rem; white-space: nowrap; }
+.pan table.mt td:first-child { white-space: nowrap; }
+.pan table.mt .tag { font-size: .72rem; padding: .05rem .5rem; }

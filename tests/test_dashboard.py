@@ -54,3 +54,25 @@ def test_dashboard_page(logged_in, monkeypatch):
     html = logged_in.get("/pulpit").text
     assert "Terminy dokumentów" in html and "Licencja PPL" in html and "ORLEN" in html and "pilne" in html and "Giełda · dziś" in html
     assert "Rachunki do zapłaty" in html and "Firma" in html
+
+
+def test_mark_paid_and_done_write_cells(monkeypatch):
+    _sheets(monkeypatch)
+    writes = []
+    monkeypatch.setattr(dom.google, "sheet_update", lambda sid, rng, vals, raw=True: writes.append((rng, vals, raw)))
+    b = dashboard.bills()["rows"][0]
+    dom.mark_paid(b.row, b.number)
+    assert writes[-1][0] == "Rachunki!F%d" % b.row and writes[-1][1] == [["OPŁACONE"]]
+    item = dashboard.todo()[0]["items"][0]
+    dom.list_done("To-Do", item.row, item.text)
+    assert writes[-1][0] == "To-Do!D%d" % item.row and writes[-1][1] == [[date.today().isoformat()]]
+
+
+def test_write_refuses_shifted_row(monkeypatch):
+    _sheets(monkeypatch)
+    monkeypatch.setattr(dom.google, "sheet_update", lambda *a, **k: (_ for _ in ()).throw(AssertionError("zapis")))
+    import pytest
+    with pytest.raises(ValueError):
+        dom.mark_paid(3, "P1")       # w wierszu 3 jest inna faktura
+    with pytest.raises(ValueError):
+        dom.list_done("Inna", 2, "x")
