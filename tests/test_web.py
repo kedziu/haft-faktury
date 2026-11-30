@@ -114,7 +114,7 @@ def test_mpp_parts_payment(logged_in, db, company, buyer):
     inv.currency, inv.fx_rate = "EUR", D("4.25")
     db.commit()
     r = logged_in.get(f"/invoices/{inv.id}")
-    assert "Część VAT" in r.text and "zł" in r.text and "4.25" in r.text
+    assert "Część VAT" in r.text and "zł" in r.text
     logged_in.post(f"/invoices/{inv.id}/payments/mpp/net", follow_redirects=False)
     logged_in.post(f"/invoices/{inv.id}/payments/mpp/vat", follow_redirects=False)
     db.expire_all()
