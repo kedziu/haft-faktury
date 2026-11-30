@@ -16,6 +16,9 @@
   python -m app.cli set-language 01/2026 en                    # język wydruku wystawionej faktury (pl | en)
   python -m app.cli set-project "Brunel" "Baltic Power"        # ustawia pole Projekt kontrahentom o nazwie zawierającej tekst
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
+  python -m app.cli google-auth-url                            # adres logowania do Google (Drive + Sheets)
+  python -m app.cli google-auth-code "http://localhost/?code=…" # zapisuje token po zalogowaniu
+  python -m app.cli google-check                               # test: czyta arkusz vault-osobiste
 """
 import argparse
 import getpass
@@ -60,6 +63,10 @@ def main(argv=None):
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     dt.add_argument("--allow-import", action="store_true", help="pozwól usunąć też fakturę z importu")
     sub.add_parser("ksef-check")
+    sub.add_parser("google-auth-url")
+    ga = sub.add_parser("google-auth-code")
+    ga.add_argument("redirected", help="adres z paska po zalogowaniu (http://localhost/?code=…) lub sam kod")
+    sub.add_parser("google-check")
     sp = sub.add_parser("set-project")
     sp.add_argument("name_contains")
     sp.add_argument("project")
@@ -328,6 +335,20 @@ def main(argv=None):
         from .services.nbp import fetch_rate
         r = fetch_rate(args.currency, _d.fromisoformat(args.sale_date))
         print(f"{r.rate} — {r.note}")
+    elif args.cmd == "google-auth-url":
+        from .services import google
+        print(google.auth_url())
+    elif args.cmd == "google-auth-code":
+        from .services import google
+        google.exchange_code(args.redirected)
+        print("Token Google zapisany w secrets/google_token.json")
+    elif args.cmd == "google-check":
+        from .services import google
+        ss = "13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M"  # vault-osobiste
+        print("Zakładki:", ", ".join(google.sheet_titles(ss)))
+        for tab in ("Dokumenty", "Zdrowie"):
+            rows = google.sheet_values(ss, tab + "!A1:F4")
+            print(tab, "→", rows[:3])
     elif args.cmd == "set-project":
         from sqlalchemy import select
         from .db import SessionLocal
