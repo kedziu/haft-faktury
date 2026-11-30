@@ -123,3 +123,4 @@ body.center { display: grid; place-items: center; min-height: 100vh; }
 .amt { font-variant-numeric: tabular-nums; }
 
 button.pay { min-width: 12rem; }
+.badge.ksef { margin-left: .3rem; font-weight: 600; }
