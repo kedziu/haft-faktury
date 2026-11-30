@@ -101,7 +101,11 @@
       {% if inv.payment_method.value == "przelew" and seller.bank_account %}
       {% if seller.bank_name %}<tr><td class="k">{{ t.bank }}</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
       <tr><td class="k">{{ t.account }}</td><td>{{ seller.bank_account | nrb }}</td></tr>
-      {% if inv.split_payment and seller.vat_bank_account %}<tr><td class="k">{{ t.vat_account }}</td><td>{{ seller.vat_bank_account | nrb }}</td></tr>{% endif %}
+      {% if inv.split_payment %}
+      <tr><td class="k">{{ t.pay_net }}</td><td><b>{{ total_net | money(inv.currency) }}</b></td></tr>
+      {% if seller.vat_bank_account %}<tr><td class="k">{{ t.vat_account }}</td><td>{{ seller.vat_bank_account | nrb }}</td></tr>{% endif %}
+      <tr><td class="k">{{ t.pay_vat }}</td><td><b>{% if inv.currency != "PLN" and vat_pln %}{{ vat_pln | money("PLN") }}{% else %}{{ total_vat | money(inv.currency) }}{% endif %}</b></td></tr>
+      {% endif %}
       {% endif %}
     </table>
   </div>
