@@ -1,0 +1,56 @@
+from datetime import date, timedelta
+
+from app.services import dashboard, dom, gielda, osobiste, samolot
+
+
+def _sheets(monkeypatch):
+    soon = (date.today() + timedelta(days=10)).isoformat()
+    old = (date.today() - timedelta(days=400)).isoformat()
+    shown = {
+        "Dokumenty": [["Obszar", "Dokument", "Ważne do", "Pozostało", "Plik"], ["samolot", "Licencja PPL", soon, "", "l.pdf"],
+                      ["osobiste", "Dowód", old, "", "d.pdf"]],
+        "Umowy i polisy": [["Obiekt", "Dokument", "Ważne do", "Pozostało", "Plik"]],
+        "Auto": [["Dokument", "Ważne do", "Pozostało", "Plik"], ["OC", (date.today() + timedelta(days=200)).isoformat(), "", "oc.pdf"]],
+        "Ubezpieczenie": [["Numer polisy", "Ważne do", "Plik"]],
+        "Rachunki": [["Nieruchomość", "Kontrahent", "Data wystawienia", "Numer faktury", "Kwota", "Opłacone", "Plik"],
+                     ["k25", "ORLEN", "2026-11-24", "P1", "28,78", "DO ZAPŁATY", "x.pdf"],
+                     ["k25", "ENERGA", "2026-11-02", "E1", "39,89", "OPŁACONE", "e.pdf"]],
+        "To-Do": [["#", "task", "details", "compleated"], ["1", "pilne", "", "high"], ["2", "zrobione", "", "2026-10-01"]],
+        "To-Buy": [["#", "item", "details", "compleated"], ["1", "mleko", "", ""]],
+        "otwarte": [["data kupna", "bank", "nazwa", "ticker", "waluta", "cena kupna", "ilość", "cena bieżąca", "P/L (waluta pozycji)", "dziś %"],
+                    ["2026-01-01", "s", "Bayer", "VIE:BAYN", "EUR", "38", "10", "52", "140", "2%"]],
+        "watchlist": [["nazwa", "ticker", "waluta", "cena", "dziś %", "alert low", "alert high"],
+                      ["Nvidia", "NASDAQ:NVDA", "USD", "100", "3%", "", "102"], ["Intel", "NASDAQ:INTC", "USD", "20", "-4%", "", ""]],
+        "kursy": [["x"], ["BTC", "58 000", "238 000"]],
+    }
+    monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
+    monkeypatch.setattr(osobiste.google, "sheet_links", lambda s, r: shown[r.split("!")[0]])
+    monkeypatch.setattr(gielda.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
+    monkeypatch.setattr(samolot, "maintenance", lambda: None)
+    osobiste._cache.clear()
+
+
+def test_documents_bills_todo(monkeypatch):
+    _sheets(monkeypatch)
+    d = dashboard.documents()
+    assert [x["name"] for x in d["soon"]] == ["Licencja PPL"] and d["soon"][0]["level"] == "urgent"
+    assert [x["name"] for x in d["old"]] == ["Dowód"]
+    b = dashboard.bills()
+    assert [x.vendor for x in b["rows"]] == ["ORLEN"] and b["total"].startswith("28,78")
+    t = {l["key"]: l for l in dashboard.todo()}
+    assert [i.text for i in t["todo"]["items"]] == ["pilne"] and [i.text for i in t["tobuy"]["items"]] == ["mleko"]
+
+
+def test_stock_panel(monkeypatch):
+    _sheets(monkeypatch)
+    s = dashboard.stock()
+    assert s["rows"][0]["cur"] == "EUR" and s["rows"][0]["cls"] == "gain"
+    assert [w["name"] for w in s["gainers"]] == ["Nvidia"] and [w["name"] for w in s["losers"]] == ["Intel"]
+    assert s["alerts"][0]["ticker"] == "NASDAQ:NVDA" and not s["alerts"][0]["crossed"]   # 100 vs alert high 102 → 2% < 3%
+
+
+def test_dashboard_page(logged_in, monkeypatch):
+    _sheets(monkeypatch)
+    html = logged_in.get("/pulpit").text
+    assert "Terminy dokumentów" in html and "Licencja PPL" in html and "ORLEN" in html and "pilne" in html and "Giełda · dziś" in html
+    assert "Rachunki do zapłaty" in html and "Firma" in html

@@ -9,10 +9,11 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="logo" href="/">Haft · Faktury</a>
+  <a class="logo" href="/pulpit">Haft · Faktury</a>
   {% set path = request.url.path %}
   {% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors', '/settings')) %}
   <nav>
+    <a href="/pulpit" class="{{ 'on' if path.startswith('/pulpit') }}">Pulpit</a>
     <a href="/" class="{{ 'on' if firma }}">Firma</a>
     <a href="/osobiste" class="{{ 'on' if path.startswith('/osobiste') }}">Osobiste</a>
     <a href="/dom" class="{{ 'on' if path.startswith('/dom') }}">Dom</a>

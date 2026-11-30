@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tag, files, maint_table %}
+{% block title %}Pulpit{% endblock %}
+{% block content %}
+{% macro err(k) %}{% if d.errors and d.errors.get(k) %}<p class="warn-note">Nie udało się wczytać: {{ d.errors[k] }}</p>{% endif %}{% endmacro %}
+<div class="row between"><h1>Pulpit</h1><a href="/pulpit" title="Wczytaj ponownie">↻ Odśwież</a></div>
+<div class="dash">
+
+<section class="card"><div class="row between"><h2 class="lc-h">Terminy dokumentów</h2><span class="muted">do 90 dni</span></div>
+  {{ err('docs') }}
+  {% if d.docs %}
+    {% for x in d.docs.soon %}<div class="ditem"><span class="dot d-{{ x.level }}"></span>
+      <div><div class="t">{{ x.name }}</div><div class="m">{{ x.label }} · ważne do <span class="mono">{{ x.date.strftime('%d.%m.%Y') }}</span></div></div>
+      <div class="r"><span class="pill p-{{ x.level }}">{{ x.txt }}</span> {{ files(x.links, '', x.url) }}</div></div>
+    {% else %}<p class="empty">Nic nie wygasa w ciągu 90 dni.</p>{% endfor %}
+    {% if d.docs.old %}<details><summary class="muted">Dawno wygasłe ({{ d.docs.old|length }})</summary>
+      {% for x in d.docs.old %}<div class="ditem"><span class="dot d-old"></span><div><div class="t">{{ x.name }}</div><div class="m">{{ x.label }} · <span class="mono">{{ x.date.strftime('%d.%m.%Y') }}</span></div></div><div class="r"><span class="pill p-old">{{ x.txt }}</span></div></div>{% endfor %}</details>{% endif %}
+  {% endif %}
+</section>
+
+<section class="card"><div class="row between"><h2 class="lc-h">SP-AOX · przeglądy</h2><a href="/samolot?tab=pot">POT →</a></div>
+  {{ err('aox') }}
+  {% if d.aox %}{{ maint_table(d.aox) }}{% elif not (d.errors and d.errors.get('aox')) %}<p class="empty">Brak tabeli przeglądów.</p>{% endif %}
+</section>
+
+<section class="card"><div class="row between"><h2 class="lc-h">Rachunki do zapłaty</h2><span class="mono"><b>{{ d.bills.total if d.bills else '' }}</b></span></div>
+  {{ err('bills') }}
+  {% if d.bills %}{% for b in d.bills.rows %}<div class="ditem"><span class="dot d-soon"></span>
+    <div><div class="t">{{ b.vendor }} {{ tag(b.prop) }}</div><div class="m"><span class="mono">{{ b.day_raw }}</span> · {{ b.number }}</div></div>
+    <div class="r"><span class="mono"><b>{{ b.amount }}</b></span> {{ files(b.links, b.file, b.url) }}</div></div>
+  {% else %}<p class="empty">Wszystko opłacone.</p>{% endfor %}{% endif %}
+</section>
+
+<section class="card"><div class="row between"><h2 class="lc-h">Firma</h2>
+  {% if d.firma %}{% set n = d.firma.tax_due|length + d.firma.purchases|length %}<span class="muted">{{ n }} do zapłaty{% if not n %} ✓{% endif %}</span>{% endif %}</div>
+  {{ err('firma') }}
+  {% if d.firma %}{% set f = d.firma %}
+    {% for x in f.tax_due %}{% set late = x.days < 0 %}<div class="ditem"><span class="dot {{ 'd-expired' if late else ('d-urgent' if x.days <= 14 else 'd-soon') }}"></span>
+      <div><div class="t">Podatki za {{ x.period }} · {{ x.sum | pln }}</div><div class="m">ZUS {{ x.zus | pln }} · PIT-28 {{ x.pit | pln }} · VAT {{ x.vat | pln }}</div></div>
+      <div class="r"><span class="{{ 'pill p-expired' if late else 'muted' }}">{% if late %}po terminie · {{ x.due.strftime('%d.%m') }} ({{ -x.days }} dni){% else %}do {{ x.due.strftime('%d.%m') }} ({{ x.days }} dni){% endif %}</span></div></div>
+    {% else %}<p class="empty">Brak zobowiązań podatkowych do zapłaty.</p>{% endfor %}
+    {% if f.purchases %}<div class="sub-h">Faktury zakupowe do zapłaty</div>
+      {% for p in f.purchases %}<div class="ditem"><span class="dot {{ 'd-expired' if p.due_date and p.due_date < f.today else 'd-soon' }}"></span>
+        <div><div class="t"><a href="/purchases/{{ p.id }}">{{ p.seller_name }}</a></div><div class="m">FV {{ p.number }}{% if p.due_date %} · termin <span class="mono">{{ p.due_date.strftime('%d.%m.%Y') }}</span>{% endif %}</div></div>
+        <div class="r"><span class="mono"><b>{{ p.total_gross | amt(p.currency) }}</b></span></div></div>{% endfor %}{% endif %}
+    {% if f.unpaid_count %}<div class="sub-h">Należności (faktury wystawione)</div>
+      <div class="ditem"><span class="dot {{ 'd-expired' if f.overdue else 'd-no' }}"></span><div><div class="t">Nieopłacone: {{ f.unpaid_count }}{% if f.overdue %} · po terminie: {{ f.overdue|length }}{% endif %}</div>
+        <div class="m">{% for cur, v in f.receivables %}{{ v | amt(cur) }}{% if not loop.last %} · {% endif %}{% endfor %} netto</div></div><div class="r"><a href="/invoices/?show=unpaid">Otwórz →</a></div></div>{% endif %}
+  {% endif %}
+</section>
+
+{% if d.todo %}{% for l in d.todo %}
+<section class="card"><div class="row between"><h2 class="lc-h">{{ l.label }}</h2><a href="/dom?tab={{ l.key }}">{{ l['items']|length }} {{ 'do kupienia' if l.key == 'tobuy' else 'do zrobienia' }} →</a></div>
+  {% for i in l['items'] %}<div class="ditem"><span class="dot {{ {'high': 'd-expired', 'normal': 'd-no', 'low': 'd-old'}[i.priority] }}" title="Priorytet: {{ i.priority }}"></span>
+    <div><div class="t">{{ i.text }}{% if i.priority == 'high' %} <span class="pill p-expired">pilne</span>{% endif %}</div>{% if i.details %}<div class="m">{{ i.details }}</div>{% endif %}</div></div>
+  {% else %}<p class="empty">Pusto.</p>{% endfor %}
+</section>{% endfor %}{% endif %}
+
+<section class="card"><div class="row between"><h2 class="lc-h">Giełda · dziś</h2><a href="/gielda">Otwórz →</a></div>
+  {{ err('stock') }}
+  {% if d.stock %}{% set s = d.stock %}
+  <table class="smt"><tbody>
+    {% for r in s.rows %}<tr><td>{{ r.cur }}</td><td class="r {{ r.cls }}">{{ r.day }}</td><td class="r {{ r.cls }}">{{ r.pct }}</td></tr>{% endfor %}
+    {% if s.crypto %}<tr class="sec"><td colspan="3">Krypto</td></tr>{% for c in s.crypto %}<tr><td>{{ c.sym }}</td><td class="r">{{ c.usd }} USD</td><td class="r muted">{{ c.pln }} PLN</td></tr>{% endfor %}{% endif %}
+  </tbody></table>
+  {% for title, rows in [('Watchlista · rośnie', s.gainers), ('Watchlista · traci', s.losers)] %}{% if rows %}<div class="sub-h">{{ title }}</div>
+    {% for w in rows %}<div class="sm-w"><span title="{{ w.ticker }}">{{ w.name }}</span><span class="mono {{ w.cls }}">{{ w.txt }}</span></div>{% endfor %}{% endif %}{% endfor %}
+  {% if s.alerts %}<div class="sub-h">Blisko alertu</div>{% for a in s.alerts %}<div class="sm-w"><span title="{{ a.ticker }}">{{ a.name }}</span><span class="mono {{ 'loss' if a.crossed }}">{{ a.kind }} {{ a.level }} · {{ a.txt }}</span></div>{% endfor %}{% endif %}
+  {% if not s.rows and not s.gainers and not s.losers %}<p class="empty">Brak danych o zmianie dziennej.</p>{% endif %}
+  {% endif %}
+</section>
+
+</div>
+{% endblock %}

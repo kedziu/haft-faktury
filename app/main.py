@@ -8,7 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import __version__
 from .auth import LoginRequired, check_credentials, login_redirect
 from .config import settings
-from .routers import contractors, dom, gielda, invoices, osobiste, purchases, samolot, taxes, settings as settings_router
+from .routers import contractors, dashboard, dom, gielda, invoices, osobiste, purchases, samolot, taxes, settings as settings_router
 from .routers.common import redirect
 from .templating import templates
 
@@ -28,17 +28,17 @@ app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), na
 
 
 def _safe_next(url: str | None) -> str:
-    return url if url and url.startswith("/") and not url.startswith("//") else "/"
+    return url if url and url.startswith("/") and not url.startswith("//") else "/pulpit"
 
 
 @app.get("/login")
-def login_form(request: Request, next: str = "/"):
+def login_form(request: Request, next: str = "/pulpit"):
     return templates.TemplateResponse(request, "login.html", {"next": _safe_next(next), "error": None,
                                                               "configured": bool(settings.admin_password_hash)})
 
 
 @app.post("/login")
-def login(request: Request, username: str = Form(...), password: str = Form(...), next: str = Form("/")):
+def login(request: Request, username: str = Form(...), password: str = Form(...), next: str = Form("/pulpit")):
     if check_credentials(username, password):
         request.session.clear()
         request.session["user"] = username
@@ -59,6 +59,7 @@ def health():
     return {"status": "ok", "version": __version__}
 
 
+app.include_router(dashboard.router)
 app.include_router(invoices.router)
 app.include_router(contractors.router)
 app.include_router(purchases.router)

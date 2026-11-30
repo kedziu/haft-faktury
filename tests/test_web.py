@@ -11,7 +11,7 @@ def test_bad_password(client):
 def test_open_redirect_blocked(client):
     r = client.post("/login", data={"username": "admin", "password": "test-pass", "next": "//evil.com"},
                     follow_redirects=False)
-    assert r.headers["location"] == "/"
+    assert r.headers["location"] == "/pulpit"
 
 
 def test_full_flow(logged_in, db):
