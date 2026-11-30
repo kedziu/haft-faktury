@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import extract, func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -13,6 +13,7 @@ from ..models import Contractor, Invoice, InvoiceStatus, Payment, PaymentMethod
 from ..config import settings
 from ..services import invoices as svc
 from ..services import ksef_sync
+from ..services import nbp
 from ..services.calc import DEFAULT_VAT, VAT_RATES, parse_decimal, summarize
 from ..services.pdf import render_invoice_pdf
 from ..templating import templates
@@ -84,6 +85,14 @@ def _apply_form(db: Session, inv: Invoice, form: dict) -> Invoice:
             name=it["name"], quantity=parse_decimal(it["quantity"], f"ilość (poz. {n})"), unit=it["unit"],
             unit_price_net=parse_decimal(it["price"], f"cena (poz. {n})"), vat_rate=it["vat"],
         ))
+    currency = (form.get("currency") or "PLN").upper()
+    sale = parse_date(form["sale_date"], "data sprzedaży")
+    if currency != "PLN" and not form.get("fx_rate", "").strip():
+        try:  # brak kursu w formularzu → pobierz z NBP (dzień roboczy przed datą sprzedaży)
+            r = nbp.fetch_rate(currency, sale)
+            form["fx_rate"], form["fx_note"] = f"{r.rate:.4f}", r.note
+        except nbp.NbpError as e:
+            raise ValueError(f"Brak kursu NBP: {e} Wpisz kurs ręcznie.") from e
     return svc.save_draft(
         db, inv, buyer=buyer, items=items,
         issue_date=parse_date(form["issue_date"], "data wystawienia"),
@@ -134,6 +143,16 @@ def index(request: Request, year: int | None = None, show: str = "all", db: Sess
 
 
 # --- tworzenie / edycja --------------------------------------------------
+
+@router.get("/api/nbp-rate")
+def nbp_rate(currency: str, sale_date: str):
+    """Kurs NBP z dnia roboczego poprzedzającego datę sprzedaży (do automatycznego wypełnienia formularza)."""
+    try:
+        r = nbp.fetch_rate(currency, date.fromisoformat(sale_date))
+    except (nbp.NbpError, ValueError) as e:
+        return JSONResponse({"error": str(e)}, status_code=502)
+    return {"rate": f"{r.rate:.4f}", "note": r.note, "effective": r.effective.isoformat()}
+
 
 @router.get("/invoices/new")
 def new_form(request: Request, buyer_id: int | None = None, db: Session = Depends(get_db)):
