@@ -21,7 +21,8 @@ ALERT_PCT = 0.03   # „blisko alertu”: cena bliżej niż 3% od alert low/high
 
 
 def _level(d: int) -> str:
-    return "expired" if d < 0 else "urgent" if d <= URGENT_DAYS else "soon"
+    # jak chipsy w tabelach: po terminie szary (old), do 30 dni czerwony (expired), do 90 żółty (soon)
+    return "old" if d < 0 else "expired" if d <= URGENT_DAYS else "soon"
 
 
 def days_txt(d: int) -> str:

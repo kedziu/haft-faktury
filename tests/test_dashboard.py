@@ -33,7 +33,7 @@ def _sheets(monkeypatch):
 def test_documents_bills_todo(monkeypatch):
     _sheets(monkeypatch)
     d = dashboard.documents()
-    assert [x["name"] for x in d["soon"]] == ["Licencja PPL"] and d["soon"][0]["level"] == "urgent"
+    assert [x["name"] for x in d["soon"]] == ["Licencja PPL"] and d["soon"][0]["level"] == "expired"   # 10 dni → czerwony
     assert [x["name"] for x in d["old"]] == ["Dowód"]
     b = dashboard.bills()
     assert [x.vendor for x in b["rows"]] == ["ORLEN"] and b["total"].startswith("28,78")
