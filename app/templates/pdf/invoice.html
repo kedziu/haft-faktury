@@ -85,7 +85,7 @@
       <h2>{{ t.seller }}</h2>
       <div class="name">{{ seller.name }}</div>
       {{ seller.street }}<br>{{ seller.postal_code }} {{ seller.city }}
-      {% if seller.country_code and seller.country_code != "PL" %}<br>{{ seller.country_code }}{% endif %}
+      {% if not seller.country_code or seller.country_code == "PL" %}<br>{{ t.poland }}{% else %}<br>{{ seller.country_code }}{% endif %}
       {% if seller.nip %}<br>{{ t.tax_id }} {{ seller.nip }}{% endif %}
       {% if seller.phone %}<br>{{ t.tel }} {{ seller.phone }}{% endif %}
       {% if seller.email %}<br>{{ seller.email }}{% endif %}
