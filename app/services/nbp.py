@@ -6,6 +6,7 @@ Zakres obejmuje 10 dni wstecz, żeby przeskoczyć weekendy i święta; bierzemy 
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -45,11 +46,15 @@ def fetch_rate(currency: str, sale_date: date, timeout: float = 8.0) -> NbpRate:
         raise NbpError("Dla PLN nie ma kursu.")
     url = API.format(code=code, start=(sale_date - timedelta(days=10)).isoformat(),
                      end=(sale_date - timedelta(days=1)).isoformat())
-    try:
-        with urllib.request.urlopen(url, timeout=timeout) as resp:
-            payload = json.load(resp)
-    except urllib.error.HTTPError as e:
-        raise NbpError(f"NBP: brak kursu {currency.upper()} w tym okresie (HTTP {e.code}).") from e
-    except (urllib.error.URLError, TimeoutError, ValueError) as e:
-        raise NbpError(f"Nie udało się połączyć z NBP: {e}") from e
-    return pick_rate(payload, sale_date)
+    last: Exception | None = None
+    for attempt in range(3):  # chwilowe problemy z DNS/siecią zdarzają się w LXC — ponów
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as resp:
+                payload = json.load(resp)
+            return pick_rate(payload, sale_date)
+        except urllib.error.HTTPError as e:
+            raise NbpError(f"NBP: brak kursu {currency.upper()} w tym okresie (HTTP {e.code}).") from e
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
+            last = e
+            time.sleep(1.0 * (attempt + 1))
+    raise NbpError(f"Nie udało się połączyć z NBP: {last}")
