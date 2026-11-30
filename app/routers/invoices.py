@@ -125,17 +125,16 @@ def index(request: Request, year: int | None = None, show: str = "all", db: Sess
          .order_by(Invoice.status, Invoice.seq.desc(), Invoice.id.desc()))
     invoices = db.scalars(q).all()
     issued = [i for i in invoices if i.status == InvoiceStatus.issued]
-    def net_pln(i):
-        if i.currency == "PLN":
-            return i.total_net
-        return (i.total_net * i.fx_rate).quantize(Decimal("0.01")) if i.fx_rate else None
+    def by_currency(items):
+        sums: dict[str, Decimal] = {}
+        for i in items:
+            sums[i.currency] = sums.get(i.currency, Decimal("0")) + i.total_net
+        return sorted(sums.items())
 
-    nofx = [i for i in issued if net_pln(i) is None]
     stats = {
         "count": len(issued),
-        "foreign": len(nofx),  # faktury w walucie bez kursu NBP — nie wchodzą do sum
-        "net": sum((net_pln(i) or Decimal("0") for i in issued), Decimal("0")),
-        "due": sum((net_pln(i) or Decimal("0") for i in issued if not i.paid), Decimal("0")),
+        "net": by_currency(issued),
+        "due": by_currency(i for i in issued if not i.paid),
         "unpaid": sum(1 for i in issued if not i.paid),
         "overdue": sum(1 for i in issued if i.payment_status == "overdue"),
     }
