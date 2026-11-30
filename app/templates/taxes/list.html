@@ -16,7 +16,7 @@
 
 {% if rows %}
 <table class="list">
-  <thead><tr><th>Okres</th><th class="r">Przychód netto</th><th class="r">ZUS</th><th class="r">PIT-28</th><th class="r">VAT</th><th class="r">Razem</th><th>Termin</th><th>Status</th><th></th></tr></thead>
+  <thead><tr><th>Okres</th><th class="r">Przychód netto</th><th class="r">ZUS</th><th class="r">PIT-28</th><th class="r">VAT</th><th class="r">Razem</th><th>Termin</th><th>Status</th></tr></thead>
   <tbody>
   {% for r in rows %}
     {% set d = due_dates(r.period) %}
@@ -28,13 +28,12 @@
       <td class="r">{{ cell(r.vat, r.period, "vat") }}</td>
       <td class="r"><b>{{ r.total | amt("PLN") if r.total else "—" }}</b></td>
       <td class="muted">{{ d.zus.strftime("%d.%m") }} · VAT {{ d.vat.strftime("%d.%m") }}</td>
-      <td>{% if r.status == "paid" %}<span class="badge ok">zapłacone</span>{% elif r.status == "overdue" %}<span class="badge bad">po terminie</span>{% elif r.status == "due" %}<span class="badge warn">do zapłaty</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="r"><form method="post" action="/taxes/{{ r.period }}/paid" class="inline"><button class="link">{{ "cofnij" if r.paid else "zapłacone" }}</button></form></td>
+      <td class="status" data-period="{{ r.period }}" title="Dwuklik — zmień status (zapłacone / do zapłaty)">{% if r.status == "paid" %}<span class="badge ok">zapłacone</span>{% elif r.status == "overdue" %}<span class="badge bad">po terminie</span>{% elif r.status == "due" %}<span class="badge warn">do zapłaty</span>{% else %}<span class="muted">—</span>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
-<p class="muted">Kwoty ze znakiem ~ to szacunek z faktur (PIT: stawka ryczałtu × przychód bez odliczeń, VAT: VAT należny bez odliczeń, ZUS: z oficjalnych stawek 2026 i progu składki zdrowotnej według przychodu narastająco). Dwuklik na kwocie otwiera okno edycji — wpisz kwotę od księgowej. Terminy bez przesunięć na dni wolne.</p>
+<p class="muted">Kwoty ze znakiem ~ to szacunek z faktur (PIT: stawka ryczałtu × przychód bez odliczeń, VAT: VAT należny bez odliczeń, ZUS: z oficjalnych stawek 2026 i progu składki zdrowotnej według przychodu narastająco). Dwuklik na kwocie otwiera okno edycji — wpisz kwotę od księgowej. Dwuklik na statusie przełącza „zapłacone” / „do zapłaty”. Terminy bez przesunięć na dni wolne.</p>
 {% else %}
 <p class="empty">Brak okresów w tym roku.</p>
 {% endif %}
@@ -58,6 +57,10 @@
     document.getElementById("edit-title").textContent = names[cur.field] + " " + cur.period;
     val.value = cur.value ? cur.value.replace(".", ",") : "";
     dlg.showModal(); val.focus(); val.select();
+  }));
+  document.querySelectorAll("td.status").forEach(el => el.addEventListener("dblclick", async () => {
+    const r = await fetch(`/taxes/${el.dataset.period}/paid`, {method: "POST"});
+    if (r.ok) location.reload();
   }));
   document.getElementById("edit-form").addEventListener("submit", async (e) => {
     if (e.submitter && e.submitter.value === "cancel") return;

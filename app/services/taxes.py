@@ -137,8 +137,6 @@ def year_rows(db: Session, year: int, today: date | None = None) -> list[TaxRow]
             return Amount(v) if v is not None or t.paid else Amount(est[name], est[name] is not None)
 
         rows.append(TaxRow(p, rev, pick("zus"), pick("pit"), pick("vat"), t.paid, t.note, True))
-    if year < today.year:  # w latach minionych pokazuj tylko miesiące z jakimikolwiek danymi
-        rows = [r for r in rows if r.stored or r.revenue or r.total]
     return list(reversed(rows))
 
 
