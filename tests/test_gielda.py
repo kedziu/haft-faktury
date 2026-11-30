@@ -62,7 +62,7 @@ def test_open_groups_merge_lots(monkeypatch):
     bayer = next(p for p in items if p["ticker"] == "VIE:BAYN")
     assert bayer["multi"] and len(bayer["lots"]) == 2 and bayer["qty_txt"] == "100"
     assert bayer["avg_txt"] == "39,29"            # (58*38,78 + 42*40) / 100
-    assert bayer["pl_txt"].startswith("+1 311") and bayer["pl_cls"] == "gain"
+    assert bayer["pl_txt"].startswith("+1 310,76") and bayer["pl_cls"] == "gain"
     assert not next(p for p in items if p["ticker"] == "NYSE:CAT")["multi"]
     assert [p["ticker"] for g in gielda.open_groups("cat") for p in g["items"]] == ["NYSE:CAT"]
 
