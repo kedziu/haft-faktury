@@ -133,9 +133,6 @@
     {% if inv.notes %}<div class="note">Uwagi: <i>{{ inv.notes | replace("\n", "<br>") | safe }}</i></div>{% endif %}
   </div>
 
-  <div class="card pay-sum">
-    Zapłacono <b style="color:#1d1d1f;font-size:9.5pt">{{ paid | money(inv.currency) }}</b> · do zapłaty <b>{{ due | money(inv.currency) }}</b>
-  </div>
 
   <div class="sign">
     <div class="s"><div class="who">{{ seller.issuer_name }}</div>Osoba upoważniona do wystawienia</div>
