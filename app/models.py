@@ -64,6 +64,8 @@ class Company(Base):
     # szablon numeru: {prefix} {seq} {year}, np. "{prefix} {seq}/{year}" albo "{seq:02d}/{year}"
     number_format: Mapped[str] = mapped_column(String(50), default="{prefix} {seq}/{year}", server_default="{prefix} {seq}/{year}")
     vat_bank_account: Mapped[str] = mapped_column(String(64), default="", server_default="")  # rachunek VAT (MPP)
+    bank_currency: Mapped[str] = mapped_column(String(3), default="", server_default="")  # waluta rachunku ("" = nie podawaj)
+    vat_bank_currency: Mapped[str] = mapped_column(String(3), default="", server_default="")
 
 
 class NumberSeries(Base):

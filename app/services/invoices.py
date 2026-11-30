@@ -36,11 +36,16 @@ def get_company(db: Session) -> Company:
     return company
 
 
+def _with_currency(account: str, currency: str) -> str:
+    return f"{account} [{currency}]" if account and currency else account
+
+
 def seller_snapshot(c: Company) -> dict:
     return {
         "name": c.name, "nip": c.nip, "street": c.street, "postal_code": c.postal_code, "city": c.city,
         "country_code": c.country_code, "phone": c.phone, "email": c.email,
-        "bank_name": c.bank_name, "bank_account": c.bank_account, "vat_bank_account": c.vat_bank_account,
+        "bank_name": c.bank_name, "bank_account": _with_currency(c.bank_account, c.bank_currency),
+        "vat_bank_account": _with_currency(c.vat_bank_account, c.vat_bank_currency),
         "issuer_name": c.issuer_name, "tagline": c.tagline,
     }
 

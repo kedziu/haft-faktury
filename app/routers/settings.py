@@ -1,3 +1,4 @@
+import re
 from datetime import date
 
 from fastapi import APIRouter, Depends, Request
@@ -39,6 +40,16 @@ async def save(request: Request, db: Session = Depends(get_db)):
     for k in TEXT_FIELDS:
         setattr(c, k, (f.get(k) or "").strip())
     c.nip = nip or ""
+    for acc, cur in (("bank_account", "bank_currency"), ("vat_bank_account", "vat_bank_currency")):
+        raw = getattr(c, acc)
+        m = re.search(r"\s*\[([A-Za-z]{3})\]\s*$", raw)
+        if m:  # dopisek [EUR] wpisany ręcznie przy numerze → przenieś do wyboru waluty
+            setattr(c, acc, raw[:m.start()].strip())
+            if not f.get(cur):
+                setattr(c, cur, m.group(1).upper())
+                continue
+        sel = (f.get(cur) or "").upper()
+        setattr(c, cur, sel if sel in ("PLN", "EUR", "USD") else "")
     c.number_format = c.number_format or "{prefix} {seq}/{year}"
     try:
         c.number_format.format(prefix=c.invoice_prefix, seq=1, year=2026)

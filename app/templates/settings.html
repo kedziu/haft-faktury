@@ -14,8 +14,8 @@
     <label>Miejscowość <input name="city" value="{{ c.city }}"></label>
     <label>E-mail <input type="email" name="email" value="{{ c.email }}"></label>
     <label>Bank <input name="bank_name" value="{{ c.bank_name }}"></label>
-    <label class="wide">Numer konta <input name="bank_account" value="{{ c.bank_account }}"></label>
-    <label class="wide">Rachunek VAT (MPP) <input name="vat_bank_account" value="{{ c.vat_bank_account }}"></label>
+    <label class="wide">Numer konta <span class="row acc"><input name="bank_account" value="{{ c.bank_account }}"> <select name="bank_currency"><option value="">—</option>{% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if c.bank_currency == cur }}>{{ cur }}</option>{% endfor %}</select></span></label>
+    <label class="wide">Rachunek VAT (MPP) <span class="row acc"><input name="vat_bank_account" value="{{ c.vat_bank_account }}"> <select name="vat_bank_currency"><option value="">—</option>{% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if c.vat_bank_currency == cur }}>{{ cur }}</option>{% endfor %}</select></span></label>
   </div>
   <h2>Domyślne wartości faktury</h2>
   <div class="grid">

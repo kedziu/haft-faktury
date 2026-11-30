@@ -85,3 +85,16 @@ def test_invoice_form_has_buyer_search(logged_in, buyer):
     # wstępnie wybrany nabywca (np. z listy kontrahentów)
     html = logged_in.get(f"/invoices/new?buyer_id={buyer.id}").text
     assert f'id="buyer-id" value="{buyer.id}"' in html
+
+
+def test_settings_account_currency_saved_and_shown(logged_in, db):
+    from app.services.invoices import get_company, seller_snapshot
+    r = logged_in.post("/settings", data={"name": "X", "bank_account": "PL40249000050000460000391683",
+                                          "bank_currency": "EUR", "vat_bank_account": "PL04249000050000453000011844 [PLN]"},
+                       follow_redirects=False)
+    assert r.status_code in (302, 303)
+    db.expire_all()
+    c = get_company(db)
+    assert (c.bank_account, c.bank_currency) == ("PL40249000050000460000391683", "EUR")
+    assert (c.vat_bank_account, c.vat_bank_currency) == ("PL04249000050000453000011844", "PLN")
+    assert seller_snapshot(c)["bank_account"].endswith("[EUR]")
