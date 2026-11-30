@@ -1,3 +1,4 @@
+from markupsafe import Markup, escape
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
@@ -25,6 +26,16 @@ def _qty(v):
 
 templates.env.filters["pln"] = format_pln
 templates.env.filters["money"] = format_money
+
+
+def _amt(value, currency: str = "PLN"):
+    """Kwota z walutą w stałej szerokości — separatory dziesiętne w kolumnie wypadają w jednej linii."""
+    text = format_money(value, currency)
+    num, _, cur = text.rpartition(" ")
+    return Markup(f'<span class="amt">{escape(num)}</span><span class="cur">{escape(cur)}</span>') if num else text
+
+
+templates.env.filters["amt"] = _amt
 templates.env.filters["nrb"] = format_nrb
 templates.env.filters["qty"] = _qty
 templates.env.filters["vat_label"] = lambda code: VAT_RATES.get(code, (None, code))[1]

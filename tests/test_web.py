@@ -41,7 +41,7 @@ def test_full_flow(logged_in, db):
     assert "Szkic faktury" in c.get(url).text
     c.post(url + "/issue")
     page = c.get(url).text
-    assert "FV 1/2026" in page and "936.03 zł" in page
+    assert "FV 1/2026" in page and "936.03</span><span class=\"cur\">zł" in page
 
     pdf = c.get(url + "/pdf")
     assert pdf.headers["content-type"] == "application/pdf" and pdf.content[:4] == b"%PDF"

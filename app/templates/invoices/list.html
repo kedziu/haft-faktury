@@ -32,7 +32,7 @@
       <td>{{ i.issue_date.strftime("%d.%m") }}</td>
       <td>{{ (i.buyer_snapshot or {}).get("name", "—") }}</td>
       <td>{{ (i.buyer.project if i.buyer else "") or "—" }}</td>
-      <td class="r">{{ i.total_net | money(i.currency) }}</td>
+      <td class="r">{{ i.total_net | amt(i.currency) }}</td>
       <td>{% if i.status.value == "issued" %}<span class="badge {{ ps[1] }}">{{ ps[0] }}</span>{% else %}<span class="badge muted">{{ INVOICE_STATUS[i.status.value] }}</span>{% endif %}</td>
     </tr>
   {% endfor %}
