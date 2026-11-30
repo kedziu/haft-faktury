@@ -9,18 +9,25 @@
 <body>
 <header class="topbar">
   <a class="logo" href="/">Haft · Faktury</a>
+  {% set path = request.url.path %}
+  {% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors')) %}
   <nav>
-    <a href="/" class="{{ 'on' if request.url.path == '/' or request.url.path.startswith('/invoices') }}">Faktury</a>
-    <a href="/purchases" class="{{ 'on' if request.url.path.startswith('/purchases') }}">Faktury zakupowe</a>
-    <a href="/taxes" class="{{ 'on' if request.url.path.startswith('/taxes') }}">Podatki</a>
-    <a href="/osobiste" class="{{ 'on' if request.url.path.startswith('/osobiste') }}">Osobiste</a>
-    <a href="/dom" class="{{ 'on' if request.url.path.startswith('/dom') }}">Dom</a>
-    <a href="/samolot" class="{{ 'on' if request.url.path.startswith('/samolot') }}">Samolot</a>
-    <a href="/contractors" class="{{ 'on' if request.url.path.startswith('/contractors') }}">Kontrahenci</a>
-    <a href="/settings" class="{{ 'on' if request.url.path.startswith('/settings') }}">Ustawienia</a>
+    <a href="/" class="{{ 'on' if firma }}">Firma</a>
+    <a href="/osobiste" class="{{ 'on' if path.startswith('/osobiste') }}">Osobiste</a>
+    <a href="/dom" class="{{ 'on' if path.startswith('/dom') }}">Dom</a>
+    <a href="/samolot" class="{{ 'on' if path.startswith('/samolot') }}">Samolot</a>
+    <a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">Ustawienia</a>
     <form method="post" action="/logout" class="inline"><button class="link">Wyloguj</button></form>
   </nav>
 </header>
+{% if firma %}
+<div class="subnav">
+  <a href="/" class="{{ 'on' if path == '/' or path.startswith('/invoices') }}">Faktury</a>
+  <a href="/purchases" class="{{ 'on' if path.startswith('/purchases') }}">Faktury zakupowe</a>
+  <a href="/taxes" class="{{ 'on' if path.startswith('/taxes') }}">Podatki</a>
+  <a href="/contractors" class="{{ 'on' if path.startswith('/contractors') }}">Kontrahenci</a>
+</div>
+{% endif %}
 <main>
   {% for kind, msg in flashes or [] %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}
   {% block content %}{% endblock %}
