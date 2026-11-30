@@ -34,7 +34,7 @@ class DocRow:
         d = self.days_left
         if d is None:
             return ""
-        return "bad" if d < 0 else "warn" if d <= 90 else "ok"
+        return "gone" if d < 0 else "bad" if d <= 30 else "warn" if d <= 90 else "ok"
 
 
 @dataclass

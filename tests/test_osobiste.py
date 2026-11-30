@@ -18,7 +18,7 @@ def _fake(monkeypatch, exp):
 def test_documents_days_left_computed_by_app(monkeypatch):
     _fake(monkeypatch, (date.today() + timedelta(days=30)).isoformat())
     d = osobiste.documents()
-    assert len(d) == 1 and d[0].days_left == 30 and d[0].level == "warn"
+    assert len(d) == 1 and d[0].days_left == 30 and d[0].level == "bad"
     assert d[0].url == "https://drive.google.com/file/d/ABC/view"
 
 
@@ -96,3 +96,10 @@ def test_tablesort_script_and_logic():
 
 def test_pages_load_tablesort(logged_in):
     assert "tablesort.js" in logged_in.get("/osobiste").text
+
+
+def test_level_thresholds():
+    from datetime import timedelta
+    from app.services.osobiste import DocRow
+    lv = lambda n: DocRow("", "x", date.today() + timedelta(days=n), "", "", "").level  # noqa: E731
+    assert [lv(-1), lv(0), lv(30), lv(31), lv(90), lv(91)] == ["gone", "bad", "bad", "warn", "warn", "ok"]
