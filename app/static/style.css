@@ -113,3 +113,7 @@ body.center { display: grid; place-items: center; min-height: 100vh; }
 .buyer-results li.on, .buyer-results li[data-i]:hover { background: #fbe9ec; }
 .buyer-results li.hint { cursor: default; font-size: .75rem; color: var(--muted); padding: .2rem .6rem; }
 .buyer-results li.none { cursor: default; color: var(--muted); }
+
+.lang-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+.lang-toggle button { border: 0; border-radius: 0; padding: .35rem .9rem; font-weight: 600; color: var(--muted); background: transparent; }
+.lang-toggle button.on { background: var(--accent); color: #fff; }

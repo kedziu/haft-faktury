@@ -1,11 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{{ "Edycja szkicu" if inv else "Nowa faktura" }}{% endblock %}
 {% block content %}
-<h1>{{ "Edycja szkicu" if inv else "Nowa faktura" }}</h1>
+<div class="row between">
+  <h1>{{ "Edycja szkicu" if inv else "Nowa faktura" }}</h1>
+  <div class="lang-toggle" role="group" aria-label="Język wydruku">
+    <button type="button" data-lang="pl" class="{{ 'on' if (form.language or 'pl') == 'pl' }}">PL</button>
+    <button type="button" data-lang="en" class="{{ 'on' if form.language == 'en' }}">EN</button>
+  </div>
+</div>
 <p class="muted">Numer zostanie nadany przy wystawieniu (następny: <b>{{ next_number }}</b>).</p>
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
 
 <form method="post" class="card" id="invoice-form">
+  <input type="hidden" name="language" id="language" value="{{ form.language or 'pl' }}">
   <div class="grid">
     <div class="wide buyer-picker" id="buyer-picker">
       <label for="buyer-search">Nabywca</label>
@@ -54,12 +61,6 @@
       </select>
     </label>
     <label>Termin płatności <input type="date" name="payment_due_date" value="{{ form.payment_due_date }}"></label>
-    <label>Język wydruku
-      <select name="language" id="language">
-        <option value="pl" {{ "selected" if (form.language or "pl") == "pl" }}>Polski</option>
-        <option value="en" {{ "selected" if form.language == "en" }}>English</option>
-      </select>
-    </label>
     <label>Waluta
       <select name="currency" id="currency">
         {% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if (form.currency or "PLN") == cur }}>{{ cur }}</option>{% endfor %}
@@ -127,6 +128,11 @@
   box.addEventListener("input", recalc);
   recalc();
   document.getElementById("currency").addEventListener("change", recalc);
+  function setLang(l) {
+    document.getElementById("language").value = l;
+    document.querySelectorAll(".lang-toggle button").forEach(b => b.classList.toggle("on", b.dataset.lang === l));
+  }
+  document.querySelectorAll(".lang-toggle button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
 
   // --- wyszukiwarka nabywcy ---
   const buyers = {{ contractors | tojson }};
@@ -161,7 +167,7 @@
     selected.hidden = false; searchWrap.hidden = true; results.hidden = true;
     if (fromUser) {
       document.getElementById("mpp").checked = b.mpp;
-      document.getElementById("language").value = (b.country && b.country !== "PL") ? "en" : "pl";
+      setLang((b.country && b.country !== "PL") ? "en" : "pl");
     }
   }
   function clearChoice() {
