@@ -1,0 +1,33 @@
+from datetime import date, timedelta
+
+from app.services import osobiste
+
+
+def _fake(monkeypatch, exp):
+    shown = {"Dokumenty": [["Obszar", "Dokument", "Ważne do", "Pozostało", "Plik"],
+                           ["osobiste", "Paszport", exp, "x", "pasz.pdf"], ["firma", "", "", "", ""]],
+             "Zdrowie": [["Data", "Kategoria", "Badanie", "Plik"],
+                         ["2021-09-13", "lab", "B", "b.pdf"], ["2020-11-02", "lab", "A", "a.pdf"]]}
+    forms = {"Dokumenty": [shown["Dokumenty"][0], ["osobiste", "Paszport", exp, "=D2-TODAY()", '=HYPERLINK("https://drive.google.com/file/d/ABC/view";"pasz.pdf")']],
+             "Zdrowie": shown["Zdrowie"]}
+    monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
+    monkeypatch.setattr(osobiste.google, "sheet_links", lambda s, r: forms[r.split("!")[0]])
+    osobiste._cache.clear()
+
+
+def test_documents_days_left_computed_by_app(monkeypatch):
+    _fake(monkeypatch, (date.today() + timedelta(days=30)).isoformat())
+    d = osobiste.documents()
+    assert len(d) == 1 and d[0].days_left == 30 and d[0].level == "warn"
+    assert d[0].url == "https://drive.google.com/file/d/ABC/view"
+
+
+def test_health_sorted_ascending(monkeypatch):
+    _fake(monkeypatch, "2030-01-01")
+    assert [h.title for h in osobiste.health()] == ["A", "B"]
+
+
+def test_page(logged_in, monkeypatch):
+    _fake(monkeypatch, "2030-01-01")
+    assert "Paszport" in logged_in.get("/osobiste").text
+    assert "2020-11-02" in logged_in.get("/osobiste?tab=zdrowie").text

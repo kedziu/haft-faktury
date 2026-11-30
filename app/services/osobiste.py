@@ -1,0 +1,116 @@
+"""Osobiste (vault-osobiste w Google Sheets): Dokumenty i Zdrowie — tylko odczyt, źródło prawdy to Google."""
+from __future__ import annotations
+
+import re
+import time
+from dataclasses import dataclass, field
+from datetime import date, datetime
+
+from . import google
+
+SHEET_ID = "13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M"  # vault-osobiste
+TTL = 60  # s — cache odczytu, żeby nie pytać Google przy każdym kliknięciu
+_cache: dict[str, tuple[float, list]] = {}
+_FILE_ID = re.compile(r"/d/([\w-]+)|[?&]id=([\w-]+)")
+
+
+@dataclass
+class DocRow:
+    area: str
+    name: str
+    valid_to: date | None
+    valid_raw: str
+    file: str
+    url: str
+    extra: dict = field(default_factory=dict)
+
+    @property
+    def days_left(self) -> int | None:
+        return (self.valid_to - date.today()).days if self.valid_to else None
+
+    @property
+    def level(self) -> str:
+        d = self.days_left
+        if d is None:
+            return ""
+        return "bad" if d < 0 else "warn" if d <= 90 else "ok"
+
+
+@dataclass
+class HealthRow:
+    day: date | None
+    day_raw: str
+    category: str
+    title: str
+    file: str
+    url: str
+
+
+def parse_date(s: str) -> date | None:
+    s = (s or "").strip()
+    for fmt in ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(s[:10], fmt).date()
+        except ValueError:
+            pass
+    return None
+
+
+def link_url(formula: str) -> str:
+    """URL z komórki =HYPERLINK("url";"nazwa") (separator , lub ;)."""
+    m = re.search(r'HYPERLINK\(\s*"([^"]+)"', formula or "", re.I)
+    return m.group(1) if m else ""
+
+
+def _table(tab: str, refresh: bool = False) -> tuple[list[dict], list[dict]]:
+    """(wiersze jako słowniki nagłówek→tekst, to samo dla formuł); kolumny szukane po nagłówkach w wierszu 1."""
+    now = time.time()
+    hit = _cache.get(tab)
+    if hit and not refresh and now - hit[0] < TTL:
+        return hit[1]
+    shown = google.sheet_values(SHEET_ID, f"{tab}!A1:L2000")
+    forms = google.sheet_links(SHEET_ID, f"{tab}!A1:L2000")
+    head = [h.strip().lower() for h in (shown[0] if shown else [])]
+
+    def to_dicts(rows):
+        out = []
+        for r in rows[1:]:
+            d = {head[i]: (r[i] if i < len(r) else "") for i in range(len(head)) if head[i]}
+            out.append(d)
+        return out
+    res = (to_dicts(shown), to_dicts(forms))
+    _cache[tab] = (now, res)
+    return res
+
+
+def _get(d: dict, *keys: str) -> str:
+    for k in keys:
+        v = d.get(k)
+        if v not in (None, ""):
+            return str(v).strip()
+    return ""
+
+
+def documents(refresh: bool = False) -> list[DocRow]:
+    shown, forms = _table("Dokumenty", refresh)
+    out = []
+    for s, f in zip(shown, forms):
+        name = _get(s, "dokument")
+        if not name:
+            continue
+        vr = _get(s, "ważne do", "wazne do")
+        out.append(DocRow(_get(s, "obszar"), name, parse_date(vr), vr, _get(s, "plik"), link_url(_get(f, "plik"))))
+    return out
+
+
+def health(refresh: bool = False) -> list[HealthRow]:
+    shown, forms = _table("Zdrowie", refresh)
+    out = []
+    for s, f in zip(shown, forms):
+        title = _get(s, "badanie")
+        if not title:
+            continue
+        dr = _get(s, "data")
+        out.append(HealthRow(parse_date(dr), dr, _get(s, "kategoria"), title, _get(s, "plik"), link_url(_get(f, "plik"))))
+    out.sort(key=lambda h: h.day or date.min)  # konwencja vault: Zdrowie rosnąco po dacie
+    return out

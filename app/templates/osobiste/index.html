@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Osobiste{% endblock %}
+{% block content %}
+<div class="row between">
+  <h1>Osobiste</h1>
+  <a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a>
+</div>
+<div class="row">
+  <a href="?tab=dokumenty" class="btn {{ 'primary' if tab != 'zdrowie' }}">Dokumenty</a>
+  <a href="?tab=zdrowie" class="btn {{ 'primary' if tab == 'zdrowie' }}">Zdrowie</a>
+  <form method="get" class="row inline">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    {% if tab != 'zdrowie' %}<select name="area" onchange="this.form.submit()"><option value="">wszystkie obszary</option>{% for a in areas %}<option {{ 'selected' if a == area }}>{{ a }}</option>{% endfor %}</select>{% endif %}
+    <input name="q" value="{{ q }}" placeholder="szukaj…">
+  </form>
+</div>
+{% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
+
+{% if tab == 'zdrowie' %}
+<table class="list">
+  <thead><tr><th>Data</th><th>Kategoria</th><th>Badanie</th><th>Plik</th></tr></thead>
+  <tbody>{% for h in items %}
+    <tr><td>{{ h.day_raw }}</td><td>{{ h.category }}</td><td>{{ h.title }}</td>
+        <td>{% if h.url %}<a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.file or 'plik' }}</a>{% else %}<span class="muted">{{ h.file }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="empty">Brak wpisów.</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}
+<table class="list">
+  <thead><tr><th>Obszar</th><th>Dokument</th><th>Ważne do</th><th>Pozostało</th><th>Plik</th></tr></thead>
+  <tbody>{% for d in docs %}
+    <tr><td>{{ d.area }}</td><td>{{ d.name }}</td><td>{{ d.valid_raw }}</td>
+        <td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if d.url %}<a href="{{ d.url }}" target="_blank" rel="noopener">{{ d.file or 'plik' }}</a>{% else %}<span class="muted">{{ d.file }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">Brak dokumentów.</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+<p class="muted">Dane czytane na żywo z arkusza vault-osobiste w Google (tylko odczyt, odświeżane co minutę). „Pozostało” liczy aplikacja z daty „Ważne do”.</p>
+{% endblock %}
