@@ -110,7 +110,7 @@
       {% for it in inv.items %}
         <tr>
           <td class="l">{{ it.position }}.</td><td class="l nm">{{ it.name }}</td>
-          <td>{{ it.quantity | qty }} {{ it.unit }}</td><td>{{ it.unit_price_net | money(inv.currency) }}</td>
+          <td>{{ it.quantity | qty }}</td><td>{{ it.unit_price_net | money(inv.currency) }}</td>
           <td>{{ it.vat_rate | vat_label }}</td><td>{{ it.net | money(inv.currency) }}</td>
           <td>{{ it.vat | money(inv.currency) }}</td><td>{{ it.gross | money(inv.currency) }}</td>
         </tr>
