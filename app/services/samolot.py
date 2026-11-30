@@ -93,10 +93,84 @@ def journey(refresh: bool = False) -> dict:
     return {"rows": rows, "total": total, "last_date": _get(rows[0], "column 1") if rows else ""}
 
 
-def maintenance() -> list[list[str]]:
-    """„Zgodność z POT” — surowa siatka (bez pustych wierszy i kolumn z *** ), tylko do podglądu."""
-    g = google.sheet_values(POT_ID, "'Zgodność z POT'!A1:H20")
-    return [[(c if c not in ("***",) else "") for c in r] for r in g if any(str(c).strip() for c in r)]
+AOX_FH_WARN, AOX_DAYS_WARN = 10, 30   # jak w aplikacji vault: ostrzeżenie gdy FH/dni do przeglądu <= tyle
+_MAINT_COLS = [("całkowity", "Całkowity nalot"), ("od naprawy", "Od naprawy"), ("przegląd przy", "Przegląd przy"),
+               ("fh do przeglądu", "FH do przeglądu"), ("dni do przeglądu", "Dni do przeglądu")]
+
+
+def _hnorm(s) -> str:
+    return re.sub(r"\s+", " ", str(s or "").strip().lower())
+
+
+def _hours(s: str) -> float | None:
+    """„-00:36” → -0,6; „1042.5” → 1042,5; inaczej None."""
+    t = str(s or "").strip().replace(",", ".")
+    m = re.match(r"^(-?)(\d+):(\d{2})$", t)
+    if m:
+        v = int(m.group(2)) + int(m.group(3)) / 60
+        return -v if m.group(1) else v
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def _hhmm(v: float) -> str:
+    sign, m = ("-" if v < 0 else ""), round(abs(v) * 60)
+    return f"{sign}{m // 60:02d}:{m % 60:02d}" if sign else f"{m // 60}:{m % 60:02d}"
+
+
+def maintenance_table(grid: list[list]) -> dict | None:
+    """Tabela „SP-AOX · przeglądy” z arkusza „Zgodność z POT”: nagłówki po nazwach, „***” = puste,
+    liczby jako GG:MM, wiersz ostrzegawczy gdy FH <= 10 lub dni <= 30."""
+    grid = [[str(c) for c in r] for r in grid]
+    h, idx = -1, []
+    for r, row in enumerate(grid):
+        hn = [_hnorm(c) for c in row]
+        f = [next((n for n, c in enumerate(hn) if c.startswith(k)), -1) for k, _ in _MAINT_COLS]
+        if all(i >= 0 for i in f):
+            h, idx = r, f
+            break
+    if h < 0:
+        return None
+    rows = []
+    for row in grid[h + 1:]:
+        el = next((c.strip() for c in row[1:idx[0]] if c.strip() and c.strip() != "***"), "")
+        if not el:
+            break
+        cells = [(row[i].strip() if i < len(row) else "") for i in idx]
+        cells = ["" if c == "***" else c for c in cells]
+        fh, days = _hours(cells[3]), _hours(cells[4])
+        notes = []
+        if fh is not None and fh <= AOX_FH_WARN:
+            notes.append(f"{_hhmm(fh)} FH do przeglądu")
+        if days is not None and days <= AOX_DAYS_WARN:
+            notes.append(f"termin minął {abs(int(days))} dni temu" if days < 0 else f"{int(days)} dni do przeglądu")
+        shown = [c if i == 4 or _hours(c) is None or ":" in c else _hhmm(_hours(c)) for i, c in enumerate(cells)]
+        rows.append({"element": el, "cells": shown, "warn": bool(notes), "note": ", ".join(notes),
+                     "fh_neg": fh is not None and fh < 0, "days_neg": days is not None and days < 0})
+    return {"headers": ["Element"] + [t for _, t in _MAINT_COLS], "rows": rows}
+
+
+def maintenance() -> dict | None:
+    return maintenance_table(google.sheet_values(POT_ID, "'Zgodność z POT'!A1:L30"))
+
+
+PIE_PAL = ["#2f9e8a", "#d99a4e", "#5b8bb0", "#b06fa0", "#7fa96a", "#c4695a", "#8d8ad0"]
+
+
+def pie(rows: list[tuple[str, str]]) -> dict:
+    """Pierścień (stroke-dasharray, pathLength=100) + legenda z udziałem godzin; rows = [(nazwa, 'g:mm')], 5 największych + „Inne”."""
+    items = sorted(((k, minutes(v)) for k, v in rows if minutes(v) > 0), key=lambda x: -x[1])
+    total = sum(m for _, m in items)
+    top = items[:5] + ([("Inne", sum(m for _, m in items[5:]))] if len(items) > 5 else [])
+    segs, off = [], 0.0
+    for i, (k, m) in enumerate(top):
+        pct = m / total * 100 if total else 0
+        segs.append({"key": k, "hm": hm(m), "pct": round(pct), "dash": f"{pct:.2f} {100 - pct:.2f}", "off": f"{-off:.2f}",
+                     "color": PIE_PAL[i % len(PIE_PAL)]})
+        off += pct
+    return {"total": hm(total), "segs": segs}
 
 
 def crs(refresh: bool = False) -> list[dict]:

@@ -11,29 +11,33 @@
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'przeglad' and st %}
-<div class="stats">
-  <div><span>Razem</span><b>{{ st.total.h }} h</b><span>{{ st.total.flights }} lotów · {{ st.total.ldgs }} ldg</span></div>
-  <div><span>30 dni</span><b>{{ st.d30.h }} h</b><span>{{ st.d30.flights }} lotów · {{ st.d30.ldgs }} ldg</span></div>
-  <div><span>90 dni</span><b>{{ st.d90.h }} h</b><span>{{ st.d90.flights }} lotów · {{ st.d90.ldgs }} ldg</span></div>
-  <div><span>12 miesięcy</span><b>{{ st.d365.h }} h</b><span>{{ st.d365.flights }} lotów · {{ st.d365.ldgs }} ldg</span></div>
-  <div><span>Ostatni lot</span><b>{{ st.last_days }} dni temu</b><span>{{ st.last.day_raw if st.last }}</span></div>
+<div class="row toolbar">
+  <a class="btn" href="/samolot?tab=logbook">Logbook →</a><a class="btn" href="/samolot?tab=crs">CRS i polisa →</a>
 </div>
-<div class="row" style="align-items:flex-start;gap:2rem">
-  <div>
-    <h3>SP-AOX · naloty</h3>
-    <p>Godziny SP-AOX w logbooku: <b>{{ st.aox }}</b>{% if jb %}<br>JourneyBook (płatowiec, total Time): <b>{{ jb.total }}</b>{% if jb.last_date %} · ostatni wpis {{ jb.last_date }}{% endif %}{% endif %}</p>
-    {% if maint %}<h3>SP-AOX · przeglądy (Zgodność z POT)</h3>
-    <table class="list"><tbody>{% for row in maint %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>{% endif %}
-  </div>
-  <div>
-    <h3>Ostatnie loty</h3>
-    <table class="list"><thead><tr><th>Data</th><th>Reg</th><th>Trasa</th><th>Czas</th></tr></thead><tbody>
-    {% for f in recent %}<tr><td>{{ f.day_raw }}</td><td>{{ f.reg }}</td><td>{{ f.dep }} → {{ f.arr }}</td><td>{{ f.block }}</td></tr>{% endfor %}</tbody></table>
-    <h3>Podsumowanie godzin</h3>
-    <table class="list"><thead><tr><th>Samolot</th><th class="r">h</th></tr></thead><tbody>{% for k, v in st.by_reg %}<tr><td>{{ k }}</td><td class="r">{{ v }}</td></tr>{% endfor %}</tbody></table>
-    <table class="list"><thead><tr><th>Rodzaj lotu</th><th class="r">h</th></tr></thead><tbody>{% for k, v in st.by_type %}<tr><td>{{ k }}</td><td class="r">{{ v }}</td></tr>{% endfor %}</tbody></table>
-    <table class="list"><thead><tr><th>Rok</th><th class="r">h</th></tr></thead><tbody>{% for k, v in st.by_year %}<tr><td>{{ k }}</td><td class="r">{{ v }}</td></tr>{% endfor %}</tbody></table>
-  </div>
+<section class="card"><div class="row between"><h2 class="lc-h">Statystyki</h2><span class="muted">udział godzin w całości</span></div>
+  <div class="pies">{% for title, p in pies %}
+    <div class="pie"><div class="pie-c"><svg viewBox="0 0 42 42" class="dn" aria-hidden="true"><g transform="rotate(-90 21 21)"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#ececee" stroke-width="6"/>{% for g in p.segs %}<circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ g.color }}" stroke-width="6" pathLength="100" stroke-dasharray="{{ g.dash }}" stroke-dashoffset="{{ g.off }}"><title>{{ g.key }}: {{ g.hm }} h</title></circle>{% endfor %}</g></svg><b>{{ p.total }}</b></div>
+      <div class="pie-b"><span class="pie-t">{{ title }}</span><ul>{% for g in p.segs %}<li><i style="background:{{ g.color }}"></i><span class="pn">{{ g.key }}</span><b class="mono">{{ g.hm }}</b><span class="pp">{{ g.pct }}%</span></li>{% else %}<li class="muted">Brak danych.</li>{% endfor %}</ul></div></div>
+  {% endfor %}</div>
+</section>
+<div class="kpis">
+  <div class="kpi"><span>Ostatnie 30 dni</span><b>{{ st.d30.h }} h</b><small>{{ st.d30.flights }} lotów · {{ st.d30.ldgs }} lądowań</small></div>
+  <div class="kpi"><span>Ostatnie 90 dni</span><b>{{ st.d90.h }} h</b><small>{{ st.d90.flights }} lotów · {{ st.d90.ldgs }} lądowań</small></div>
+  <div class="kpi"><span>Ostatnie 12 miesięcy</span><b>{{ st.d365.h }} h</b><small>{{ st.d365.flights }} lotów · {{ st.d365.ldgs }} lądowań</small></div>
+  <div class="kpi"><span>Ostatni lot</span><b>{% if st.last_days is none %}—{% elif st.last_days == 0 %}dziś{% elif st.last_days == 1 %}wczoraj{% else %}{{ st.last_days }} dni temu{% endif %}</b><small>{{ st.last.day.strftime('%d.%m.%Y') if st.last }}</small></div>
+</div>
+<div class="cols">
+  <section class="card"><div class="row between"><h2 class="lc-h">SP-AOX · przeglądy</h2><span class="muted">z arkusza vault</span></div>
+    {% if maint %}<table class="list mt"><thead><tr>{% for h in maint.headers %}<th{% if not loop.first %} class="r"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+      {% for r in maint.rows %}<tr class="{{ 'warnrow' if r.warn }}" {% if r.note %}title="{{ r.note }}"{% endif %}><td>{{ tag(r.element) }}</td>{% for c in r.cells %}<td class="r mono{{ ' neg' if (loop.index == 4 and r.fh_neg) or (loop.index == 5 and r.days_neg) }}">{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">Brak tabeli przeglądów.</p>{% endif %}
+    {% if jb %}<p class="muted">JourneyBook (total Time): <b>{{ jb.total }}</b>{% if jb.last_date %} · ostatni wpis {{ jb.last_date }}{% endif %} · godziny SP-AOX w logbooku: <b>{{ st.aox }}</b></p>{% endif %}
+  </section>
+  <section class="card"><div class="row between"><h2 class="lc-h">Ostatnie loty</h2><a href="/samolot?tab=logbook">Cały logbook →</a></div>
+    <table class="list"><thead><tr><th>Data</th><th>Rej.</th><th>Trasa</th><th class="r">Czas</th><th>Rodzaj</th><th>Funkcja</th></tr></thead><tbody>
+    {% for f in recent %}<tr><td class="mono">{{ f.day.strftime('%d.%m.%Y') }}</td><td>{{ f.reg }}</td><td>{{ f.dep }}{% if f.arr and f.arr != f.dep %} → {{ f.arr }}{% endif %}</td><td class="r mono">{{ f.block }}</td><td>{{ f.ftype }}</td><td>{{ f.function }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">Brak lotów.</td></tr>{% endfor %}</tbody></table>
+  </section>
 </div>
 
 {% elif tab == 'logbook' %}

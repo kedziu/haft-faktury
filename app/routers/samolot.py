@@ -20,7 +20,7 @@ def index(request: Request, tab: str = "przeglad", reg: str = "", q: str = "", r
     try:
         if tab == "przeglad":
             fl = svc.flights(r)
-            ctx.update(st=svc.stats(fl), recent=fl[:6], maint=_safe(svc.maintenance), jb=_safe(lambda: svc.journey(r)))
+            ctx.update(st=svc.stats(fl), recent=fl[:5], pies=[("Rodzaj lotu", svc.pie(svc.stats(fl)["by_type"])), ("Samolot", svc.pie(svc.stats(fl)["by_reg"]))], maint=_safe(svc.maintenance), jb=_safe(lambda: svc.journey(r)))
         elif tab == "logbook":
             fl = svc.flights(r)
             ctx["regs"] = sorted({f.reg for f in fl if f.reg})

@@ -176,3 +176,21 @@ tr[hidden] { display: none; }
 .lc-leg { display: flex; gap: 1rem; font-size: .8rem; color: var(--muted); margin-top: .3rem; }
 .lc-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }
 .lc-leg i.lc-s0 { background: #2f9e8a; } .lc-leg i.lc-s1 { background: #e8a33d; }
+
+/* Samolot › Przegląd: pierścienie, tabela przeglądów */
+.pies { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1rem 1.6rem; padding: .6rem 0 .2rem; }
+.pie { display: flex; gap: 1rem; align-items: center; min-width: 0; }
+.pie-c { position: relative; width: 116px; height: 116px; flex: none; display: grid; place-items: center; }
+.pie-c .dn { width: 116px; height: 116px; display: block; }
+.pie-c b { position: absolute; font: 600 .95rem ui-monospace, Menlo, Consolas, monospace; }
+.pie-b { flex: 1; min-width: 0; }
+.pie-t { display: block; font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: .4rem; }
+.pie-b ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.pie-b li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: .55rem; align-items: center; font-size: .82rem; }
+.pie-b li i { width: 10px; height: 10px; border-radius: 3px; display: block; }
+.pie-b li .pp { color: var(--muted); min-width: 2.3rem; text-align: right; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+tr.warnrow { background: #fff4e0; } td.neg { color: var(--bad); font-weight: 600; }
+.toolbar { margin: 0 0 .8rem; }
+.btn { display: inline-block; padding: .35rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+.btn:hover { text-decoration: none; background: #f0f0f2; }

@@ -3,6 +3,14 @@ from datetime import date, timedelta
 from app.services import osobiste, samolot
 
 
+MAINT = [["", "", "", "", "stan 28/11/2026"],
+         ["", "Element", "Całkowity nalot", "Od naprawy", "Przegląd przy", "FH do przeglądu", "Dni do przeglądu"],
+         ["", "Płatowiec", "1042.03", "***", "1041:27", "-00:36", "-152"],
+         ["", "Silnik", "1042:02", "90:02", "1066:27", "24:24", "***"],
+         ["", "", "", "", "", "", ""],
+         ["", "Po przerwie", "1", "", "", "", ""]]
+
+
 def _fake(monkeypatch):
     d1 = (date.today() - timedelta(days=5)).isoformat()
     d2 = (date.today() - timedelta(days=400)).isoformat()
@@ -36,7 +44,22 @@ def test_journey_header_offset(monkeypatch):
 
 def test_pages(logged_in, monkeypatch):
     _fake(monkeypatch)
-    monkeypatch.setattr(samolot, "maintenance", lambda: [["Płatowiec", "1042.03"]])
+    monkeypatch.setattr(samolot, "maintenance", lambda: samolot.maintenance_table(MAINT))
     assert "SP-AOX" in logged_in.get("/samolot").text
     assert "Extra 300" in logged_in.get("/samolot?tab=logbook").text
     assert "1013:21" in logged_in.get("/samolot?tab=pot").text
+
+
+def test_maintenance_table():
+    m = samolot.maintenance_table(MAINT)
+    assert m["headers"][0] == "Element" and [r["element"] for r in m["rows"]] == ["Płatowiec", "Silnik"]
+    p, e = m["rows"]
+    assert p["cells"][0] == "1042:02" and p["cells"][1] == "" and p["warn"] and p["fh_neg"] and p["days_neg"]
+    assert "termin minął 152 dni temu" in p["note"] and not e["warn"]
+    assert samolot.maintenance_table([["nic"]]) is None
+
+
+def test_pie():
+    pi = samolot.pie([("Towing", "2:00"), ("Acro", "1:00"), ("Zero", "0:00")])
+    assert pi["total"] == "3:00" and [g["key"] for g in pi["segs"]] == ["Towing", "Acro"] and pi["segs"][0]["pct"] == 67
+    assert samolot.pie([])["total"] == "0:00"
