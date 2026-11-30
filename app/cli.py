@@ -76,6 +76,8 @@ def main(argv=None):
     ip_.add_argument("--to", dest="date_to")
     sub.add_parser("show-purchases")
     sub.add_parser("wipe-purchases", help="usuń wszystkie zaimportowane faktury zakupowe (do ponownego importu)")
+    it_ = sub.add_parser("import-taxes", help="wczytaj miesięczne ZUS/PIT/VAT z JSON (nie nadpisuje istniejących okresów)")
+    it_.add_argument("path")
     sub.add_parser("show-bank")
     vf = sub.add_parser("validate-fa3", help="zbuduj XML FA(3) faktury i sprawdź ze schematem (bez wysyłki)")
     vf.add_argument("number")
@@ -225,6 +227,23 @@ def main(argv=None):
         with SessionLocal() as db:
             for p in db.scalars(select(PurchaseInvoice).order_by(PurchaseInvoice.issue_date)):
                 print(p.number, p.issue_date, p.seller_name, p.seller_nip, p.total_gross, p.currency, p.ksef_number)
+    elif args.cmd == "import-taxes":
+        from decimal import Decimal as D
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import TaxPeriod
+        data = json.loads(Path(args.path).read_text(encoding="utf-8"))["periods"]
+        with SessionLocal() as db:
+            have = set(db.scalars(select(TaxPeriod.period)))
+            n = 0
+            for r in data:
+                if r["period"] in have:
+                    continue
+                db.add(TaxPeriod(period=r["period"], paid=bool(r.get("paid")), note=r.get("note", ""),
+                                 **{k: (D(str(r[k])) if r.get(k) is not None else None) for k in ("zus", "pit", "vat")}))
+                n += 1
+            db.commit()
+            print(f"Zaimportowano okresów: {n}, pominięto istniejące: {len(data) - n}")
     elif args.cmd == "show-bank":
         from sqlalchemy import select
         from .db import SessionLocal

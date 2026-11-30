@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal, InvalidOperation
 from datetime import date
 
 from fastapi import APIRouter, Depends, Request
@@ -56,6 +57,11 @@ async def save(request: Request, db: Session = Depends(get_db)):
     except (KeyError, IndexError, ValueError):
         flash(request, "Niepoprawny szablon numeru. Użyj pól {prefix}, {seq}, {year}.", "bad")
         return redirect("/settings")
+    for k, default in (("pit_rate", "8.5"), ("zus_monthly", "0")):
+        try:
+            setattr(c, k, Decimal((f.get(k) or default).replace(",", ".").strip()))
+        except InvalidOperation:
+            setattr(c, k, Decimal(default))
     try:
         c.default_payment_days = max(0, int(f.get("default_payment_days") or 7))
     except ValueError:

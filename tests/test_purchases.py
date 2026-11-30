@@ -64,3 +64,30 @@ def test_purchases_pages(logged_in, db, company, buyer):
     logged_in.post(f"/purchases/{p.id}/paid", follow_redirects=False)
     db.expire_all()
     assert p.paid is True
+
+
+def test_zus_2026_matches_accountant_amount():
+    from app.services.taxes import zus_2026
+    assert zus_2026(D("62561")) == D("2618.87")      # duży ZUS bez chorobowego + zdrowotna 60–300 tys.
+    assert zus_2026(D("40000")) == D("2286.64")      # do 60 tys.
+    assert zus_2026(D("310000")) == D("3283.33")     # powyżej 300 tys.
+
+
+def test_taxes_rows_and_pages(logged_in, db, company, buyer):
+    from app.models import Company, TaxPeriod
+    from app.services import taxes as tx
+    inv = make_draft(db, buyer)
+    svc.issue(db, inv)
+    db.commit()
+    rows = tx.year_rows(db, 2026, today=date(2026, 11, 30))
+    nov = next(r for r in rows if r.period == "2026-11")
+    assert nov.revenue == inv.total_net and nov.vat.estimated and nov.zus.value is not None
+    tx.save_period(db, "2026-10", zus=D("2618.87"), pit=D("2367"), vat=D("12846.11"), paid=True)
+    db.commit()
+    r = logged_in.get("/taxes?year=2026")
+    assert r.status_code == 200 and "Podatki" in r.text and "2026-10" in r.text
+    assert logged_in.get("/taxes/2026-10").status_code == 200
+    logged_in.post("/taxes/2026-11/paid", follow_redirects=False)
+    db.expire_all()
+    assert db.query(TaxPeriod).filter_by(period="2026-11").one().paid is True
+    assert logged_in.get("/taxes/9999-99").status_code == 404

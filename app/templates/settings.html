@@ -17,6 +17,11 @@
     <label class="wide">Numer konta <span class="row acc"><input name="bank_account" value="{{ c.bank_account }}"> <select name="bank_currency"><option value="">—</option>{% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if c.bank_currency == cur }}>{{ cur }}</option>{% endfor %}</select></span></label>
     <label class="wide">Rachunek VAT (MPP) <span class="row acc"><input name="vat_bank_account" value="{{ c.vat_bank_account }}"> <select name="vat_bank_currency"><option value="">—</option>{% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if c.vat_bank_currency == cur }}>{{ cur }}</option>{% endfor %}</select></span></label>
   </div>
+  <h2>Podatki</h2>
+  <div class="grid">
+    <label>Stawka ryczałtu (%) <input name="pit_rate" inputmode="decimal" value="{{ c.pit_rate }}"></label>
+    <label>ZUS miesięcznie — poza 2026 (zł) <input name="zus_monthly" inputmode="decimal" value="{{ c.zus_monthly }}"></label>
+  </div>
   <h2>Domyślne wartości faktury</h2>
   <div class="grid">
     <label>Miejsce wystawienia <input name="place_of_issue" value="{{ c.place_of_issue }}"></label>

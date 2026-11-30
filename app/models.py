@@ -65,6 +65,8 @@ class Company(Base):
     # szablon numeru: {prefix} {seq} {year}, np. "{prefix} {seq}/{year}" albo "{seq:02d}/{year}"
     number_format: Mapped[str] = mapped_column(String(50), default="{prefix} {seq}/{year}", server_default="{prefix} {seq}/{year}")
     vat_bank_account: Mapped[str] = mapped_column(String(64), default="", server_default="")  # rachunek VAT (MPP)
+    pit_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("8.5"), server_default="8.5")  # ryczałt %
+    zus_monthly: Mapped[Decimal] = mapped_column(Money, default=Decimal("0"), server_default="0")  # domyślny ZUS/mies.
     bank_currency: Mapped[str] = mapped_column(String(3), default="", server_default="")  # waluta rachunku ("" = nie podawaj)
     vat_bank_currency: Mapped[str] = mapped_column(String(3), default="", server_default="")
 
@@ -224,3 +226,16 @@ class PurchaseInvoice(Base):
     ksef_xml: Mapped[str] = mapped_column(Text, default="")
     paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     imported_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class TaxPeriod(Base):
+    """Miesięczne obciążenia (ZUS, PIT-28, VAT) — kwoty od księgowej; puste pole = brak zobowiązania/szacunek."""
+    __tablename__ = "tax_periods"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    period: Mapped[str] = mapped_column(String(7), unique=True, index=True)  # RRRR-MM
+    zus: Mapped[Decimal | None] = mapped_column(Money)
+    pit: Mapped[Decimal | None] = mapped_column(Money)
+    vat: Mapped[Decimal | None] = mapped_column(Money)
+    paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    note: Mapped[str] = mapped_column(String(255), default="", server_default="")

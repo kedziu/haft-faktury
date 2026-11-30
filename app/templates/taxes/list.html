@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Podatki{% endblock %}
+{% block content %}
+{% macro cell(a) %}{% if a.value is none %}<span class="muted">—</span>{% elif a.estimated %}<span class="muted" title="Szacunek z faktur / ustawień — wpisz kwotę od księgowej">~{{ a.value | amt("PLN") }}</span>{% else %}{{ a.value | amt("PLN") }}{% endif %}{% endmacro %}
+<div class="row between">
+  <h1>Podatki i ZUS {{ year }}</h1>
+  <div class="row"><a href="?year={{ year - 1 }}">← {{ year - 1 }}</a><a href="?year={{ year + 1 }}">{{ year + 1 }} →</a></div>
+</div>
+
+<div class="stats">
+  <div><span>ZUS</span><b>{{ totals.zus | pln }}</b></div>
+  <div><span>PIT-28</span><b>{{ totals.pit | pln }}</b></div>
+  <div><span>VAT</span><b>{{ totals.vat | pln }}</b></div>
+  <div><span>Razem w roku</span><b>{{ totals.all | pln }}</b></div>
+</div>
+
+{% if rows %}
+<table class="list">
+  <thead><tr><th>Okres</th><th class="r">Przychód netto</th><th class="r">ZUS</th><th class="r">PIT-28</th><th class="r">VAT</th><th class="r">Razem</th><th>Termin</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% set d = due_dates(r.period) %}
+    <tr>
+      <td><a href="/taxes/{{ r.period }}">{{ r.period }}</a></td>
+      <td class="r">{% if r.revenue %}{{ r.revenue | amt("PLN") }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="r">{{ cell(r.zus) }}</td>
+      <td class="r">{{ cell(r.pit) }}</td>
+      <td class="r">{{ cell(r.vat) }}</td>
+      <td class="r"><b>{{ r.total | amt("PLN") if r.total else "—" }}</b></td>
+      <td class="muted">{{ d.zus.strftime("%d.%m") }} · VAT {{ d.vat.strftime("%d.%m") }}</td>
+      <td>{% if r.status == "paid" %}<span class="badge ok">zapłacone</span>{% elif r.status == "overdue" %}<span class="badge bad">po terminie</span>{% elif r.status == "due" %}<span class="badge warn">do zapłaty</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="r"><form method="post" action="/taxes/{{ r.period }}/paid" class="inline"><button class="link">{{ "cofnij" if r.paid else "zapłacone" }}</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Kwoty ze znakiem ~ to szacunek z faktur (PIT: stawka ryczałtu × przychód bez odliczeń, VAT: VAT należny bez odliczeń, ZUS: z oficjalnych stawek 2026 i progu składki zdrowotnej według przychodu narastająco). Wpisz kwotę od księgowej, klikając okres. Terminy bez przesunięć na dni wolne.</p>
+{% else %}
+<p class="empty">Brak okresów w tym roku.</p>
+{% endif %}
+{% endblock %}

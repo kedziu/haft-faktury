@@ -1,0 +1,284 @@
+{
+ "periods": [
+  {
+   "period": "2020-01",
+   "zus": 1354.64,
+   "pit": 4735.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2020-02",
+   "zus": 1354.64,
+   "pit": 5799.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2020-03",
+   "zus": 1194.59,
+   "pit": null,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-02",
+   "zus": 345.05,
+   "pit": 2914.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-03",
+   "zus": 1380.18,
+   "pit": 4692.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-04",
+   "zus": 1380.18,
+   "pit": 4462.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-05",
+   "zus": 1380.18,
+   "pit": 4199.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-06",
+   "zus": 1380.18,
+   "pit": 1742.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-07",
+   "zus": 1380.18,
+   "pit": 1845.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-08",
+   "zus": 1380.18,
+   "pit": 1894.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-09",
+   "zus": 1380.18,
+   "pit": 1929.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-10",
+   "zus": 1380.18,
+   "pit": 8884.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2021-11",
+   "zus": 1380.18,
+   "pit": 2420.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2022-05",
+   "zus": 1460.17,
+   "pit": 2227.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2022-06",
+   "zus": 560.79,
+   "pit": 435.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2022-08",
+   "zus": 1684.12,
+   "pit": 3550.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2022-09",
+   "zus": 972.11,
+   "pit": 2123.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-04",
+   "zus": 2615.34,
+   "pit": 5792.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-05",
+   "zus": 1943.47,
+   "pit": 4736.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-06",
+   "zus": 1943.47,
+   "pit": 3086.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-07",
+   "zus": 2445.02,
+   "pit": 3631.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-08",
+   "zus": 2445.02,
+   "pit": 3772.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-09",
+   "zus": 2445.02,
+   "pit": 3676.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-10",
+   "zus": 2445.02,
+   "pit": 3750.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-11",
+   "zus": 2445.02,
+   "pit": 3429.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2023-12",
+   "zus": 2445.02,
+   "pit": 2114.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2024-01",
+   "zus": 1904.77,
+   "pit": 3099.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2024-02",
+   "zus": 2829.13,
+   "pit": 3659.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2025-02",
+   "zus": 2415.26,
+   "pit": 4331.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2025-03",
+   "zus": 2415.26,
+   "pit": 4388.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2025-05",
+   "zus": 2415.9,
+   "pit": 2000.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2026-07",
+   "zus": 2618.87,
+   "pit": 5320.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2026-08",
+   "zus": 2618.87,
+   "pit": 6738.0,
+   "vat": null,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2026-09",
+   "zus": 2618.87,
+   "pit": 6738.0,
+   "vat": 12740.25,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  },
+  {
+   "period": "2026-10",
+   "zus": 2618.87,
+   "pit": 2367.0,
+   "vat": 12846.11,
+   "paid": true,
+   "note": "księgowa (arkusz Podatki)"
+  }
+ ]
+}
