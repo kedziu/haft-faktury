@@ -41,8 +41,10 @@ def table(kind: str, year: int = 2026, refresh: bool = False) -> list[dict]:
         rows.sort(key=lambda s: _get(s, "data kupna"), reverse=True)
     elif kind == "zamkniete":
         rows.sort(key=lambda s: _get(s, "data sprzedaży", "data kupna"), reverse=True)
-    for r in rows:
-        r["bank"] = BANKS.get(str(r.get("bank", "")).strip().lower(), r.get("bank", ""))
+    for r in rows:   # w tabelach tylko litera banku (a/s/x…); pełna nazwa w dymku (bank_name)
+        letter = str(r.get("bank", "")).strip().lower()
+        r["bank_name"] = BANKS.get(letter, str(r.get("bank", "")))
+        r["bank"] = letter.upper()
     return rows
 
 
@@ -323,7 +325,7 @@ def open_groups(q: str = "", refresh: bool = False) -> list[dict]:
         qty, buy, price = (amt(_get(s, k)) for k in ("ilość", "cena kupna", "cena bieżąca"))
         pl, plp, day = amt(_get(s, "p/l (waluta pozycji)")), pct_frac(_get(s, "p/l %")), pct_frac(_get(s, "dziś %"))
         cost = buy * qty if buy is not None and qty is not None else 0.0
-        lot = {"date": _get(s, "data kupna"), "bank": BANKS.get(_get(s, "bank").lower(), _get(s, "bank")),
+        lot = {"date": _get(s, "data kupna"), "bank": _get(s, "bank").upper(), "bank_name": BANKS.get(_get(s, "bank").lower(), _get(s, "bank")),
                "qty": qty or 0.0, "buy": buy, "pl": pl, "plp": plp,
                "value": price * qty if price is not None and qty is not None else None, "cost": cost}
         key = f"{ticker}|{cur}"

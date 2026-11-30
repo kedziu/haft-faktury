@@ -20,7 +20,7 @@ def _fake(monkeypatch):
 def test_table_and_summary(monkeypatch):
     _fake(monkeypatch)
     rows = gielda.table("otwarte")
-    assert rows[0]["nazwa"] == "Cat" and rows[1]["bank"] == "Saxo"
+    assert rows[0]["nazwa"] == "Cat" and rows[1]["bank"] == "S" and rows[1]["bank_name"] == "Saxo"
     s = {x["cur"]: x for x in gielda.summary()}
     assert s["EUR"]["n"] == 2
     assert [r["obligacja"] for r in gielda.table("obligacje")] == ["PEO1027", "RAZEM"]
