@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ p.number or p.ksef_number }}{% endblock %}
+{% block content %}
+<div class="row between">
+  <h1>Faktura zakupowa {{ p.number }}</h1>
+  <div>{% if p.paid %}<span class="badge ok">Opłacona</span>{% else %}<span class="badge muted">Nieopłacona</span>{% endif %}
+    <span class="badge ok ksef">KSeF ✓</span></div>
+</div>
+<div class="row actions">
+  <a class="btn" href="/purchases">← Lista</a>
+  <a class="btn" href="/purchases/{{ p.id }}/xml">XML FA(3)</a>
+  <form method="post" action="/purchases/{{ p.id }}/paid" class="inline"><button class="{{ 'btn' if p.paid else 'primary' }}">{{ "Oznacz jako nieopłaconą" if p.paid else "Opłacona" }}</button></form>
+</div>
+
+<section class="card">
+  <h2>Sprzedawca</h2>
+  <b>{{ p.seller_name }}</b><br>
+  {{ p.seller_address }}{% if p.seller_country %}, {{ p.seller_country }}{% endif %}<br>
+  {% if p.seller_nip %}NIP/VAT: {{ p.seller_nip }}{% endif %}
+</section>
+
+<section class="card">
+  <dl class="kv">
+    <dt>Data wystawienia</dt><dd>{{ p.issue_date.isoformat() }}</dd>
+    {% if p.sale_date %}<dt>Data sprzedaży</dt><dd>{{ p.sale_date.isoformat() }}</dd>{% endif %}
+    <dt>Termin płatności</dt><dd>{{ p.due_date.isoformat() if p.due_date else "—" }}</dd>
+    <dt>Rodzaj</dt><dd>{{ p.kind }}{% if p.split_payment %} · MPP{% endif %}</dd>
+    {% if p.bank_account %}<dt>Rachunek</dt><dd>{{ p.bank_account | nrb }}</dd>{% endif %}
+    <dt>Numer KSeF</dt><dd>{{ p.ksef_number }}</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>Pozycje</h2>
+  <table class="list">
+    <thead><tr><th>Nazwa</th><th class="r">Ilość</th><th class="r">Cena</th><th class="r">VAT</th><th class="r">Netto</th></tr></thead>
+    <tbody>
+    {% for it in items %}
+      <tr><td>{{ it.name }}</td><td class="r">{{ it.qty }} {{ it.unit }}</td><td class="r">{{ it.price }}</td><td class="r">{{ it.rate }}</td><td class="r">{{ it.net }}</td></tr>
+    {% endfor %}
+      <tr class="sum"><td colspan="4" class="r">Razem netto</td><td class="r">{{ p.total_net | amt(p.currency) }}</td></tr>
+      <tr class="sum"><td colspan="4" class="r">VAT</td><td class="r">{{ p.total_vat | amt(p.currency) }}</td></tr>
+      <tr class="sum"><td colspan="4" class="r">Brutto</td><td class="r"><b>{{ p.total_gross | amt(p.currency) }}</b></td></tr>
+    </tbody>
+  </table>
+  {% if p.notes %}<p class="muted">{{ p.notes | replace("\n", "<br>") | safe }}</p>{% endif %}
+</section>
+{% endblock %}

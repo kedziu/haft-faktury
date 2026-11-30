@@ -71,6 +71,9 @@ def main(argv=None):
     su = sub.add_parser("set-unit", help="ustaw miarę (jednostkę) we wszystkich pozycjach faktury")
     su.add_argument("number")
     su.add_argument("unit")
+    ip_ = sub.add_parser("import-purchases", help="pobierz faktury zakupowe (nabywca) z KSeF")
+    ip_.add_argument("--from", dest="date_from", default="2026-02-01")
+    ip_.add_argument("--to", dest="date_to")
     sub.add_parser("show-bank")
     vf = sub.add_parser("validate-fa3", help="zbuduj XML FA(3) faktury i sprawdź ze schematem (bez wysyłki)")
     vf.add_argument("number")
@@ -194,6 +197,17 @@ def main(argv=None):
                 it.unit = args.unit
             db.commit()
             print(f"{inv.number}: miara = {args.unit} ({len(inv.items)} poz.)")
+    elif args.cmd == "import-purchases":
+        from datetime import date as _d
+        from .db import SessionLocal
+        from .ksef.client import get_gateway
+        from .services.invoices import get_company
+        from .services.purchases import sync_purchases
+        with SessionLocal() as db:
+            nip = get_company(db).nip.replace("-", "")
+            rep = sync_purchases(db, get_gateway(nip), _d.fromisoformat(args.date_from),
+                                 _d.fromisoformat(args.date_to) if args.date_to else None)
+            print(rep.summary())
     elif args.cmd == "show-bank":
         from sqlalchemy import select
         from .db import SessionLocal

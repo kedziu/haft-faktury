@@ -196,3 +196,31 @@ class InvoiceItem(Base):
     net: Mapped[Decimal] = mapped_column(Money)                          # P_11
     vat: Mapped[Decimal] = mapped_column(Money)
     gross: Mapped[Decimal] = mapped_column(Money)
+
+
+class PurchaseInvoice(Base):
+    """Faktura zakupowa pobrana z KSeF (jesteśmy nabywcą). Źródło prawdy: zapisany XML."""
+    __tablename__ = "purchase_invoices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ksef_number: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    number: Mapped[str] = mapped_column(String(100), default="")
+    kind: Mapped[str] = mapped_column(String(20), default="VAT")
+    issue_date: Mapped[date] = mapped_column(Date, index=True)
+    sale_date: Mapped[date | None] = mapped_column(Date)
+    due_date: Mapped[date | None] = mapped_column(Date)
+    currency: Mapped[str] = mapped_column(String(3), default="PLN")
+    seller_name: Mapped[str] = mapped_column(String(255), default="")
+    seller_nip: Mapped[str] = mapped_column(String(20), default="")
+    seller_country: Mapped[str] = mapped_column(String(2), default="PL")
+    seller_address: Mapped[str] = mapped_column(String(255), default="")
+    total_net: Mapped[Decimal] = mapped_column(Money, default=Decimal("0"))
+    total_vat: Mapped[Decimal] = mapped_column(Money, default=Decimal("0"))
+    total_gross: Mapped[Decimal] = mapped_column(Money, default=Decimal("0"))
+    split_payment: Mapped[bool] = mapped_column(Boolean, default=False)
+    bank_account: Mapped[str] = mapped_column(String(64), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    items_json: Mapped[str] = mapped_column(Text, default="[]")
+    ksef_xml: Mapped[str] = mapped_column(Text, default="")
+    paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
+    imported_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

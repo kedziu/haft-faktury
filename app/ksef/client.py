@@ -76,7 +76,7 @@ class SdkGateway:
         from ksef2.models import InvoicesFilter
         auth = self._auth()
         filters = InvoicesFilter(
-            role="seller", date_type="issue_date",
+            role=role, date_type="issue_date",
             date_from=datetime.combine(issue_date - timedelta(days=1), datetime.min.time()),
             date_to=datetime.combine(issue_date + timedelta(days=1), datetime.min.time()),
             invoice_number=invoice_number)
@@ -88,7 +88,11 @@ class SdkGateway:
 
 
     def iter_seller_invoices(self, date_from: date, date_to: date, on_wait=None):
-        """Generator (ksef_number, xml_bytes) faktur sprzedażowych z KSeF.
+        return self.iter_invoices("seller", date_from, date_to, on_wait)
+
+    def iter_invoices(self, role: str, date_from: date, date_to: date, on_wait=None, known=frozenset()):
+        """Generator (ksef_number, xml_bytes) faktur z KSeF w roli seller (sprzedaż) albo buyer (zakup);
+        numery z `known` są pomijane bez pobierania XML.
         Zakres dzielony na okna ≤ 90 dni (limit API: 3 miesiące). Pobieranie po numerze ma limit
         16 zapytań/min, więc robimy przerwy; przy przekroczeniu limitu generator kończy się (import jest wznawialny)."""
         import time
@@ -104,6 +108,8 @@ class SdkGateway:
                 date_from=datetime.combine(start, datetime.min.time()),
                 date_to=datetime.combine(end + timedelta(days=1), datetime.min.time()))
             for meta in auth.invoices.search(filters):
+                if meta.ksef_number in known:
+                    continue
                 try:
                     xml = auth.invoices.download(meta.ksef_number, timeout=30)
                 except KSeFRateLimitError:

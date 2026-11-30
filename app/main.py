@@ -8,7 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import __version__
 from .auth import LoginRequired, check_credentials, login_redirect
 from .config import settings
-from .routers import contractors, invoices, settings as settings_router
+from .routers import contractors, invoices, purchases, settings as settings_router
 from .routers.common import redirect
 from .templating import templates
 
@@ -61,4 +61,5 @@ def health():
 
 app.include_router(invoices.router)
 app.include_router(contractors.router)
+app.include_router(purchases.router)
 app.include_router(settings_router.router)

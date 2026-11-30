@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Faktury zakupowe{% endblock %}
+{% block content %}
+<div class="row between">
+  <h1>Faktury zakupowe {{ year }}</h1>
+  <form method="post" action="/purchases/sync" class="inline"><button class="btn primary" {{ "disabled" if sync.running }}>{{ "Pobieranie…" if sync.running else "Pobierz z KSeF" }}</button></form>
+</div>
+{% if sync.message %}<p class="muted">{{ sync.message }}</p>{% endif %}
+
+<div class="stats">
+  <div><span>Faktur</span><b>{{ stats.count }}</b></div>
+  <div><span>Zakupy netto (PLN){% if stats.foreign %}, bez {{ stats.foreign }} fakt. w walucie{% endif %}</span><b>{{ stats.net | pln }}</b></div>
+  <div><span>VAT naliczony (PLN)</span><b>{{ stats.vat | pln }}</b></div>
+  <div><span>Nieopłacone</span><b>{{ stats.unpaid }}</b></div>
+</div>
+
+<div class="row filters">
+  <a class="chip {{ 'on' if show == 'all' }}" href="?year={{ year }}&show=all">Wszystkie</a>
+  <a class="chip {{ 'on' if show == 'unpaid' }}" href="?year={{ year }}&show=unpaid">Nieopłacone</a>
+  <span class="spacer"></span>
+  <a href="?year={{ year - 1 }}&show={{ show }}">← {{ year - 1 }}</a>
+  <a href="?year={{ year + 1 }}&show={{ show }}">{{ year + 1 }} →</a>
+</div>
+
+{% if rows %}
+<table class="list">
+  <thead><tr><th>Numer</th><th>Data</th><th>Sprzedawca</th><th>Termin</th><th class="r">Netto</th><th class="r">Brutto</th><th>Płatność</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr onclick="location.href='/purchases/{{ r.id }}'">
+      <td><a href="/purchases/{{ r.id }}">{{ r.number or r.ksef_number }}</a></td>
+      <td>{{ r.issue_date.strftime("%d.%m") }}</td>
+      <td>{{ r.seller_name }}</td>
+      <td>{{ r.due_date.strftime("%d.%m") if r.due_date else "—" }}</td>
+      <td class="r">{{ r.total_net | amt(r.currency) }}</td>
+      <td class="r">{{ r.total_gross | amt(r.currency) }}</td>
+      <td>{% if r.paid %}<span class="badge ok">Opłacona</span>{% else %}<span class="badge muted">Nieopłacona</span>{% endif %}
+        <span class="badge ok ksef" title="{{ r.ksef_number }}">KSeF ✓</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Brak faktur zakupowych w tym widoku. Kliknij „Pobierz z KSeF”.</p>
+{% endif %}
+{% endblock %}
