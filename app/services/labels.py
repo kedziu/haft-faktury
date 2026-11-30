@@ -2,7 +2,7 @@
 LABELS = {
     "pl": {
         "invoice": "Faktura", "seller": "Sprzedawca", "buyer": "Nabywca", "tax_id": "NIP", "vat_eu": "VAT UE",
-        "tel": "Tel.", "dates": "Daty i płatność", "issue_date": "Wystawienia", "sale_date": "Sprzedaży",
+        "tel": "Tel.", "dates": "Daty i płatność", "issue_date": "Data wystawienia", "sale_date": "Data wykonania usługi",
         "method": "Forma", "due": "Termin", "days": "dni", "bank": "Bank", "account": "Nr konta",
         "vat_account": "Rachunek VAT", "pay_net": "Do zapłaty (netto) na rachunek", "pay_vat": "Do zapłaty (VAT) na rachunek VAT", "lines": "Pozycje", "no": "Lp.", "name": "Nazwa", "qty": "Ilość",
         "unit_price": "Cena netto", "vat": "VAT", "net": "Netto", "gross": "Brutto", "total": "Razem",
@@ -14,7 +14,7 @@ LABELS = {
     },
     "en": {
         "invoice": "Invoice", "seller": "Seller", "buyer": "Buyer", "tax_id": "Tax ID (NIP)", "vat_eu": "VAT ID",
-        "tel": "Tel.", "dates": "Dates and payment", "issue_date": "Issue date", "sale_date": "Date of supply",
+        "tel": "Tel.", "dates": "Dates and payment", "issue_date": "Issue date", "sale_date": "Date of service",
         "method": "Payment method", "due": "Due date", "days": "days", "bank": "Bank", "account": "IBAN",
         "vat_account": "VAT account", "pay_net": "Amount due (net) to account", "pay_vat": "Amount due (VAT) to VAT account", "lines": "Items", "no": "No.", "name": "Description", "qty": "Qty",
         "unit_price": "Unit price (net)", "vat": "VAT", "net": "Net", "gross": "Gross", "total": "Total",
