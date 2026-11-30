@@ -39,10 +39,11 @@
 {% else %}<tr><td colspan="5" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
 
 {% else %}
-<table class="list"><thead><tr><th>Medium</th><th>Obiekt</th><th>Okres</th><th class="r">Zużycie</th><th class="r">Oddane (kWh)</th><th class="r">Magazyn (kWh)</th><th>Faktura</th><th>Uwagi</th></tr></thead><tbody>
-{% for m in items %}<tr><td>{{ m['medium'] }}</td><td>{{ m['obiekt'] }}</td><td>{{ m['okres od'] }} – {{ m['okres do'] }}</td><td class="r">{{ m['zużycie'] }} {{ m['jednostka'] }}</td>
-<td class="r">{{ m['oddane do sieci (kwh)'] }}</td><td class="r">{{ m['magazyn po (kwh)'] }}</td><td>{{ m['faktura'] }}</td><td class="muted">{{ m['uwagi'] }}</td></tr>
-{% else %}<tr><td colspan="8" class="empty">Brak odczytów.</td></tr>{% endfor %}</tbody></table>
+{% if lc %}
+<div class="kpis">{% for t in lc.tiles %}<div class="kpi"><span>{{ t.label }}</span><b>{{ t.value }}</b><small>{{ t.sub }}</small></div>{% endfor %}</div>
+<section class="card"><h2 class="lc-h">Stan magazynu energii (kWh)</h2>{{ lc.storage | safe }}</section>
+<div class="lc-grid">{% for c in lc.charts %}<section class="card"><h2 class="lc-h">{{ c.title }}</h2>{{ c.svg | safe }}</section>{% endfor %}</div>
+{% endif %}
 {% endif %}
 <p class="muted">Dane czytane na żywo z arkusza vault-dom w Google (tylko odczyt, bufor 1 min). Edycja i dopisywanie nadal w Google / aplikacji vault.</p>
 <script src="/static/chipfilter.js"></script>

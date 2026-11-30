@@ -4,7 +4,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, Request
 
 from ..auth import require_user
-from ..services import dom as svc, google
+from ..services import dom as svc, google, liczniki as lic
 from ..templating import templates
 from .common import pop_flash
 
@@ -45,7 +45,8 @@ def index(request: Request, tab: str = "rachunki", prop: str = "", show: str = "
                 items = [i for i in items if q.lower() in f"{i.text} {i.details}".lower()]
             ctx["items"] = items
         else:
-            ctx["items"] = svc.meters(r)
+            ctx["items"] = []
+            ctx["lc"] = lic.stats(lic.parse(r))
     except google.GoogleError as e:
         ctx.update(error=str(e), items=[])
     return templates.TemplateResponse(request, "dom/index.html", ctx)

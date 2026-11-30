@@ -45,3 +45,43 @@ def test_pages(logged_in, monkeypatch):
 def test_dom_filter_chips(logged_in, monkeypatch):
     html = logged_in.get("/dom?tab=rachunki").text
     assert "chipfilter.js" in html and "prop" not in html.split("<table")[0].replace("Nieruchomość", "")
+
+
+def _fake_liczniki(monkeypatch):
+    head = ["Medium", "Obiekt", "Okres od", "Okres do", "Zużycie", "Jednostka", "Oddane do sieci (kWh)", "Magazyn po (kWh)", "Faktura", "Uwagi"]
+    shown = {"Liczniki": [head,
+        ["Prąd", "Kaszubska 25", "2026-03-01", "2026-03-31", "250", "kWh", "500", "800", "F1", ""],
+        ["Prąd", "Kaszubska 25", "2026-04-01", "2026-04-30", "240", "kWh", "720", "1 600", "F2", ""],
+        ["Prąd", "Wielkokacka 4/73", "2026-01-01", "2026-01-31", "50", "kWh", "", "", "G1", ""],
+        ["Woda", "Kaszubska 25", "2026-02-01", "2026-02-28", "3,5", "m³", "", "", "W1", ""],
+        ["Gaz", "Kaszubska 25", "2026-03-01", "2026-03-31", "0", "m³", "", "", "GZ1", ""],
+        ["", "", "", "", "", "", "", "", "", ""]]}
+    monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
+    monkeypatch.setattr(osobiste.google, "sheet_links", lambda s, r: shown[r.split("!")[0]])
+    osobiste._cache.clear()
+
+
+def test_liczniki_stats(monkeypatch):
+    from app.services import liczniki
+    _fake_liczniki(monkeypatch)
+    st = liczniki.stats(liczniki.parse())
+    t = {x["label"]: x for x in st["tiles"]}
+    assert t["Magazyn energii"]["value"] == "1 600 kWh" and "+800 kWh" in t["Magazyn energii"]["sub"]
+    assert t["Oddane do sieci"]["value"] == "1 220 kWh"
+    assert t["Pobór z sieci · Kaszubska"]["value"] == "490 kWh"
+    assert t["Woda"]["value"] == "4 m³" and t["Gaz"]["value"] == "0 m³"   # zerowe zużycie gazu to dane, nie brak
+    assert len(st["charts"]) == 4 and "<svg" in st["storage"] and "<rect" in st["charts"][0]["svg"]
+
+
+def test_liczniki_empty_cell_is_no_data(monkeypatch):
+    from app.services import liczniki
+    _fake_liczniki(monkeypatch)
+    rows = liczniki.parse()
+    assert [r.value for r in rows if r.medium == "Gaz"] == [0.0]
+    assert [r.out for r in rows if r.obiekt == "Wielkokacka 4/73"] == [None]
+
+
+def test_liczniki_page(logged_in, monkeypatch):
+    _fake_liczniki(monkeypatch)
+    html = logged_in.get("/dom?tab=liczniki").text
+    assert "Magazyn energii" in html and "lc-svg" in html and "Kaszubska 25 (kWh na dobę)" in html

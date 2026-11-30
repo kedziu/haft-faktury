@@ -155,3 +155,24 @@ td.neg, .neg { color: var(--bad); }
 button.chipf { border: 0; cursor: pointer; font-family: inherit; }
 button.chipf.off { background: #e5e5e5 !important; color: #9a9a9a !important; text-decoration: line-through; }
 tr[hidden] { display: none; }
+
+/* Liczniki: kafelki i wykresy SVG */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; margin: 0 0 1rem; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; }
+.kpi span { display: block; font-size: .8rem; color: var(--muted); }
+.kpi b { display: block; font: 600 1.45rem ui-monospace, Menlo, Consolas, monospace; margin: .2rem 0; }
+.kpi small { color: var(--muted); font-size: .8rem; }
+.lc-h { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.lc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 1rem; }
+.lc-svg { width: 100%; height: auto; display: block; }
+.lc-g { stroke: var(--line); stroke-width: 1; }
+.lc-t { font: 10.5px ui-monospace, Menlo, Consolas, monospace; fill: var(--muted); }
+.lc-y { opacity: .65; font-size: 9px; }
+.lc-v { font: 10.5px ui-monospace, Menlo, Consolas, monospace; fill: var(--ink); }
+.lc-s0, .lc-dot { fill: #2f9e8a; } .lc-s1 { fill: #e8a33d; }
+.lc-line { fill: none; stroke: #2f9e8a; stroke-width: 2.2; stroke-linejoin: round; }
+.lc-area { fill: #2f9e8a; opacity: .14; }
+.lc-dot { stroke: #fff; stroke-width: 1.5; }
+.lc-leg { display: flex; gap: 1rem; font-size: .8rem; color: var(--muted); margin-top: .3rem; }
+.lc-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }
+.lc-leg i.lc-s0 { background: #2f9e8a; } .lc-leg i.lc-s1 { background: #e8a33d; }
