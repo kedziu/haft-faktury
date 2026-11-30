@@ -82,6 +82,7 @@ def save_draft(
     currency: str = "PLN",
     fx_rate: Decimal | None = None,
     fx_note: str = "",
+    language: str = "pl",
 ) -> Invoice:
     if not invoice.is_editable:
         raise InvoiceError("Wystawionej faktury nie można edytować — wystaw korektę.")
@@ -99,6 +100,7 @@ def save_draft(
     invoice.payment_due_date = payment_due_date
     invoice.split_payment = split_payment
     invoice.notes = notes
+    invoice.language = language if language in ("pl", "en") else "pl"
     invoice.currency = (currency or "PLN").upper()
     invoice.fx_rate = fx_rate if invoice.currency != "PLN" else None
     invoice.fx_note = fx_note if invoice.currency != "PLN" else ""

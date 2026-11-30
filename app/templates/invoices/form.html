@@ -54,6 +54,12 @@
       </select>
     </label>
     <label>Termin płatności <input type="date" name="payment_due_date" value="{{ form.payment_due_date }}"></label>
+    <label>Język wydruku
+      <select name="language" id="language">
+        <option value="pl" {{ "selected" if (form.language or "pl") == "pl" }}>Polski</option>
+        <option value="en" {{ "selected" if form.language == "en" }}>English</option>
+      </select>
+    </label>
     <label>Waluta
       <select name="currency" id="currency">
         {% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if (form.currency or "PLN") == cur }}>{{ cur }}</option>{% endfor %}
@@ -153,7 +159,10 @@
     selected.querySelector('[data-f="name"]').textContent = b.name + (b.nip ? " · NIP " + b.nip : "");
     selected.querySelector('[data-f="addr"]').textContent = [b.street, [b.postal, b.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
     selected.hidden = false; searchWrap.hidden = true; results.hidden = true;
-    if (fromUser) document.getElementById("mpp").checked = b.mpp;
+    if (fromUser) {
+      document.getElementById("mpp").checked = b.mpp;
+      document.getElementById("language").value = (b.country && b.country !== "PL") ? "en" : "pl";
+    }
   }
   function clearChoice() {
     idEl.value = ""; selected.hidden = true; searchWrap.hidden = false; search.value = ""; search.focus(); render("");

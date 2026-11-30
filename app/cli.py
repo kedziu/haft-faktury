@@ -14,6 +14,7 @@
   python -m app.cli import-ksef --from 2026-02-01 [--to RRRR-MM-DD] [--dry-run]  # import faktur sprzedażowych z KSeF
   python -m app.cli import-json plik.json [--dry-run]          # import własnych faktur z JSON (np. przepisanych z arkusza)
   python -m app.cli set-due-days 7                             # domyślny termin płatności + uzupełnia brakujące terminy na wystawionych fakturach
+  python -m app.cli set-language 01/2026 en                    # język wydruku wystawionej faktury (pl | en)
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
 """
 import argparse
@@ -62,6 +63,9 @@ def main(argv=None):
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     sub.add_parser("ksef-check")
+    sl = sub.add_parser("set-language")
+    sl.add_argument("number")
+    sl.add_argument("lang", choices=["pl", "en"])
     sd = sub.add_parser("set-due-days")
     sd.add_argument("days", type=int)
     ij = sub.add_parser("import-json")
@@ -179,6 +183,17 @@ def main(argv=None):
                 n += 1
             db.commit()
         print(f"Domyślny termin: {args.days} dni; uzupełniono termin na {n} fakturach.")
+    elif args.cmd == "set-language":
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Invoice
+        with SessionLocal() as db:
+            inv = db.scalar(select(Invoice).where(Invoice.number == args.number))
+            if inv is None:
+                sys.exit(f"Nie ma faktury {args.number}")
+            inv.language = args.lang
+            db.commit()
+        print(f"{args.number}: język wydruku = {args.lang}")
     elif args.cmd == "ksef-check":
         from .config import settings
         from .db import SessionLocal

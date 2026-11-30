@@ -7,6 +7,7 @@ from ..templating import templates, TEMPLATES_DIR
 from decimal import Decimal
 
 from .calc import money, summarize
+from .labels import LABELS
 from .words import amount_in_words
 
 # logo tylko z data/logo.png (poza repo); bez pliku wydruk jest bez logo
@@ -14,17 +15,19 @@ _LOGO_CANDIDATES = (BASE_DIR / "data" / "logo.png",)
 
 
 def invoice_context(inv: Invoice, copy_label: str = "Oryginał", ksef_qr_url: str | None = None) -> dict:
+    t = LABELS.get(inv.language or "pl", LABELS["pl"])
+    copy_label = t["copy"] if copy_label == "Kopia" else t["original"]
     rows, net, vat, gross = summarize(inv.items, inv.vat_method)
     qr_svg = None
     if ksef_qr_url:
         from ..ksef.qr import qr_svg_data_uri
         qr_svg = qr_svg_data_uri(ksef_qr_url)
     return {
-        "inv": inv, "seller": inv.seller_snapshot or {}, "buyer": inv.buyer_snapshot or {},
+        "t": t, "inv": inv, "seller": inv.seller_snapshot or {}, "buyer": inv.buyer_snapshot or {},
         "rate_rows": rows, "total_net": net, "total_vat": vat, "total_gross": gross,
         "vat_pln": money(total_vat_pln) if (total_vat_pln := (vat * inv.fx_rate if inv.fx_rate else Decimal("0"))) else Decimal("0"),
         "paid": inv.paid_amount, "due": max(gross - inv.paid_amount, 0),
-        "in_words": amount_in_words(gross, inv.currency), "copy_label": copy_label,
+        "in_words": amount_in_words(gross, inv.currency, inv.language or "pl"), "copy_label": copy_label,
         "payment_days": (inv.payment_due_date - inv.issue_date).days if inv.payment_due_date else None,
         "ksef_qr_url": ksef_qr_url, "qr_svg": qr_svg,
         "logo_uri": next((p.as_uri() for p in _LOGO_CANDIDATES if p.exists()), None),

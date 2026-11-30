@@ -1,0 +1,27 @@
+"""Etykiety wydruku faktury w dwóch językach (pl / en)."""
+LABELS = {
+    "pl": {
+        "invoice": "Faktura", "seller": "Sprzedawca", "buyer": "Nabywca", "tax_id": "NIP", "vat_eu": "VAT UE",
+        "tel": "Tel.", "dates": "Daty i płatność", "issue_date": "Wystawienia", "sale_date": "Sprzedaży",
+        "method": "Forma", "due": "Termin", "days": "dni", "bank": "Bank", "account": "Nr konta",
+        "vat_account": "Rachunek VAT", "lines": "Pozycje", "no": "Lp.", "name": "Nazwa", "qty": "Ilość",
+        "unit_price": "Cena netto", "vat": "VAT", "net": "Netto", "gross": "Brutto", "total": "Razem",
+        "rate_info": "VAT w PLN", "in_words": "Słownie", "notes": "Uwagi", "split": "mechanizm podzielonej płatności",
+        "issued_by": "Osoba upoważniona do wystawienia", "received_by": "Osoba upoważniona do odbioru",
+        "qr": "Link weryfikacyjny KSeF:", "page": "strona", "draft": "SZKIC — dokument nie jest fakturą",
+        "original": "Oryginał", "copy": "Kopia",
+        "methods": {"przelew": "przelew", "gotówka": "gotówka", "karta": "karta"},
+    },
+    "en": {
+        "invoice": "Invoice", "seller": "Seller", "buyer": "Buyer", "tax_id": "Tax ID (NIP)", "vat_eu": "VAT ID",
+        "tel": "Tel.", "dates": "Dates and payment", "issue_date": "Issue date", "sale_date": "Date of supply",
+        "method": "Payment method", "due": "Due date", "days": "days", "bank": "Bank", "account": "IBAN",
+        "vat_account": "VAT account", "lines": "Items", "no": "No.", "name": "Description", "qty": "Qty",
+        "unit_price": "Unit price (net)", "vat": "VAT", "net": "Net", "gross": "Gross", "total": "Total",
+        "rate_info": "VAT in PLN", "in_words": "In words", "notes": "Notes", "split": "split payment mechanism",
+        "issued_by": "Authorized to issue", "received_by": "Authorized to receive",
+        "qr": "KSeF verification link:", "page": "page", "draft": "DRAFT — not an invoice",
+        "original": "Original", "copy": "Copy",
+        "methods": {"przelew": "bank transfer", "gotówka": "cash", "karta": "card"},
+    },
+}

@@ -57,7 +57,7 @@ def import_invoices(db: Session, data: dict) -> dict:
         inv = Invoice(
             status=InvoiceStatus.issued, kind="VAT", source="import", vat_method="rate", number=number,
             year=year, seq=seq, issue_date=issue, sale_date=date.fromisoformat(f.get("sale_date") or f["issue_date"]),
-            place_of_issue=f.get("place", company.place_of_issue), currency=f.get("currency", "PLN"),
+            language=f.get("language", "pl"), place_of_issue=f.get("place", company.place_of_issue), currency=f.get("currency", "PLN"),
             fx_rate=Decimal(f["fx_rate"]) if f.get("fx_rate") else None, fx_note=f.get("fx_note", ""),
             buyer=buyer, seller_snapshot=seller, buyer_snapshot=buyer_snapshot(buyer),
             payment_method=PaymentMethod(f.get("payment_method", "przelew")),

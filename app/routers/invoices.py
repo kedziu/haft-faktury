@@ -35,7 +35,8 @@ def _contractors(db: Session) -> list[dict]:
     ).all())
     rows = db.scalars(select(Contractor).where(Contractor.active).order_by(Contractor.name)).all()
     return [{"id": c.id, "name": c.name, "short": c.short_name or "", "nip": c.nip or "", "city": c.city or "",
-             "street": c.street or "", "postal": c.postal_code or "", "mpp": c.split_payment, "n": counts.get(c.id, 0)}
+             "street": c.street or "", "postal": c.postal_code or "", "mpp": c.split_payment, "n": counts.get(c.id, 0),
+             "country": c.country_code or "PL"}
             for c in rows]
 
 
@@ -51,7 +52,7 @@ def _form_from_invoice(inv: Invoice) -> dict:
         "payment_method": inv.payment_method.value,
         "payment_due_date": inv.payment_due_date.isoformat() if inv.payment_due_date else "",
         "split_payment": inv.split_payment, "notes": inv.notes, "items": items,
-        "currency": inv.currency, "fx_rate": f"{inv.fx_rate:.4f}" if inv.fx_rate else "", "fx_note": inv.fx_note,
+        "language": inv.language, "currency": inv.currency, "fx_rate": f"{inv.fx_rate:.4f}" if inv.fx_rate else "", "fx_note": inv.fx_note,
     }
 
 
@@ -69,7 +70,7 @@ async def _read_form(request: Request) -> dict:
         "sale_date": f.get("sale_date", ""), "place_of_issue": f.get("place_of_issue", ""),
         "payment_method": f.get("payment_method", "przelew"), "payment_due_date": f.get("payment_due_date", ""),
         "split_payment": f.get("split_payment") == "on", "notes": f.get("notes", ""), "items": items,
-        "currency": f.get("currency", "PLN"), "fx_rate": f.get("fx_rate", ""), "fx_note": f.get("fx_note", ""),
+        "language": f.get("language", "pl"), "currency": f.get("currency", "PLN"), "fx_rate": f.get("fx_rate", ""), "fx_note": f.get("fx_note", ""),
     }
 
 
@@ -91,7 +92,7 @@ def _apply_form(db: Session, inv: Invoice, form: dict) -> Invoice:
         payment_method=PaymentMethod(form["payment_method"]),
         payment_due_date=parse_optional_date(form["payment_due_date"], "termin płatności"),
         split_payment=form["split_payment"], notes=form["notes"].strip(),
-        currency=form.get("currency") or "PLN",
+        currency=form.get("currency") or "PLN", language=form.get("language") or "pl",
         fx_rate=parse_decimal(form["fx_rate"], "kurs") if form.get("fx_rate", "").strip() else None,
         fx_note=form.get("fx_note", "").strip(),
     )

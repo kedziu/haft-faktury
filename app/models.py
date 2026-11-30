@@ -118,6 +118,7 @@ class Invoice(Base):
     place_of_issue: Mapped[str] = mapped_column(String(100), default="")  # P_1M
     currency: Mapped[str] = mapped_column(String(3), default="PLN")
     fx_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))  # kurs NBP do przeliczenia VAT na PLN
+    language: Mapped[str] = mapped_column(String(2), default="pl", server_default="pl")  # język wydruku: pl | en
     fx_note: Mapped[str] = mapped_column(String(200), default="", server_default="")  # np. "Kurs NBP 219/A/NBP/2026 z 10.11.2026"
 
     buyer_id: Mapped[int | None] = mapped_column(ForeignKey("contractors.id", ondelete="SET NULL"))

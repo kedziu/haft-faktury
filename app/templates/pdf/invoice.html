@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="{{ inv.language or 'pl' }}">
 <head>
 <meta charset="utf-8">
-<title>Faktura {{ inv.kind }} nr {{ inv.number or "SZKIC" }}</title>
+<title>{{ t.invoice }} {{ inv.number or "DRAFT" }}</title>
 <style>
   @page {
     size: A4; margin: 14mm 14mm 18mm 14mm;
     @bottom-left { content: "{{ inv.issue_date.isoformat() }}"; font-size: 7.5pt; color: #6b6b70; font-family: "DejaVu Sans", sans-serif; }
-    @bottom-center { content: "{{ copy_label }} · strona " counter(page) "/" counter(pages); font-size: 7.5pt; color: #6b6b70; font-family: "DejaVu Sans", sans-serif; }
-    @bottom-right { content: "Faktura {{ inv.number or 'SZKIC' }}"; font-size: 7.5pt; color: #6b6b70; font-family: "DejaVu Sans", sans-serif; }
+    @bottom-center { content: "{{ copy_label }} · {{ t.page }} " counter(page) "/" counter(pages); font-size: 7.5pt; color: #6b6b70; font-family: "DejaVu Sans", sans-serif; }
+    @bottom-right { content: "{{ t.invoice }} {{ inv.number or 'DRAFT' }}"; font-size: 7.5pt; color: #6b6b70; font-family: "DejaVu Sans", sans-serif; }
   }
   * { box-sizing: border-box; }
   :root { --accent: #b3122e; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e4e7; }
@@ -61,9 +61,9 @@
 <body>
   <div class="title">
     <div>
-      <h1><span class="kind">Faktura</span> {{ inv.number or "—" }}</h1>
-      <div class="sub">{{ inv.kind }}{% if inv.split_payment %} · mechanizm podzielonej płatności{% endif %}{% if inv.ksef_number %} · KSeF: {{ inv.ksef_number }}{% endif %}</div>
-      {% if not inv.number %}<div class="draft">SZKIC — dokument nie jest fakturą</div>{% endif %}
+      <h1><span class="kind">{{ t.invoice }}</span> {{ inv.number or "—" }}</h1>
+      <div class="sub">{{ inv.kind }}{% if inv.split_payment %} · {{ t.split }}{% endif %}{% if inv.ksef_number %} · KSeF: {{ inv.ksef_number }}{% endif %}</div>
+      {% if not inv.number %}<div class="draft">{{ t.draft }}</div>{% endif %}
       {% if logo_uri %}<div class="logo"><img src="{{ logo_uri }}" alt="logo"></div>{% endif %}
       {% if seller.tagline %}<div class="sub">{{ seller.tagline | replace("\n", "<br>") | safe }}</div>{% endif %}
     </div>
@@ -72,44 +72,44 @@
 
   <div class="cols">
     <div class="card">
-      <h2>Sprzedawca</h2>
+      <h2>{{ t.seller }}</h2>
       <div class="name">{{ seller.name }}</div>
       {{ seller.street }}<br>{{ seller.postal_code }} {{ seller.city }}
       {% if seller.country_code and seller.country_code != "PL" %}<br>{{ seller.country_code }}{% endif %}
-      {% if seller.nip %}<br>NIP {{ seller.nip }}{% endif %}
-      {% if seller.phone %}<br>Tel. {{ seller.phone }}{% endif %}
+      {% if seller.nip %}<br>{{ t.tax_id }} {{ seller.nip }}{% endif %}
+      {% if seller.phone %}<br>{{ t.tel }} {{ seller.phone }}{% endif %}
       {% if seller.email %}<br>{{ seller.email }}{% endif %}
     </div>
     <div class="card">
-      <h2>Nabywca</h2>
+      <h2>{{ t.buyer }}</h2>
       <div class="name">{{ buyer.name }}</div>
       {{ buyer.street }}<br>{{ buyer.postal_code }} {{ buyer.city }}
       {% if buyer.country_code and buyer.country_code != "PL" %}<br>{{ buyer.country_code }}{% endif %}
-      {% if buyer.nip %}<br>NIP {{ buyer.nip }}{% endif %}
-      {% if buyer.vat_ue %}<br>VAT UE {{ buyer.vat_ue }}{% endif %}
+      {% if buyer.nip %}<br>{{ t.tax_id }} {{ buyer.nip }}{% endif %}
+      {% if buyer.vat_ue %}<br>{{ t.vat_eu }} {{ buyer.vat_ue }}{% endif %}
     </div>
   </div>
 
   <div class="card">
-    <h2>Daty i płatność</h2>
+    <h2>{{ t.dates }}</h2>
     <table class="kv">
-      <tr><td class="k">Wystawienia</td><td>{{ inv.issue_date.isoformat() }}{% if inv.place_of_issue %} · {{ inv.place_of_issue }}{% endif %}</td></tr>
-      <tr><td class="k">Sprzedaży</td><td>{{ inv.sale_date.isoformat() }}</td></tr>
-      <tr><td class="k">Forma</td><td>{{ inv.payment_method.value }}</td></tr>
-      <tr><td class="k">Termin</td><td>{% if inv.payment_due_date %}{{ inv.payment_due_date.isoformat() }}{% if payment_days is not none %} ({{ payment_days }} dni){% endif %}{% else %}—{% endif %}</td></tr>
+      <tr><td class="k">{{ t.issue_date }}</td><td>{{ inv.issue_date.isoformat() }}{% if inv.place_of_issue %} · {{ inv.place_of_issue }}{% endif %}</td></tr>
+      <tr><td class="k">{{ t.sale_date }}</td><td>{{ inv.sale_date.isoformat() }}</td></tr>
+      <tr><td class="k">{{ t.method }}</td><td>{{ t.methods[inv.payment_method.value] }}</td></tr>
+      <tr><td class="k">{{ t.due }}</td><td>{% if inv.payment_due_date %}{{ inv.payment_due_date.isoformat() }}{% if payment_days is not none %} ({{ payment_days }} {{ t.days }}){% endif %}{% else %}—{% endif %}</td></tr>
       {% if inv.payment_method.value == "przelew" and seller.bank_account %}
-      {% if seller.bank_name %}<tr><td class="k">Bank</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
-      <tr><td class="k">Nr konta</td><td>{{ seller.bank_account | nrb }}</td></tr>
-      {% if inv.split_payment and seller.vat_bank_account %}<tr><td class="k">Rachunek VAT</td><td>{{ seller.vat_bank_account | nrb }}</td></tr>{% endif %}
+      {% if seller.bank_name %}<tr><td class="k">{{ t.bank }}</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
+      <tr><td class="k">{{ t.account }}</td><td>{{ seller.bank_account | nrb }}</td></tr>
+      {% if inv.split_payment and seller.vat_bank_account %}<tr><td class="k">{{ t.vat_account }}</td><td>{{ seller.vat_bank_account | nrb }}</td></tr>{% endif %}
       {% endif %}
     </table>
   </div>
 
   <div class="card">
-    <h2>Pozycje</h2>
+    <h2>{{ t.lines }}</h2>
     <table class="items">
       <thead><tr>
-        <th class="l">Lp.</th><th class="l">Nazwa</th><th>Ilość</th><th>Cena netto</th><th>VAT</th><th>Netto</th><th>VAT</th><th>Brutto</th>
+        <th class="l">{{ t.no }}</th><th class="l">{{ t.name }}</th><th>{{ t.qty }}</th><th>{{ t.unit_price }}</th><th>{{ t.vat }}</th><th>{{ t.net }}</th><th>{{ t.vat }}</th><th>{{ t.gross }}</th>
       </tr></thead>
       <tbody>
       {% for it in inv.items %}
@@ -123,23 +123,23 @@
       {% for r in rate_rows if rate_rows|length > 1 %}
         <tr class="rate"><td colspan="4"></td><td>{{ r.label }}</td><td>{{ r.net | money(inv.currency) }}</td><td>{{ r.vat | money(inv.currency) }}</td><td>{{ r.gross | money(inv.currency) }}</td></tr>
       {% endfor %}
-        <tr class="total"><td colspan="4"></td><td>Razem</td><td>{{ total_net | money(inv.currency) }}</td><td>{{ total_vat | money(inv.currency) }}</td><td class="grand">{{ total_gross | money(inv.currency) }}</td></tr>
+        <tr class="total"><td colspan="4"></td><td>{{ t.total }}</td><td>{{ total_net | money(inv.currency) }}</td><td>{{ total_vat | money(inv.currency) }}</td><td class="grand">{{ total_gross | money(inv.currency) }}</td></tr>
       </tbody>
     </table>
     {% if inv.currency != "PLN" and inv.fx_rate and total_vat > 0 %}
-    <div class="note">{% if inv.fx_note %}{{ inv.fx_note }}: {% endif %}1 {{ inv.currency }} = {{ "%.4f"|format(inv.fx_rate) }} PLN · VAT w PLN: <b>{{ vat_pln | money("PLN") }}</b></div>
+    <div class="note">{% if inv.fx_note %}{{ inv.fx_note }}: {% endif %}1 {{ inv.currency }} = {{ "%.4f"|format(inv.fx_rate) }} PLN · {{ t.rate_info }}: <b>{{ vat_pln | money("PLN") }}</b></div>
     {% endif %}
-    <div class="note">Słownie: {{ in_words }}</div>
-    {% if inv.notes %}<div class="note">Uwagi: <i>{{ inv.notes | replace("\n", "<br>") | safe }}</i></div>{% endif %}
+    <div class="note">{{ t.in_words }}: {{ in_words }}</div>
+    {% if inv.notes %}<div class="note">{{ t.notes }}: <i>{{ inv.notes | replace("\n", "<br>") | safe }}</i></div>{% endif %}
   </div>
 
 
   <div class="sign">
-    <div class="s"><div class="who">{{ seller.issuer_name }}</div>Osoba upoważniona do wystawienia</div>
+    <div class="s"><div class="who">{{ seller.issuer_name }}</div>{{ t.issued_by }}</div>
     {% if qr_svg %}
-    <div class="qr"><img src="{{ qr_svg }}" alt="QR KSeF"><br>Link weryfikacyjny KSeF:<br><a href="{{ ksef_qr_url }}">{{ ksef_qr_url }}</a></div>
+    <div class="qr"><img src="{{ qr_svg }}" alt="QR KSeF"><br>{{ t.qr }}<br><a href="{{ ksef_qr_url }}">{{ ksef_qr_url }}</a></div>
     {% endif %}
-    <div class="s"><div class="who">&nbsp;</div>Osoba upoważniona do odbioru</div>
+    <div class="s"><div class="who">&nbsp;</div>{{ t.received_by }}</div>
   </div>
 </body>
 </html>
