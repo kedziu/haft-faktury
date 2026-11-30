@@ -18,6 +18,7 @@
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
   python -m app.cli google-auth-url                            # adres logowania do Google (Drive + Sheets)
   python -m app.cli google-auth-code "http://localhost/?code=…" # zapisuje token po zalogowaniu
+  python -m app.cli gdrive-sync [--dry-run]                    # wysyła na Dysk faktury 2026+ (PDF, notatka .md, wiersz w arkuszu)
   python -m app.cli google-check                               # test: czyta arkusz vault-osobiste
 """
 import argparse
@@ -67,6 +68,8 @@ def main(argv=None):
     ga = sub.add_parser("google-auth-code")
     ga.add_argument("redirected", help="adres z paska po zalogowaniu (http://localhost/?code=…) lub sam kod")
     sub.add_parser("google-check")
+    gs = sub.add_parser("gdrive-sync")
+    gs.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostałoby zrobione")
     sp = sub.add_parser("set-project")
     sp.add_argument("name_contains")
     sp.add_argument("project")
@@ -342,6 +345,14 @@ def main(argv=None):
         from .services import google
         google.exchange_code(args.redirected)
         print("Token Google zapisany w secrets/google_token.json")
+    elif args.cmd == "gdrive-sync":
+        from .db import SessionLocal
+        from .services import gdrive_sync
+        with SessionLocal() as db:
+            reps = gdrive_sync.sync_all(db, dry_run=args.dry_run)
+        for r in reps:
+            print(f"{r.number}: " + ("BŁĄD " + r.error if r.error else "; ".join(r.actions)))
+        print(f"Razem: {len(reps)} faktur" + (" (podgląd, nic nie zapisano)" if args.dry_run else ""))
     elif args.cmd == "google-check":
         from .services import google
         ss = "13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M"  # vault-osobiste

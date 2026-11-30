@@ -230,10 +230,26 @@ def issue(invoice_id: int, request: Request, db: Session = Depends(get_db)):
         db.commit()
         if inv.ksef_status.value == "pending":
             ksef_sync.send_now_in_background(inv.id)
+        import threading
+        from ..services import gdrive_sync
+        threading.Thread(target=gdrive_sync.sync_in_background, args=(inv.id,), daemon=True).start()
         flash(request, f"Wystawiono fakturę {inv.number}.")
     except ValueError as e:
         db.rollback()
         flash(request, str(e), "bad")
+    return redirect(f"/invoices/{invoice_id}")
+
+
+@router.post("/invoices/{invoice_id}/gdrive")
+def gdrive_send(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    from ..services import gdrive_sync
+    inv = _get(db, invoice_id)
+    if not gdrive_sync.eligible(inv):
+        flash(request, "Na Dysk trafiają wystawione faktury od 2026 roku.", "bad")
+    else:
+        rep = gdrive_sync.sync_invoice(db, inv)
+        flash(request, ("Błąd wysyłki na Dysk: " + rep.error) if rep.error else "Faktura jest na Dysku Google: " + "; ".join(rep.actions),
+              "bad" if rep.error else "ok")
     return redirect(f"/invoices/{invoice_id}")
 
 

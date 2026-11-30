@@ -78,7 +78,14 @@
 </section>
 
 <section class="card">
-  <h2>KSeF</h2>
+  {% if inv.status.value == 'issued' and inv.issue_date.year >= 2026 %}
+<h2>Dysk Google</h2>
+<p>{% if inv.gdrive_synced_at %}<span class="badge ok">Na Dysku</span> <a href="https://drive.google.com/file/d/{{ inv.gdrive_pdf_id }}/view" target="_blank" rel="noopener">PDF</a> · {{ inv.gdrive_synced_at.strftime('%d.%m.%Y %H:%M') }}
+{% elif inv.gdrive_error %}<span class="badge bad">Błąd wysyłki</span> <span class="muted">{{ inv.gdrive_error }}</span>
+{% else %}<span class="badge warn">Jeszcze nie wysłano</span>{% endif %}
+<form method="post" action="/invoices/{{ inv.id }}/gdrive" class="inline"><button class="btn">{{ 'Wyślij ponownie' if inv.gdrive_synced_at else 'Wyślij na Dysk' }}</button></form></p>
+{% endif %}
+<h2>KSeF</h2>
   {% if inv.ksef_status.value == "accepted" or inv.ksef_number %}
     <p><span class="badge ok">Przyjęta w KSeF</span> Numer KSeF: <b>{{ inv.ksef_number }}</b></p>
     {% if inv.ksef_upo %}<p><a href="/invoices/{{ inv.id }}/upo.xml">Pobierz UPO</a></p>{% endif %}

@@ -104,3 +104,59 @@ def sheet_links(spreadsheet_id: str, rng: str) -> list[list]:
     """Formuły (np. HYPERLINK) zakresu — do wyciągania linków do plików."""
     d = _get(f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}/values/{rng}", valueRenderOption="FORMULA")
     return d.get("values", [])
+
+
+# --- zapis (Drive + Sheets) ---------------------------------------------------
+
+def _req(method: str, url: str, **kw) -> dict:
+    r = requests.request(method, url, headers={"Authorization": f"Bearer {access_token()}", **kw.pop("headers", {})},
+                         timeout=60, **kw)
+    if r.status_code not in (200, 201):
+        raise GoogleError(f"Google API {r.status_code}: {r.text[:300]}")
+    return r.json() if r.text else {}
+
+
+def drive_list(name: str, parent: str) -> list[dict]:
+    q = "name = '%s' and '%s' in parents and trashed = false" % (name.replace("'", "\\'"), parent)
+    return _get("https://www.googleapis.com/drive/v3/files", q=q, fields="files(id,name,size,mimeType)").get("files", [])
+
+
+def drive_folder(name: str, parent: str) -> str:
+    """Id podfolderu o danej nazwie (tworzy, gdy go brak)."""
+    q = "name = '%s' and '%s' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'" % (name, parent)
+    found = _get("https://www.googleapis.com/drive/v3/files", q=q, fields="files(id)").get("files", [])
+    if found:
+        return found[0]["id"]
+    d = _req("POST", "https://www.googleapis.com/drive/v3/files", json={
+        "name": name, "parents": [parent], "mimeType": "application/vnd.google-apps.folder"})
+    return d["id"]
+
+
+def drive_upload(name: str, data: bytes, mime: str, parent: str) -> dict:
+    boundary = "vaultkontener7f3a"
+    meta = json.dumps({"name": name, "parents": [parent]})
+    body = (f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n"
+            f"--{boundary}\r\nContent-Type: {mime}\r\n\r\n").encode() + data + f"\r\n--{boundary}--".encode()
+    return _req("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size",
+                data=body, headers={"Content-Type": f"multipart/related; boundary={boundary}"})
+
+
+def sheet_gid(spreadsheet_id: str, title: str) -> int:
+    d = _get(f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}", fields="sheets.properties(sheetId,title)")
+    for s in d.get("sheets", []):
+        if s["properties"]["title"] == title:
+            return s["properties"]["sheetId"]
+    raise GoogleError(f"Brak zakładki {title}")
+
+
+def sheet_insert_row(spreadsheet_id: str, gid: int, index0: int) -> None:
+    """Wstawia pusty wiersz przed wierszem o indeksie 0-based index0."""
+    _req("POST", f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}:batchUpdate", json={"requests": [
+        {"insertDimension": {"range": {"sheetId": gid, "dimension": "ROWS", "startIndex": index0, "endIndex": index0 + 1},
+                             "inheritFromBefore": False}}]})
+
+
+def sheet_update(spreadsheet_id: str, rng: str, values: list[list], raw: bool = True) -> None:
+    from urllib.parse import quote
+    _req("PUT", f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}/values/{quote(rng)}"
+                f"?valueInputOption={'RAW' if raw else 'USER_ENTERED'}", json={"values": values})

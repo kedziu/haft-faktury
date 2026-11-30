@@ -154,6 +154,9 @@ class Invoice(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
     issued_at: Mapped[datetime | None] = mapped_column(DateTime)
+    gdrive_pdf_id: Mapped[str | None] = mapped_column(String(64))   # plik faktury na Dysku Google (od 2026)
+    gdrive_synced_at: Mapped[datetime | None] = mapped_column(DateTime)
+    gdrive_error: Mapped[str] = mapped_column(Text, default="", server_default="")
 
     items: Mapped[list[InvoiceItem]] = relationship(
         back_populates="invoice", cascade="all, delete-orphan", order_by="InvoiceItem.position"
