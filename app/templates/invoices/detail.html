@@ -93,7 +93,7 @@
   </table>
   {% endif %}
   {% if inv.amount_due > 0 %}
-  <div class="row actions" style="justify-content:flex-end">
+  <div class="row actions" style="justify-content:flex-end;padding-right:.5rem">
     <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary pay">Opłacona w całości</button></form>
   </div>
   {% endif %}
