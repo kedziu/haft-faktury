@@ -69,6 +69,8 @@ def main(argv=None):
     sl.add_argument("number")
     sl.add_argument("lang", choices=["pl", "en"])
     sub.add_parser("show-bank")
+    vf = sub.add_parser("validate-fa3", help="zbuduj XML FA(3) faktury i sprawdź ze schematem (bez wysyłki)")
+    vf.add_argument("number")
     sd = sub.add_parser("set-due-days")
     sd.add_argument("days", type=int)
     ij = sub.add_parser("import-json")
@@ -159,6 +161,22 @@ def main(argv=None):
                 print("(dry-run — nic nie zapisano)")
             else:
                 db.commit()
+    elif args.cmd == "validate-fa3":
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Invoice
+        from .ksef.fa3 import build_fa3_xml, validate
+        from .services.invoices import seller_snapshot, get_company
+        with SessionLocal() as db:
+            inv = db.scalar(select(Invoice).where(Invoice.number == args.number))
+            if inv is None:
+                sys.exit(f"Nie ma faktury {args.number}")
+            if inv.ksef_xml is None:
+                inv.seller_snapshot = seller_snapshot(get_company(db))
+            errors = validate(build_fa3_xml(inv))
+            db.rollback()
+            print("XML zgodny ze schematem FA(3)" if not errors else "BŁĘDY: " + "; ".join(errors[:5]))
+            print(f"Faktura {inv.number}: {inv.total_gross} {inv.currency}, nabywca {inv.buyer_snapshot['name']}, KSeF: {inv.ksef_status.value}")
     elif args.cmd == "show-bank":
         from sqlalchemy import select
         from .db import SessionLocal
