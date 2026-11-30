@@ -10,7 +10,7 @@ from . import google
 
 SHEET_ID = "13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M"  # vault-osobiste
 TTL = 60  # s — cache odczytu, żeby nie pytać Google przy każdym kliknięciu
-_cache: dict[str, tuple[float, list]] = {}
+_cache: dict[tuple[str, str], tuple[float, tuple]] = {}
 _FILE_ID = re.compile(r"/d/([\w-]+)|[?&]id=([\w-]+)")
 
 
@@ -62,14 +62,14 @@ def link_url(formula: str) -> str:
     return m.group(1) if m else ""
 
 
-def _table(tab: str, refresh: bool = False) -> tuple[list[dict], list[dict]]:
+def _table(tab: str, refresh: bool = False, sheet_id: str = SHEET_ID) -> tuple[list[dict], list[dict]]:
     """(wiersze jako słowniki nagłówek→tekst, to samo dla formuł); kolumny szukane po nagłówkach w wierszu 1."""
     now = time.time()
-    hit = _cache.get(tab)
+    hit = _cache.get((sheet_id, tab))
     if hit and not refresh and now - hit[0] < TTL:
         return hit[1]
-    shown = google.sheet_values(SHEET_ID, f"{tab}!A1:L2000")
-    forms = google.sheet_links(SHEET_ID, f"{tab}!A1:L2000")
+    shown = google.sheet_values(sheet_id, f"{tab}!A1:L2000")
+    forms = google.sheet_links(sheet_id, f"{tab}!A1:L2000")
     head = [h.strip().lower() for h in (shown[0] if shown else [])]
 
     def to_dicts(rows):
@@ -79,7 +79,7 @@ def _table(tab: str, refresh: bool = False) -> tuple[list[dict], list[dict]]:
             out.append(d)
         return out
     res = (to_dicts(shown), to_dicts(forms))
-    _cache[tab] = (now, res)
+    _cache[(sheet_id, tab)] = (now, res)
     return res
 
 

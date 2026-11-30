@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Dom{% endblock %}
+{% block content %}
+{% macro filelink(url, name) %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name or 'plik' }}</a>{% elif name %}<span class="muted">{{ name }}</span>{% endif %}{% endmacro %}
+<div class="row between"><h1>Dom</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
+<div class="row">
+  {% for k, label in tabs %}<a href="?tab={{ k }}" class="btn {{ 'primary' if k == tab }}">{{ label }}</a>{% endfor %}
+  <form method="get" class="row inline">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    {% if tab == 'rachunki' %}<select name="prop" onchange="this.form.submit()"><option value="">wszystkie nieruchomości</option>{% for p in props %}<option {{ 'selected' if p == prop }}>{{ p }}</option>{% endfor %}</select>{% endif %}
+    {% if tab in ('todo', 'tobuy') %}<select name="show" onchange="this.form.submit()"><option value="active" {{ 'selected' if show == 'active' }}>aktywne</option><option value="done" {{ 'selected' if show == 'done' }}>zrobione</option><option value="all" {{ 'selected' if show == 'all' }}>wszystkie</option></select>{% endif %}
+    <input name="q" value="{{ q }}" placeholder="szukaj…">
+  </form>
+</div>
+{% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
+
+{% if tab == 'rachunki' %}
+<div class="stats"><div><span>Do zapłaty</span><b>{{ unpaid }}</b></div><div><span>Suma do zapłaty</span><b>{{ '%.2f' % unpaid_sum }} zł</b></div></div>
+<table class="list"><thead><tr><th>Data</th><th>Nieruchomość</th><th>Kontrahent</th><th>Numer</th><th class="r">Kwota</th><th>Status</th><th>Plik</th></tr></thead><tbody>
+{% for b in items %}<tr><td>{{ b.day_raw }}</td><td>{{ b.prop }}</td><td>{{ b.vendor }}</td><td>{{ b.number }}</td><td class="r">{{ b.amount }}</td>
+<td>{% if b.paid %}<span class="badge ok">opłacone</span>{% else %}<span class="badge warn">do zapłaty</span>{% endif %}</td><td>{{ filelink(b.url, b.file) }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">Brak rachunków.</td></tr>{% endfor %}</tbody></table>
+
+{% elif tab in ('umowy', 'auto') %}
+<table class="list"><thead><tr>{% if tab == 'umowy' %}<th>Obiekt</th>{% endif %}<th>Dokument</th><th>Ważne do</th><th>Pozostało</th><th>Plik</th></tr></thead><tbody>
+{% for d in items %}<tr>{% if tab == 'umowy' %}<td>{{ d.area }}</td>{% endif %}<td>{{ d.name }}</td><td>{{ d.valid_raw }}</td>
+<td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ filelink(d.url, d.file) }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
+
+{% elif tab in ('todo', 'tobuy') %}
+<table class="list"><thead><tr><th>#</th><th>{{ 'Zadanie' if tab == 'todo' else 'Pozycja' }}</th><th>Szczegóły</th><th>Priorytet</th><th>Status</th></tr></thead><tbody>
+{% for i in items %}<tr><td>{{ i.n }}</td><td>{{ i.text }}</td><td class="muted">{{ i.details }}</td>
+<td>{% if i.active %}<span class="badge {{ 'bad' if i.priority == 'high' else '' }}">{{ i.priority }}</span>{% endif %}</td>
+<td>{% if i.active %}<span class="badge warn">aktywne</span>{% else %}<span class="badge ok">{{ i.done_raw }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
+
+{% else %}
+<table class="list"><thead><tr><th>Medium</th><th>Obiekt</th><th>Okres</th><th class="r">Zużycie</th><th class="r">Oddane (kWh)</th><th class="r">Magazyn (kWh)</th><th>Faktura</th><th>Uwagi</th></tr></thead><tbody>
+{% for m in items %}<tr><td>{{ m['medium'] }}</td><td>{{ m['obiekt'] }}</td><td>{{ m['okres od'] }} – {{ m['okres do'] }}</td><td class="r">{{ m['zużycie'] }} {{ m['jednostka'] }}</td>
+<td class="r">{{ m['oddane do sieci (kwh)'] }}</td><td class="r">{{ m['magazyn po (kwh)'] }}</td><td>{{ m['faktura'] }}</td><td class="muted">{{ m['uwagi'] }}</td></tr>
+{% else %}<tr><td colspan="8" class="empty">Brak odczytów.</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+<p class="muted">Dane czytane na żywo z arkusza vault-dom w Google (tylko odczyt, bufor 1 min). Edycja i dopisywanie nadal w Google / aplikacji vault.</p>
+{% endblock %}
