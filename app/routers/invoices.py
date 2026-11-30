@@ -270,15 +270,6 @@ def mark_paid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     return redirect(f"/invoices/{invoice_id}")
 
 
-@router.post("/invoices/{invoice_id}/mark-unpaid")
-def mark_unpaid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
-    inv = _get(db, invoice_id)
-    inv.paid = False
-    db.commit()
-    flash(request, "Oznaczono jako nieopłaconą.")
-    return redirect(f"/invoices/{invoice_id}")
-
-
 @router.post("/invoices/{invoice_id}/delete")
 def delete_draft(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)

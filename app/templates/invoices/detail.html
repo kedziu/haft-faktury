@@ -70,8 +70,7 @@
   <div class="row between">
     <h2>Płatność</h2>
     {% if inv.paid %}
-    <div class="row"><span class="badge ok">Opłacona</span>
-      <form method="post" action="/invoices/{{ inv.id }}/mark-unpaid" class="inline"><button class="link">oznacz jako nieopłaconą</button></form></div>
+    <span class="badge ok">Opłacona</span>
     {% else %}
     <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary pay">Opłacona</button></form>
     {% endif %}

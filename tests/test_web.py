@@ -104,7 +104,7 @@ def test_settings_account_currency_saved_and_shown(logged_in, db):
 from decimal import Decimal as D
 
 
-def test_mark_paid_and_unpaid(logged_in, db, company, buyer):
+def test_mark_paid(logged_in, db, company, buyer):
     from tests.test_invoices import make_draft
     inv = make_draft(db, buyer)
     __import__("app.services.invoices", fromlist=["issue"]).issue(db, inv)
@@ -113,6 +113,3 @@ def test_mark_paid_and_unpaid(logged_in, db, company, buyer):
     logged_in.post(f"/invoices/{inv.id}/mark-paid", follow_redirects=False)
     db.expire_all()
     assert inv.paid and inv.payment_status == "paid"
-    logged_in.post(f"/invoices/{inv.id}/mark-unpaid", follow_redirects=False)
-    db.expire_all()
-    assert not inv.paid
