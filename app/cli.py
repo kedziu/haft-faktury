@@ -80,6 +80,8 @@ def main(argv=None):
     it_.add_argument("path")
     wt = sub.add_parser("wipe-taxes", help="usuń okresy podatkowe sprzed podanego roku")
     wt.add_argument("--before", type=int, required=True)
+    sf = sub.add_parser("set-fx", help="uzupełnij kurs NBP (dzień przed datą sprzedaży) na fakturze w obcej walucie")
+    sf.add_argument("number")
     sub.add_parser("show-bank")
     vf = sub.add_parser("validate-fa3", help="zbuduj XML FA(3) faktury i sprawdź ze schematem (bez wysyłki)")
     vf.add_argument("number")
@@ -254,6 +256,21 @@ def main(argv=None):
             n = db.execute(delete(TaxPeriod).where(TaxPeriod.period < f"{args.before:04d}")).rowcount
             db.commit()
             print(f"Usunięto okresów sprzed {args.before}: {n}")
+    elif args.cmd == "set-fx":
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Invoice
+        from .services import nbp
+        with SessionLocal() as db:
+            inv = db.scalar(select(Invoice).where(Invoice.number == args.number))
+            if inv is None:
+                sys.exit(f"Nie ma faktury {args.number}")
+            if inv.currency == "PLN":
+                sys.exit("Faktura jest w PLN.")
+            r = nbp.fetch_rate(inv.currency, inv.sale_date)
+            inv.fx_rate, inv.fx_note = r.rate, r.note
+            db.commit()
+            print(f"{inv.number}: 1 {inv.currency} = {r.rate} PLN ({r.note})")
     elif args.cmd == "show-bank":
         from sqlalchemy import select
         from .db import SessionLocal
