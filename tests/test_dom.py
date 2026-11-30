@@ -40,3 +40,8 @@ def test_pages(logged_in, monkeypatch):
     assert "ORLEN" in logged_in.get("/dom").text
     assert "wys" in logged_in.get("/dom?tab=todo").text and "stare" not in logged_in.get("/dom?tab=todo").text
     assert "OC" in logged_in.get("/dom?tab=auto").text
+
+
+def test_dom_filter_chips(logged_in, monkeypatch):
+    html = logged_in.get("/dom?tab=rachunki").text
+    assert "chipfilter.js" in html and "prop" not in html.split("<table")[0].replace("Nieruchomość", "")
