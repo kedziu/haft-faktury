@@ -154,8 +154,18 @@ def main(argv=None):
             nip = get_company(db).nip
         print(f"Środowisko: {settings.ksef_env}, NIP: {nip}, token: {'ustawiony' if settings.ksef_token else 'BRAK'}")
         gw = SdkGateway(nip)
-        gw._auth()
+        auth = gw._auth()
         print("OK — uwierzytelnienie tokenem działa.")
+        from datetime import datetime, timedelta
+        from ksef2.models import InvoicesFilter
+        now = datetime.now()
+        for role in ("seller", "buyer"):
+            try:
+                f = InvoicesFilter(role=role, date_type="issue_date", date_from=now - timedelta(days=89), date_to=now)
+                n = sum(1 for _ in auth.invoices.search(f))
+                print(f"Faktury (rola: {role}) z ostatnich 89 dni: {n}")
+            except Exception as e:
+                print(f"Zapytanie o faktury (rola: {role}) nie powiodło się: {type(e).__name__}: {e}")
     elif args.cmd == "wipe-data":
         from .db import SessionLocal
         from .services.invoices import wipe_data
