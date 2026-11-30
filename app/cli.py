@@ -81,7 +81,7 @@ def main(argv=None):
     wt = sub.add_parser("wipe-taxes", help="usuń okresy podatkowe sprzed podanego roku")
     wt.add_argument("--before", type=int, required=True)
     sf = sub.add_parser("set-fx", help="uzupełnij kurs NBP (dzień przed datą sprzedaży) na fakturze w obcej walucie")
-    sf.add_argument("number")
+    sf.add_argument("number", help="numer faktury albo ALL (wszystkie w walucie bez kursu)")
     sub.add_parser("show-bank")
     vf = sub.add_parser("validate-fa3", help="zbuduj XML FA(3) faktury i sprawdź ze schematem (bez wysyłki)")
     vf.add_argument("number")
@@ -262,15 +262,26 @@ def main(argv=None):
         from .models import Invoice
         from .services import nbp
         with SessionLocal() as db:
-            inv = db.scalar(select(Invoice).where(Invoice.number == args.number))
-            if inv is None:
-                sys.exit(f"Nie ma faktury {args.number}")
-            if inv.currency == "PLN":
-                sys.exit("Faktura jest w PLN.")
-            r = nbp.fetch_rate(inv.currency, inv.sale_date)
-            inv.fx_rate, inv.fx_note = r.rate, r.note
-            db.commit()
-            print(f"{inv.number}: 1 {inv.currency} = {r.rate} PLN ({r.note})")
+            if args.number.upper() == "ALL":
+                invs = list(db.scalars(select(Invoice).where(Invoice.currency != "PLN", Invoice.fx_rate.is_(None),
+                                                             Invoice.ksef_xml.is_(None)).order_by(Invoice.issue_date)))
+            else:
+                one = db.scalar(select(Invoice).where(Invoice.number == args.number))
+                if one is None:
+                    sys.exit(f"Nie ma faktury {args.number}")
+                invs = [one]
+            for inv in invs:
+                if inv.currency == "PLN":
+                    print(f"{inv.number}: faktura w PLN — pomijam")
+                    continue
+                try:
+                    r = nbp.fetch_rate(inv.currency, inv.sale_date)
+                except nbp.NbpError as e:
+                    print(f"{inv.number} ({inv.issue_date}): BŁĄD {e}")
+                    continue
+                inv.fx_rate, inv.fx_note = r.rate, r.note
+                db.commit()
+                print(f"{inv.number} ({inv.issue_date}): 1 {inv.currency} = {r.rate} PLN ({r.note})")
     elif args.cmd == "show-bank":
         from sqlalchemy import select
         from .db import SessionLocal

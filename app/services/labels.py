@@ -41,7 +41,8 @@ COUNTRIES = {
     "GR": ("Grecja", "Greece"), "SI": ("Słowenia", "Slovenia"), "HR": ("Chorwacja", "Croatia"),
     "RO": ("Rumunia", "Romania"), "BG": ("Bułgaria", "Bulgaria"), "MT": ("Malta", "Malta"),
     "CY": ("Cypr", "Cyprus"), "GB": ("Wielka Brytania", "United Kingdom"), "CH": ("Szwajcaria", "Switzerland"),
-    "US": ("Stany Zjednoczone", "United States"), "IS": ("Islandia", "Iceland"),
+    "US": ("Stany Zjednoczone", "United States"), "IS": ("Islandia", "Iceland"), "EU": ("Unia Europejska", "European Union"),
+    "JP": ("Japonia", "Japan"), "VN": ("Wietnam", "Vietnam"),
 }
 
 

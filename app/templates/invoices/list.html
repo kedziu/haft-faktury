@@ -38,7 +38,7 @@
         {% if i.ksef_number or ks == "accepted" %}<span class="badge ok ksef" title="Przyjęta w KSeF: {{ i.ksef_number }}">KSeF ✓</span>
         {% elif ks == "pending" %}<span class="badge warn ksef" title="Czeka na wysłanie do KSeF">KSeF ⏳</span>
         {% elif ks == "rejected" %}<span class="badge bad ksef" title="Odrzucona przez KSeF">KSeF ✕</span>
-        {% else %}<span class="badge muted ksef" title="Nie wysłano do KSeF">KSeF</span>{% endif %}{% else %}<span class="badge muted">{{ INVOICE_STATUS[i.status.value] }}</span>{% endif %}</td>
+        {% elif i.ksef_applicable %}<span class="badge muted ksef" title="Nie wysłano do KSeF">KSeF</span>{% endif %}{% else %}<span class="badge muted">{{ INVOICE_STATUS[i.status.value] }}</span>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>

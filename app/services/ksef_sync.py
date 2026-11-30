@@ -43,6 +43,8 @@ def queue(db: Session, inv: Invoice) -> None:
     """Wstawia fakturę do kolejki wysyłki. Dozwolone dla wystawionych, jeszcze nieprzyjętych."""
     if inv.status != InvoiceStatus.issued:
         raise KsefError("Do KSeF można wysłać tylko wystawioną fakturę.")
+    if not inv.ksef_applicable:
+        raise KsefError("Faktury sprzed 2026 roku nie są wysyłane do KSeF.")
     if inv.ksef_status == KsefStatus.accepted or inv.ksef_number:
         raise KsefError("Ta faktura ma już numer KSeF.")
     inv.ksef_status = KsefStatus.pending

@@ -25,8 +25,25 @@ from .validators import normalize_nip
 NUM_RE = re.compile(r"(\d+)/(\d{4})$")
 
 
+def import_contractors(db: Session, data: dict) -> list[str]:
+    """Dodaje kontrahentów z listy "contractors" (nazwa + opcjonalnie projekt/kraj); istniejące (nazwa+projekt) pomija."""
+    added = []
+    for c in data.get("contractors", []):
+        project = c.get("project", "")
+        if db.scalar(select(Contractor).where(Contractor.name == c["name"], Contractor.project == project)):
+            continue
+        nip = normalize_nip(c.get("nip")) if c.get("nip") else None
+        db.add(Contractor(name=c["name"], nip=nip, street=c.get("street", ""), postal_code=c.get("postal_code", ""),
+                          city=c.get("city", ""), country_code=c.get("country_code", "PL"), project=project,
+                          vat_ue=c.get("vat_ue", ""), notes=c.get("notes", "")))
+        added.append(c["name"] + (f" [{project}]" if project else ""))
+    db.flush()
+    return added
+
+
 def import_invoices(db: Session, data: dict) -> dict:
     company = get_company(db)
+    contractors_added = import_contractors(db, data)
     if not company.nip:
         raise ValueError("Najpierw uzupełnij dane sprzedawcy (load-company lub Ustawienia).")
     seller = seller_snapshot(company)
@@ -43,14 +60,21 @@ def import_invoices(db: Session, data: dict) -> dict:
         nip = normalize_nip(b.get("nip")) if b.get("nip") else None
         vat_ue = (b.get("vat_ue") or "").replace(" ", "").upper()
         buyer = None
+        project = b.get("project", "")
         if nip:
-            buyer = db.scalar(select(Contractor).where(Contractor.nip == nip))
+            q = select(Contractor).where(Contractor.nip == nip)
+            if project:  # ten sam NIP może mieć osobne wpisy dla różnych projektów (np. Brunel: HKN / Baltic Power)
+                q = q.where(Contractor.project == project)
+            buyer = db.scalar(q)
+        elif not vat_ue:
+            buyer = db.scalar(select(Contractor).where(Contractor.name == b["name"], Contractor.project == project))
         elif vat_ue:
             buyer = db.scalar(select(Contractor).where(Contractor.vat_ue == vat_ue))
         if buyer is None:
             buyer = Contractor(name=b["name"], nip=nip, vat_ue=vat_ue, street=b.get("street", ""),
                                postal_code=b.get("postal_code", ""), city=b.get("city", ""),
-                               country_code=b.get("country_code", "PL"), split_payment=bool(f.get("split_payment")))
+                               country_code=b.get("country_code", "PL"), project=project,
+                               split_payment=bool(f.get("split_payment")))
             db.add(buyer)
             db.flush()
         issue = date.fromisoformat(f["issue_date"])
@@ -83,4 +107,4 @@ def import_invoices(db: Session, data: dict) -> dict:
         s.last_seq = max(s.last_seq or 0, mx)
         db.add(s)
     db.flush()
-    return {"imported": imported, "skipped": skipped, "series": series}
+    return {"imported": imported, "skipped": skipped, "series": series, "contractors": contractors_added}

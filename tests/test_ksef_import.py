@@ -59,3 +59,24 @@ def test_json_import_foreign_invoices_validate_and_number(db, company):
     assert imp(db, data)["imported"] == []  # powtórka nic nie dubluje
     from app.services.pdf import render_invoice_pdf
     assert render_invoice_pdf(b["05/2026"]).startswith(b"%PDF")
+
+
+def test_history_import_and_pre_2026_blocked_from_ksef(db, company):
+    import json
+    from pathlib import Path
+    from app.models import Invoice, KsefStatus
+    from app.services import ksef_sync
+    from app.services.json_import import import_invoices
+    data = json.loads((Path(__file__).parent.parent / "imports" / "jdg-historia.json").read_text(encoding="utf-8"))
+    res = import_invoices(db, data)
+    db.commit()
+    assert len(res["imported"]) == len(data["invoices"]) and len(res["contractors"]) == 6
+    inv = db.query(Invoice).filter_by(number="01/2023").one()
+    assert inv.paid and inv.items[0].vat_rate == "zw" and inv.total_vat == 0 and not inv.ksef_applicable
+    assert inv.buyer.project == "HKN" and inv.buyer.nip == "5992917482"
+    try:
+        ksef_sync.queue(db, inv)
+        raise AssertionError("powinno być zablokowane")
+    except ksef_sync.KsefError as e:
+        assert "sprzed 2026" in str(e)
+    assert inv.ksef_status == KsefStatus.none

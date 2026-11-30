@@ -1,0 +1,635 @@
+{
+ "contractors": [
+  {
+   "name": "Brunel Polska Sp. z o.o.",
+   "street": "ul. Graniczna 51 E",
+   "postal_code": "09-407",
+   "city": "Płock",
+   "country_code": "PL",
+   "nip": "5992917482",
+   "project": "HKN"
+  },
+  {
+   "name": "GE Japan",
+   "country_code": "JP"
+  },
+  {
+   "name": "GE Vietnam",
+   "country_code": "VN"
+  },
+  {
+   "name": "GE EU",
+   "country_code": "EU"
+  },
+  {
+   "name": "Siemens Gamesa",
+   "country_code": "PL"
+  },
+  {
+   "name": "Iberdrola/Wikinger",
+   "country_code": "EU"
+  }
+ ],
+ "invoices": [
+  {
+   "number": "01/2021",
+   "issue_date": "2021-02-28",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "14226.72",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-02-28"
+  },
+  {
+   "number": "02/2021",
+   "issue_date": "2021-03-31",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "23089.84",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-03-31"
+  },
+  {
+   "number": "03/2021",
+   "issue_date": "2021-04-30",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "23323",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-04-30"
+  },
+  {
+   "number": "04/2021",
+   "issue_date": "2021-05-31",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "22668.46",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-05-31"
+  },
+  {
+   "number": "05/2021",
+   "issue_date": "2021-06-30",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "10140",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-06-30"
+  },
+  {
+   "number": "06/2021",
+   "issue_date": "2021-07-31",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "10530",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-07-31"
+  },
+  {
+   "number": "07/2021",
+   "issue_date": "2021-08-31",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "10768",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-08-31"
+  },
+  {
+   "number": "08/2021",
+   "issue_date": "2021-09-30",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "10551.65",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-09-30"
+  },
+  {
+   "number": "09/2021",
+   "issue_date": "2021-10-31",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "42465.22",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-10-31"
+  },
+  {
+   "number": "10/2021",
+   "issue_date": "2021-11-30",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Vietnam",
+    "country_code": "VN"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "14018.4",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2021-11-30"
+  },
+  {
+   "number": "01/2022",
+   "issue_date": "2022-05-31",
+   "currency": "EUR",
+   "buyer": {
+    "name": "GE EU",
+    "country_code": "EU"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "8828.62",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2022-05-31"
+  },
+  {
+   "number": "02/2022",
+   "issue_date": "2022-06-06",
+   "currency": "EUR",
+   "buyer": {
+    "name": "GE EU",
+    "country_code": "EU"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "1948",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2022-06-06"
+  },
+  {
+   "number": "01/2023",
+   "issue_date": "2023-03-30",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "16650",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-03-30"
+  },
+  {
+   "number": "02/2023",
+   "issue_date": "2023-04-30",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "16650",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-04-30"
+  },
+  {
+   "number": "03/2023",
+   "issue_date": "2023-05-31",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "19425",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-05-31"
+  },
+  {
+   "number": "04/2023",
+   "issue_date": "2023-06-30",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "12950",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-06-30"
+  },
+  {
+   "number": "05/2023",
+   "issue_date": "2023-07-31",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "15262.5",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-07-31"
+  },
+  {
+   "number": "06/2023",
+   "issue_date": "2023-08-31",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "15725",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-08-31"
+  },
+  {
+   "number": "07/2023",
+   "issue_date": "2023-09-30",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "14800",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-09-30"
+  },
+  {
+   "number": "08/2023",
+   "issue_date": "2023-10-31",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "15725",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-10-31"
+  },
+  {
+   "number": "09/2023",
+   "issue_date": "2023-11-30",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "14800",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-11-30"
+  },
+  {
+   "number": "10/2023",
+   "issue_date": "2023-12-31",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "9250",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2023-12-31"
+  },
+  {
+   "number": "01/2024",
+   "issue_date": "2024-01-31",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "13320",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2024-01-31"
+  },
+  {
+   "number": "02/2024",
+   "issue_date": "2024-02-29",
+   "currency": "EUR",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482",
+    "project": "HKN"
+   },
+   "items": [
+    {
+     "name": "Usługi",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "15910",
+     "vat": "zw"
+    }
+   ],
+   "language": "pl",
+   "paid_on": "2024-02-29"
+  },
+  {
+   "number": "01/2025",
+   "issue_date": "2025-02-10",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Japan",
+    "country_code": "JP"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "19532.81",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2025-02-10"
+  },
+  {
+   "number": "02/2025",
+   "issue_date": "2025-03-10",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Japan",
+    "country_code": "JP"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "21504.31",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2025-03-10"
+  },
+  {
+   "number": "03/2025",
+   "issue_date": "2025-03-31",
+   "currency": "USD",
+   "buyer": {
+    "name": "GE Japan",
+    "country_code": "JP"
+   },
+   "items": [
+    {
+     "name": "Services",
+     "quantity": 1,
+     "unit": "szt.",
+     "price": "7864.97",
+     "vat": "zw"
+    }
+   ],
+   "language": "en",
+   "paid_on": "2025-03-31"
+  }
+ ]
+}

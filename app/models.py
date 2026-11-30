@@ -161,6 +161,11 @@ class Invoice(Base):
     paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
 
     @property
+    def ksef_applicable(self) -> bool:
+        """Faktury sprzed 2026 roku nie trafiają do KSeF (obowiązek zaczął się w 2026)."""
+        return self.issue_date.year >= 2026
+
+    @property
     def paid_amount(self) -> Decimal:
         return self.total_gross if self.paid else Decimal("0")
 
