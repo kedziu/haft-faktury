@@ -50,3 +50,9 @@ def test_tag_colors_distinct_for_areas():
     from app.templating import _tagn
     assert len({_tagn(a) for a in ("osobiste", "firma", "samolot", "dom")}) == 4
     assert _tagn("Samolot") == _tagn("samolot")
+
+
+def test_page_has_filter_chips(logged_in, monkeypatch):
+    _fake(monkeypatch, "2030-01-01")
+    html = logged_in.get("/osobiste").text
+    assert "chipf" in html and "data-k=" in html

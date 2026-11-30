@@ -148,3 +148,10 @@ td.neg, .neg { color: var(--bad); }
 .fbtn { display: inline-flex; align-items: center; gap: .25rem; padding: .12rem .5rem; margin-right: .3rem; border-radius: 6px;
         font-size: .75rem; font-weight: 600; letter-spacing: .02em; background: #e6f3ee; color: #17604a; border: 1px solid #cfe6dc; }
 .fbtn:hover { background: #d3ebe2; text-decoration: none; }
+
+/* filtr chipami nad tabelą */
+.chipbar { align-items: center; gap: .5rem; flex-wrap: wrap; }
+.chipbar h1 { margin-right: .5rem; }
+button.chipf { border: 0; cursor: pointer; font-family: inherit; }
+button.chipf.off { background: #e5e5e5 !important; color: #9a9a9a !important; text-decoration: line-through; }
+tr[hidden] { display: none; }
