@@ -3,7 +3,7 @@ from __future__ import annotations
 
 LABELS = {
     "pl": {
-        "invoice": "Faktura", "seller": "Sprzedawca", "buyer": "Nabywca", "tax_id": "NIP", "vat_eu": "VAT UE",
+        "invoice": "Faktura", "seller": "Sprzedawca", "buyer": "Nabywca", "tax_id": "NIP", "lang": "pl", "vat_eu": "VAT UE",
         "tel": "Tel.", "dates": "Płatność", "issue_date": "Data wystawienia", "sale_date": "Data wykonania usługi", "place": "Miejsce wystawienia", "poland": "Polska",
         "method": "Forma", "due": "Termin", "days": "dni", "bank": "Bank", "account": "Nr konta",
         "vat_account": "Rachunek VAT", "pay_net": "Do zapłaty (netto) na rachunek", "pay_vat": "Do zapłaty (VAT) na rachunek VAT", "lines": "Pozycje", "no": "Lp.", "name": "Nazwa", "qty": "Ilość",
@@ -15,7 +15,7 @@ LABELS = {
         "methods": {"przelew": "przelew", "gotówka": "gotówka", "karta": "karta"},
     },
     "en": {
-        "invoice": "Invoice", "seller": "Seller", "buyer": "Buyer", "tax_id": "Tax ID (NIP)", "vat_eu": "VAT ID",
+        "invoice": "Invoice", "seller": "Seller", "buyer": "Buyer", "tax_id": "VAT ID", "lang": "en", "vat_eu": "VAT ID",
         "tel": "Tel.", "dates": "Payment", "issue_date": "Issue date", "sale_date": "Date of service", "place": "Place of issue", "poland": "Poland",
         "method": "Payment method", "due": "Due date", "days": "days", "bank": "Bank", "account": "IBAN",
         "vat_account": "VAT account", "pay_net": "Amount due (net) to account", "pay_vat": "Amount due (VAT) to VAT account", "lines": "Items", "no": "No.", "name": "Description", "qty": "Qty",

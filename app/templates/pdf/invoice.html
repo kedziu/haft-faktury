@@ -86,7 +86,7 @@
       <div class="name">{{ seller.name }}</div>
       {{ seller.street }}<br>{{ seller.postal_code }} {{ seller.city }}
       <br>{{ country(seller.country_code) }}
-      {% if seller.nip %}<br>{{ t.tax_id }} {{ seller.nip }}{% endif %}
+      {% if seller.nip %}<br>{{ t.tax_id }} {{ ("PL" ~ seller.nip) if t.lang == "en" and seller.nip[:1].isdigit() else seller.nip }}{% endif %}
       {% if seller.phone %}<br>{{ t.tel }} {{ seller.phone }}{% endif %}
       {% if seller.email %}<br>{{ seller.email }}{% endif %}
     </div>
@@ -95,7 +95,7 @@
       <div class="name">{{ buyer.name }}</div>
       {{ buyer.street }}<br>{{ buyer.postal_code }} {{ buyer.city }}
       <br>{{ country(buyer.country_code) }}
-      {% if buyer.nip %}<br>{{ t.tax_id }} {{ buyer.nip }}{% endif %}
+      {% if buyer.nip %}<br>{{ t.tax_id }} {{ ((buyer.country_code or "PL") ~ buyer.nip) if t.lang == "en" and buyer.nip[:1].isdigit() else buyer.nip }}{% endif %}
       {% if buyer.vat_ue %}<br>{{ t.vat_eu }} {{ buyer.vat_ue }}{% endif %}
     </div>
   </div>
