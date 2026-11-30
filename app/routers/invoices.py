@@ -120,7 +120,7 @@ def _render_form(request, db, form, inv=None, error=None, status_code=200):
 @router.get("/")
 def index(request: Request, year: int | None = None, show: str = "all", db: Session = Depends(get_db)):
     year = year or date.today().year
-    q = (select(Invoice).options(selectinload(Invoice.payments))
+    q = (select(Invoice).options(selectinload(Invoice.payments), selectinload(Invoice.buyer))
          .where(extract("year", Invoice.issue_date) == year)
          .order_by(Invoice.status, Invoice.seq.desc(), Invoice.id.desc()))
     invoices = db.scalars(q).all()

@@ -15,6 +15,7 @@
   python -m app.cli import-json plik.json [--dry-run]          # import własnych faktur z JSON (np. przepisanych z arkusza)
   python -m app.cli set-due-days 7                             # domyślny termin płatności + uzupełnia brakujące terminy na wystawionych fakturach
   python -m app.cli set-language 01/2026 en                    # język wydruku wystawionej faktury (pl | en)
+  python -m app.cli set-project "Brunel" "Baltic Power"        # ustawia pole Projekt kontrahentom o nazwie zawierającej tekst
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
 """
 import argparse
@@ -64,6 +65,9 @@ def main(argv=None):
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     dt.add_argument("--allow-import", action="store_true", help="pozwól usunąć też fakturę z importu")
     sub.add_parser("ksef-check")
+    sp = sub.add_parser("set-project")
+    sp.add_argument("name_contains")
+    sp.add_argument("project")
     nb = sub.add_parser("nbp-rate")
     nb.add_argument("currency")
     nb.add_argument("sale_date", help="RRRR-MM-DD")
@@ -203,6 +207,16 @@ def main(argv=None):
         from .services.nbp import fetch_rate
         r = fetch_rate(args.currency, _d.fromisoformat(args.sale_date))
         print(f"{r.rate} — {r.note}")
+    elif args.cmd == "set-project":
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Contractor
+        with SessionLocal() as db:
+            rows = db.scalars(select(Contractor).where(Contractor.name.ilike(f"%{args.name_contains}%"))).all()
+            for c in rows:
+                c.project = args.project
+            db.commit()
+        print(f"Ustawiono projekt „{args.project}”: " + ", ".join(c.name for c in rows) if rows else "Nie znaleziono kontrahenta.")
     elif args.cmd == "ksef-check":
         from .config import settings
         from .db import SessionLocal

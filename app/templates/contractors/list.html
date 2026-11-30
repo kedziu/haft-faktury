@@ -5,15 +5,15 @@
   <h1>Kontrahenci</h1>
   <a class="btn primary" href="/contractors/new">+ Dodaj</a>
 </div>
-<form class="row search"><input name="q" value="{{ q }}" placeholder="Szukaj po nazwie, skrócie, NIP, mieście"><button class="btn">Szukaj</button></form>
+<form class="row search"><input name="q" value="{{ q }}" placeholder="Szukaj po nazwie, skrócie, NIP, projekcie, mieście"><button class="btn">Szukaj</button></form>
 {% if contractors %}
 <table class="list">
-  <thead><tr><th>Nazwa</th><th>NIP</th><th>Miasto</th><th class="r">Faktur</th><th></th></tr></thead>
+  <thead><tr><th>Nazwa</th><th>NIP</th><th>Projekt</th><th>Miasto</th><th class="r">Faktur</th><th></th></tr></thead>
   <tbody>
   {% for c in contractors %}
   <tr>
     <td><a href="/contractors/{{ c.id }}">{{ c.name }}</a>{% if c.short_name and c.short_name != c.name %} <span class="muted">· {{ c.short_name }}</span>{% endif %}{% if c.split_payment %} <span class="badge muted">MPP</span>{% endif %}</td>
-    <td>{{ c.nip or "—" }}</td><td>{{ c.city }}</td><td class="r">{{ counts.get(c.id, 0) }}</td>
+    <td>{{ c.nip or "—" }}</td><td>{{ c.project or "—" }}</td><td>{{ c.city }}</td><td class="r">{{ counts.get(c.id, 0) }}</td>
     <td class="r"><a href="/invoices/new?buyer_id={{ c.id }}">faktura →</a></td>
   </tr>
   {% endfor %}

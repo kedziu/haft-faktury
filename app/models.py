@@ -86,6 +86,7 @@ class Contractor(Base):
     city: Mapped[str] = mapped_column(String(100), default="")
     country_code: Mapped[str] = mapped_column(String(2), default="PL")
     vat_ue: Mapped[str] = mapped_column(String(20), default="", server_default="")  # numer VAT UE, np. DE273620672
+    project: Mapped[str] = mapped_column(String(100), default="", server_default="")  # projekt, którego dotyczą faktury
     email: Mapped[str] = mapped_column(String(255), default="")
     phone: Mapped[str] = mapped_column(String(50), default="")
     split_payment: Mapped[bool] = mapped_column(Boolean, default=False)

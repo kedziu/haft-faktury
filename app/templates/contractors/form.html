@@ -8,6 +8,7 @@
     <label class="wide">Nazwa pełna <input name="name" value="{{ form.name }}" required></label>
     <label>Nazwa skrócona <input name="short_name" value="{{ form.short_name }}" placeholder="do wyszukiwania"></label>
     <label>NIP <input name="nip" value="{{ form.nip }}" inputmode="numeric" placeholder="10 cyfr"></label>
+    <label>Projekt <input name="project" value="{{ form.project }}" placeholder="np. Baltic Power"></label>
     <label>Numer VAT UE <input name="vat_ue" value="{{ form.vat_ue }}" placeholder="np. DE273620672"></label>
     <label>Kraj (kod) <input name="country_code" value="{{ form.country_code or 'PL' }}" maxlength="2" placeholder="PL"></label>
     <label class="wide">Ulica i numer <input name="street" value="{{ form.street }}"></label>
