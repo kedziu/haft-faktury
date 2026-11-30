@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -70,6 +71,21 @@ async def save(period: str, request: Request, db: Session = Depends(get_db)):
         flash(request, str(e), "bad")
         return redirect(f"/taxes/{period}")
     return redirect(f"/taxes?year={period[:4]}")
+
+
+@router.post("/{period}/field/{field}")
+async def set_field(period: str, field: str, request: Request, db: Session = Depends(get_db)):
+    """Zmiana jednej kwoty (dwuklik na liście). Puste pole czyści wpis."""
+    if not PERIOD_RE.match(period) or field not in ("zus", "pit", "vat"):
+        raise HTTPException(404)
+    f = await request.form()
+    try:
+        svc.set_field(db, period, field, _dec(f.get("value")))
+        db.commit()
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(400, str(e))
+    return JSONResponse({"ok": True})
 
 
 @router.post("/{period}/paid")

@@ -91,3 +91,18 @@ def test_taxes_rows_and_pages(logged_in, db, company, buyer):
     db.expire_all()
     assert db.query(TaxPeriod).filter_by(period="2026-11").one().paid is True
     assert logged_in.get("/taxes/9999-99").status_code == 404
+
+
+def test_taxes_edit_single_field(logged_in, db, company, buyer):
+    from app.models import TaxPeriod
+    r = logged_in.post("/taxes/2026-10/field/vat", data={"value": "12 846,11"})
+    assert r.status_code == 200
+    t = db.query(TaxPeriod).filter_by(period="2026-10").one()
+    assert t.vat == D("12846.11") and t.zus is None and t.pit is None
+    assert logged_in.post("/taxes/2026-10/field/zus", data={"value": "abc"}).status_code == 400
+    assert logged_in.post("/taxes/2026-10/field/xxx", data={"value": "1"}).status_code == 404
+    logged_in.post("/taxes/2026-10/field/vat", data={"value": ""})
+    db.expire_all()
+    assert t.vat is None
+    page = logged_in.get("/taxes").text
+    assert 'data-field="vat"' in page and "edit-dlg" in page

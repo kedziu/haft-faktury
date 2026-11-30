@@ -119,19 +119,38 @@ def year_rows(db: Session, year: int, today: date | None = None) -> list[TaxRow]
         p = f"{year}-{m:02d}"
         t = stored.get(p)
         rev = revenue.get(p, ZERO)
-        if t is not None:
-            zus, pit, vt = (Amount(t.zus), Amount(t.pit), Amount(t.vat))
-            rows.append(TaxRow(p, rev, zus, pit, vt, t.paid, t.note, True))
-            continue
         pit_est = (rev * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP) if rev > 0 else None
         vat_est = money(vat[p]) if vat.get(p) else None
         if year == 2026 and (p in recent or rev > 0):
             zus_est = zus_2026(sum((revenue.get(f"{year}-{k:02d}", ZERO) for k in range(1, m + 1)), ZERO))
         else:
             zus_est = company.zus_monthly if company.zus_monthly and (p in recent or rev > 0) else None
-        rows.append(TaxRow(p, rev, Amount(zus_est, True), Amount(pit_est, True), Amount(vat_est, True),
-                           False, "", False))
+        est = {"zus": zus_est, "pit": pit_est, "vat": vat_est}
+        if t is None:
+            rows.append(TaxRow(p, rev, Amount(zus_est, True), Amount(pit_est, True), Amount(vat_est, True),
+                               False, "", False))
+            continue
+
+        def pick(name: str) -> Amount:
+            v = getattr(t, name)
+            # wpisana kwota jest prawdą; puste pole w niezapłaconym okresie nadal pokazuje szacunek
+            return Amount(v) if v is not None or t.paid else Amount(est[name], est[name] is not None)
+
+        rows.append(TaxRow(p, rev, pick("zus"), pick("pit"), pick("vat"), t.paid, t.note, True))
     return list(reversed(rows))
+
+
+def set_field(db: Session, period: str, field: str, value) -> TaxPeriod:
+    """Zapisuje jedną kwotę (zus|pit|vat); pozostałe pola okresu zostają bez zmian."""
+    if field not in ("zus", "pit", "vat"):
+        raise ValueError("Nieznane pole.")
+    t = db.scalar(select(TaxPeriod).where(TaxPeriod.period == period))
+    if t is None:
+        t = TaxPeriod(period=period)
+        db.add(t)
+    setattr(t, field, value)
+    db.flush()
+    return t
 
 
 def save_period(db: Session, period: str, *, zus, pit, vat, paid: bool, note: str = "") -> TaxPeriod:
