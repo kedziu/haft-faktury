@@ -297,7 +297,7 @@ button.mini:hover { background: var(--hover); border-color: var(--accent); }
 .pan .pbody::-webkit-scrollbar-thumb, .pan .pbody *::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
 .pan .pbody::-webkit-scrollbar-track, .pan .pbody *::-webkit-scrollbar-track { background: transparent; }
 .pan .pbody::-webkit-scrollbar-button { display: none; }
-.pan .pbody { padding-right: 2px; }
+.pan .pbody { margin-right: -8px; padding-right: 8px; }
 /* przeglądy SP-AOX w kafelku: zwarta tabela bez poziomego przewijania */
 .pan table.mt { table-layout: auto; width: 100%; font-size: .82rem; }
 .pan table.mt th { font-size: .72rem; padding: .35rem .3rem; line-height: 1.15; white-space: normal; vertical-align: bottom; }
