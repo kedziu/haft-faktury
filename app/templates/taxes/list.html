@@ -15,8 +15,8 @@
 </div>
 
 {% if rows %}
-<table class="list">
-  <thead><tr><th>Okres</th><th class="r">Przychód netto</th><th class="r">ZUS</th><th class="r">PIT-28</th><th class="r">VAT</th><th class="r">Razem</th><th>Termin</th><th>Status</th></tr></thead>
+<table class="list taxes">
+  <thead><tr><th>Okres</th><th>Przychód netto</th><th>ZUS</th><th>PIT-28</th><th>VAT</th><th>Razem</th><th>Termin</th><th>Status</th></tr></thead>
   <tbody>
   {% for r in rows %}
     {% set d = due_dates(r.period) %}
