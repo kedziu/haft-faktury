@@ -125,7 +125,6 @@
     <div class="note">{% if inv.fx_note %}{{ inv.fx_note }}: {% endif %}1 {{ inv.currency }} = {{ "%.4f"|format(inv.fx_rate) }} PLN · {{ t.rate_info }}: <b>{{ vat_pln | money("PLN") }}</b></div>
     {% endif %}
     <div class="note">{{ t.in_words }}: {{ in_words }}</div>
-    {% if inv.split_payment %}<div class="note"><b>{{ t.split_note }}</b></div>{% endif %}
     {% if inv.notes %}<div class="note">{{ t.notes }}: <i>{{ inv.notes | replace("\n", "<br>") | safe }}</i></div>{% endif %}
   </div>
 
