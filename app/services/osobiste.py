@@ -62,24 +62,29 @@ def link_url(formula: str) -> str:
     return m.group(1) if m else ""
 
 
-def _table(tab: str, refresh: bool = False, sheet_id: str = SHEET_ID) -> tuple[list[dict], list[dict]]:
-    """(wiersze jako słowniki nagłówek→tekst, to samo dla formuł); kolumny szukane po nagłówkach w wierszu 1."""
+def _table(tab: str, refresh: bool = False, sheet_id: str = SHEET_ID, last: str = "L2000",
+           head_first: str | None = None, links: bool = True) -> tuple[list[dict], list[dict]]:
+    """(wiersze jako słowniki nagłówek→tekst, to samo dla formuł); kolumny szukane po nagłówkach.
+    Nagłówek to wiersz 1 albo (head_first) pierwszy wiersz, którego pierwsza komórka to dana nazwa (np. „Column 1”)."""
     now = time.time()
-    hit = _cache.get((sheet_id, tab))
+    key = (sheet_id, tab)
+    hit = _cache.get(key)
     if hit and not refresh and now - hit[0] < TTL:
         return hit[1]
-    shown = google.sheet_values(sheet_id, f"{tab}!A1:L2000")
-    forms = google.sheet_links(sheet_id, f"{tab}!A1:L2000")
-    head = [h.strip().lower() for h in (shown[0] if shown else [])]
+    shown = google.sheet_values(sheet_id, f"{tab}!A1:{last}")
+    forms = google.sheet_links(sheet_id, f"{tab}!A1:{last}") if links else shown
+    h = 0
+    if head_first:
+        h = next((i for i, r in enumerate(shown) if r and str(r[0]).strip() == head_first), 0)
+    head = [str(x).strip().lower() for x in (shown[h] if shown else [])]
 
     def to_dicts(rows):
         out = []
-        for r in rows[1:]:
-            d = {head[i]: (r[i] if i < len(r) else "") for i in range(len(head)) if head[i]}
-            out.append(d)
+        for r in rows[h + 1:]:
+            out.append({head[i]: (r[i] if i < len(r) else "") for i in range(len(head)) if head[i]})
         return out
     res = (to_dicts(shown), to_dicts(forms))
-    _cache[(sheet_id, tab)] = (now, res)
+    _cache[key] = (now, res)
     return res
 
 

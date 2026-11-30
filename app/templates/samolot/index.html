@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Samolot{% endblock %}
+{% block content %}
+{% macro filelink(url, name) %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name or 'plik' }}</a>{% elif name %}<span class="muted">{{ name }}</span>{% endif %}{% endmacro %}
+<div class="row between"><h1>Samolot</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
+<div class="row">
+  {% for k, label in tabs %}<a href="?tab={{ k }}" class="btn {{ 'primary' if k == tab }}">{{ label }}</a>{% endfor %}
+  {% if tab == 'logbook' %}<form method="get" class="row inline"><input type="hidden" name="tab" value="logbook">
+    <select name="reg" onchange="this.form.submit()"><option value="">wszystkie samoloty</option>{% for g in regs %}<option {{ 'selected' if g == reg }}>{{ g }}</option>{% endfor %}</select>
+    <input name="q" value="{{ q }}" placeholder="szukaj (lotnisko, uwagi)…"></form>{% endif %}
+</div>
+{% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
+
+{% if tab == 'przeglad' and st %}
+<div class="stats">
+  <div><span>Razem</span><b>{{ st.total.h }} h</b><span>{{ st.total.flights }} lotów · {{ st.total.ldgs }} ldg</span></div>
+  <div><span>30 dni</span><b>{{ st.d30.h }} h</b><span>{{ st.d30.flights }} lotów · {{ st.d30.ldgs }} ldg</span></div>
+  <div><span>90 dni</span><b>{{ st.d90.h }} h</b><span>{{ st.d90.flights }} lotów · {{ st.d90.ldgs }} ldg</span></div>
+  <div><span>12 miesięcy</span><b>{{ st.d365.h }} h</b><span>{{ st.d365.flights }} lotów · {{ st.d365.ldgs }} ldg</span></div>
+  <div><span>Ostatni lot</span><b>{{ st.last_days }} dni temu</b><span>{{ st.last.day_raw if st.last }}</span></div>
+</div>
+<div class="row" style="align-items:flex-start;gap:2rem">
+  <div>
+    <h3>SP-AOX · naloty</h3>
+    <p>Godziny SP-AOX w logbooku: <b>{{ st.aox }}</b>{% if jb %}<br>JourneyBook (płatowiec, total Time): <b>{{ jb.total }}</b>{% if jb.last_date %} · ostatni wpis {{ jb.last_date }}{% endif %}{% endif %}</p>
+    {% if maint %}<h3>SP-AOX · przeglądy (Zgodność z POT)</h3>
+    <table class="list"><tbody>{% for row in maint %}<tr>{% for c in row %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>{% endif %}
+  </div>
+  <div>
+    <h3>Ostatnie loty</h3>
+    <table class="list"><thead><tr><th>Data</th><th>Reg</th><th>Trasa</th><th>Czas</th></tr></thead><tbody>
+    {% for f in recent %}<tr><td>{{ f.day_raw }}</td><td>{{ f.reg }}</td><td>{{ f.dep }} → {{ f.arr }}</td><td>{{ f.block }}</td></tr>{% endfor %}</tbody></table>
+    <h3>Podsumowanie godzin</h3>
+    <table class="list"><thead><tr><th>Samolot</th><th class="r">h</th></tr></thead><tbody>{% for k, v in st.by_reg %}<tr><td>{{ k }}</td><td class="r">{{ v }}</td></tr>{% endfor %}</tbody></table>
+    <table class="list"><thead><tr><th>Rodzaj lotu</th><th class="r">h</th></tr></thead><tbody>{% for k, v in st.by_type %}<tr><td>{{ k }}</td><td class="r">{{ v }}</td></tr>{% endfor %}</tbody></table>
+    <table class="list"><thead><tr><th>Rok</th><th class="r">h</th></tr></thead><tbody>{% for k, v in st.by_year %}<tr><td>{{ k }}</td><td class="r">{{ v }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+
+{% elif tab == 'logbook' %}
+<p class="muted">{{ total }} lotów{% if total > limit %} — pokazuję {{ limit }} najnowszych{% endif %}.</p>
+<table class="list"><thead><tr><th>#</th><th>Data</th><th>Model</th><th>Reg</th><th>Z</th><th>Start</th><th>Do</th><th>Lądowanie</th><th class="r">Czas</th><th class="r">Ldg</th><th>Rodzaj</th><th>Funkcja</th><th>Uwagi</th></tr></thead><tbody>
+{% for f in items %}<tr><td>{{ f.n }}</td><td>{{ f.day_raw }}</td><td>{{ f.model }}</td><td>{{ f.reg }}</td><td>{{ f.dep }}</td><td>{{ f.start }}</td><td>{{ f.arr }}</td><td>{{ f.land }}</td><td class="r">{{ f.block }}</td><td class="r">{{ f.ldgs }}</td><td>{{ f.ftype }}</td><td>{{ f.function }}</td><td class="muted">{{ f.remarks }}</td></tr>
+{% else %}<tr><td colspan="13" class="empty">Brak lotów.</td></tr>{% endfor %}</tbody></table>
+
+{% elif tab == 'pot' %}
+<div class="stats"><div><span>Total Time (ostatni wpis)</span><b>{{ jb.total }}</b></div><div><span>Ostatni wpis</span><b>{{ jb.last_date }}</b></div></div>
+<table class="list"><thead><tr><th>Data</th><th>Start / opis</th><th>Lądowanie</th><th class="r">Czas</th><th class="r">Paliwo</th><th class="r">Olej</th><th class="r">Total Time</th></tr></thead><tbody>
+{% for m in items %}<tr><td>{{ m['column 1'] }}</td><td>{{ m['dep'] }}</td><td>{{ m['arr'] }}</td><td class="r">{{ m['time'] }}</td><td class="r">{{ m['fuel'] }}</td><td class="r">{{ m['oil'] }}</td><td class="r">{{ m['total time'] }}</td></tr>{% endfor %}</tbody></table>
+<p class="muted">Pokazuję {{ items|length }} najnowszych wpisów. Wpisy „CRS” mają opis w kolumnach Start/Lądowanie.</p>
+
+{% elif tab == 'crs' %}
+<table class="list"><thead><tr><th>Data wystawienia</th><th>Numer</th><th>Zakres</th><th>Plik</th></tr></thead><tbody>
+{% for c in items %}<tr><td>{{ c['data wystawienia'] }}</td><td>{{ c['numer'] }}</td><td>{{ c['zakres'] }}</td><td>{{ filelink(c['_url'], c['plik']) }}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Brak CRS.</td></tr>{% endfor %}</tbody></table>
+
+{% elif tab == 'ubezp' %}
+<table class="list"><thead><tr><th>Polisa</th><th>Ważne do</th><th>Pozostało</th><th>Plik</th></tr></thead><tbody>
+{% for d in items %}<tr><td>{{ d.name }}</td><td>{{ d.valid_raw }}</td><td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ filelink(d.url, d.file) }}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Brak polis.</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+<p class="muted">Dane czytane na żywo z Google (tylko odczyt, bufor 1 min): Logbook i POT SP-AOX to kopie w vault-new/03-samolot, CRS i Ubezpieczenie z vault-samolot. Dopisywanie lotów nadal w aplikacji Google (vault).</p>
+{% endblock %}
