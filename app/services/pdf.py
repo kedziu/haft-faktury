@@ -14,6 +14,22 @@ from .words import amount_in_words
 _LOGO_CANDIDATES = (BASE_DIR / "data" / "logo.png",)
 
 
+def _seller(inv: Invoice) -> dict:
+    """Dane sprzedawcy z faktury; rachunki bankowe zawsze aktualne z Ustawień, dopóki faktura nie trafiła do KSeF."""
+    from sqlalchemy.orm import object_session
+    from .invoices import get_company, seller_snapshot
+    seller = dict(inv.seller_snapshot or {})
+    db = object_session(inv)
+    if db is not None and not (inv.ksef_number or inv.ksef_xml):
+        live = seller_snapshot(get_company(db))
+        if not seller:
+            seller = live
+        else:
+            for k in ("bank_name", "bank_account", "vat_bank_account"):
+                seller[k] = live[k]
+    return seller
+
+
 def invoice_context(inv: Invoice, copy_label: str = "Oryginał", ksef_qr_url: str | None = None) -> dict:
     t = LABELS.get(inv.language or "pl", LABELS["pl"])
     copy_label = t["copy"] if copy_label == "Kopia" else t["original"]
@@ -23,7 +39,7 @@ def invoice_context(inv: Invoice, copy_label: str = "Oryginał", ksef_qr_url: st
         from ..ksef.qr import qr_svg_data_uri
         qr_svg = qr_svg_data_uri(ksef_qr_url)
     return {
-        "t": t, "inv": inv, "seller": inv.seller_snapshot or {}, "buyer": inv.buyer_snapshot or {},
+        "t": t, "inv": inv, "seller": _seller(inv), "buyer": inv.buyer_snapshot or {},
         "rate_rows": rows, "total_net": net, "total_vat": vat, "total_gross": gross,
         "vat_pln": money(total_vat_pln) if (total_vat_pln := (vat * inv.fx_rate if inv.fx_rate else Decimal("0"))) else Decimal("0"),
         "paid": inv.paid_amount, "due": max(gross - inv.paid_amount, 0),

@@ -62,7 +62,7 @@
   <div class="title">
     <div>
       <h1><span class="kind">{{ t.invoice }}</span> {{ inv.number or "—" }}</h1>
-      <div class="sub">{{ inv.kind }}{% if inv.split_payment %} · {{ t.split }}{% endif %}{% if inv.ksef_number %} · KSeF: {{ inv.ksef_number }}{% endif %}</div>
+      <div class="sub">{{ inv.kind }}{% if inv.split_payment %} · {{ t.split_label }}{% endif %}{% if inv.ksef_number %} · KSeF: {{ inv.ksef_number }}{% endif %}</div>
       {% if not inv.number %}<div class="draft">{{ t.draft }}</div>{% endif %}
       {% if logo_uri %}<div class="logo"><img src="{{ logo_uri }}" alt="logo"></div>{% endif %}
       {% if seller.tagline %}<div class="sub">{{ seller.tagline | replace("\n", "<br>") | safe }}</div>{% endif %}
@@ -96,6 +96,7 @@
       <tr><td class="k">{{ t.issue_date }}</td><td>{{ inv.issue_date.isoformat() }}{% if inv.place_of_issue %} · {{ inv.place_of_issue }}{% endif %}</td></tr>
       <tr><td class="k">{{ t.sale_date }}</td><td>{{ inv.sale_date.isoformat() }}</td></tr>
       <tr><td class="k">{{ t.method }}</td><td>{{ t.methods[inv.payment_method.value] }}</td></tr>
+      {% if inv.split_payment %}<tr><td class="k">MPP</td><td><b>{{ t.split_label }}</b></td></tr>{% endif %}
       <tr><td class="k">{{ t.due }}</td><td>{% if inv.payment_due_date %}{{ inv.payment_due_date.isoformat() }}{% if payment_days is not none %} ({{ payment_days }} {{ t.days }}){% endif %}{% else %}—{% endif %}</td></tr>
       {% if inv.payment_method.value == "przelew" and seller.bank_account %}
       {% if seller.bank_name %}<tr><td class="k">{{ t.bank }}</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
@@ -130,6 +131,7 @@
     <div class="note">{% if inv.fx_note %}{{ inv.fx_note }}: {% endif %}1 {{ inv.currency }} = {{ "%.4f"|format(inv.fx_rate) }} PLN · {{ t.rate_info }}: <b>{{ vat_pln | money("PLN") }}</b></div>
     {% endif %}
     <div class="note">{{ t.in_words }}: {{ in_words }}</div>
+    {% if inv.split_payment %}<div class="note"><b>{{ t.split_note }}</b></div>{% endif %}
     {% if inv.notes %}<div class="note">{{ t.notes }}: <i>{{ inv.notes | replace("\n", "<br>") | safe }}</i></div>{% endif %}
   </div>
 

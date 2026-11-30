@@ -121,3 +121,16 @@ def test_wipe_data(db):
     assert counts["contractors"] == 1 and counts["series"] == 1
     assert db.query(Invoice).count() == 0 and db.query(Contractor).count() == 0
     assert db.query(NumberSeries).count() == 0
+
+
+def test_pdf_shows_split_payment_and_live_bank_account(db):
+    from app.services import invoices as svc
+    from app.services.pdf import render_invoice_html
+    c = svc.get_company(db)
+    c.bank_account, c.vat_bank_account = "11111111111111111111111111", "22222222222222222222222222"
+    inv = svc.new_draft(db)
+    inv.split_payment = True
+    db.add(inv); db.flush()
+    html = render_invoice_html(inv)
+    assert "Mechanizm podzielonej płatności" in html
+    assert "1111" in html.replace(" ", "")
