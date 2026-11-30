@@ -41,14 +41,4 @@
   </div>
 </form>
 
-<form method="post" action="/settings/import-efakturka" enctype="multipart/form-data" class="card">
-  <h2>Import faktur z eFakturki</h2>
-  <p>Plik JSON z listą faktur odczytaną z eFakturki. Faktury, których numery już są w aplikacji, zostaną pominięte.</p>
-  <div class="grid compact">
-    <label class="wide">Plik <input type="file" name="file" accept=".json,application/json"></label>
-    <label class="check wide"><input type="checkbox" name="assume_paid"> Faktury niemonitorowane (białe w eFakturce) uznaj za opłacone</label>
-    <label class="check"><input type="checkbox" name="dry_run" checked> Tylko sprawdź (nic nie zapisuj)</label>
-    <button class="btn">Importuj</button>
-  </div>
-</form>
 {% endblock %}

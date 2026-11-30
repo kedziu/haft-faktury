@@ -7,7 +7,6 @@
   python -m app.cli password-from-file /root/invoice-admin.pw # hash z hasła zapisanego w pliku
   echo '{...}' | python -m app.cli load-company -              # dane firmy ze stdin
   python -m app.cli import-contractors lista.txt [--dry-run]   # import kontrahentów (TSV z eFakturki)
-  python -m app.cli import-efakturka faktury.json [--dry-run]  # import historii faktur z eFakturki
   python -m app.cli delete-test-invoice "FV 1/2026" --yes      # usuwa OSTATNIĄ testową fakturę i cofa licznik
   python -m app.cli ksef-check                                 # test logowania tokenem do KSeF (bez wysyłania faktur)
   python -m app.cli ksef-test-token                            # TYLKO środowisko TEST: generuje token testowy i zapisuje w .env
@@ -55,11 +54,6 @@ def main(argv=None):
     ic = sub.add_parser("import-contractors")
     ic.add_argument("path")
     ic.add_argument("--dry-run", action="store_true")
-    ie = sub.add_parser("import-efakturka")
-    ie.add_argument("path")
-    ie.add_argument("--dry-run", action="store_true")
-    ie.add_argument("--assume-unmonitored-paid", action="store_true",
-                    help="faktury niemonitorowane (bez koloru) uznaj za opłacone")
     dt = sub.add_parser("delete-test-invoice")
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
@@ -111,18 +105,6 @@ def main(argv=None):
         out.write_text(pw + "\n", encoding="utf-8")
         os.chmod(out, 0o600)
         print(f"Hasło zapisane w {out}. Zrestartuj usługę: systemctl restart invoice")
-    elif args.cmd == "import-efakturka":
-        from .db import SessionLocal
-        from .services.efakturka import import_invoices
-        with SessionLocal() as db:
-            report = import_invoices(db, json.loads(Path(args.path).read_text(encoding="utf-8")),
-                                     assume_unmonitored_paid=args.assume_unmonitored_paid)
-            print(report.summary())
-            if args.dry_run:
-                db.rollback()
-                print("(dry-run — nic nie zapisano)")
-            else:
-                db.commit()
     elif args.cmd == "delete-test-invoice":
         from .db import SessionLocal
         from .services.invoices import delete_test_invoice

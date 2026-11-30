@@ -6,7 +6,7 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 ## Co umie (faza 1)
 
 - **Faktury VAT**: szkic → wystawienie. Numer (`FV 67/2026`) nadawany dopiero przy wystawieniu,
-  atomowo i bez dziur. Licznik roczny, ustawiany w Ustawieniach (kontynuacja numeracji z eFakturki).
+  atomowo i bez dziur. Licznik roczny, ustawiany w Ustawieniach (kontynuacja numeracji z poprzedniego programu).
 - **Pozycje** ze stawkami 23 / 8 / 5 / 0 / zw. VAT w podsumowaniu liczony od sumy netto w stawce.
 - **Płatności**: wpłaty częściowe, „opłacona w całości”, statusy: nieopłacona / częściowo / opłacona / po terminie.
 - **Kontrahenci** z walidacją NIP i domyślnym MPP. Faktura zapisuje migawkę danych nabywcy i sprzedawcy,

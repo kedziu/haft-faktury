@@ -89,16 +89,11 @@ def test_not_configured_keeps_pending_with_message(db, issued):
     assert issued.ksef_status == KsefStatus.pending and "TOKEN" in issued.ksef_error
 
 
-def test_web_send_button_without_token(db, issued, monkeypatch):
-    from fastapi.testclient import TestClient
-    from app.main import app
+def test_web_send_button_without_token(logged_in, issued, monkeypatch):
     monkeypatch.setattr(ksef_sync.settings, "ksef_token", "")
-    c = TestClient(app)
-    c.post("/login", data={"username": "admin", "password": "test-pass"})
-    r = c.post(f"/invoices/{issued.id}/ksef/send", follow_redirects=False)
+    r = logged_in.post(f"/invoices/{issued.id}/ksef/send", follow_redirects=False)
     assert r.status_code in (302, 303)
-    page = c.get(f"/invoices/{issued.id}").text
-    assert "Wyślij do KSeF" in page
+    assert "Wyślij do KSeF" in logged_in.get(f"/invoices/{issued.id}").text
 
 
 def test_xsd_valid_for_mixed_rates_and_variants(db, company, buyer):

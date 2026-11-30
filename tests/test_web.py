@@ -75,7 +75,7 @@ def test_settings_title_clean(logged_in):
     html = logged_in.get("/settings").text
     title = html.split("<title>")[1].split("</title>")[0]
     assert title == "Ustawienia — Haft"
-    assert html.count('action="/settings/import-efakturka"') == 1
+    assert "import-efakturka" not in html
 
 
 def test_invoice_form_has_buyer_search(logged_in, buyer):
