@@ -10,13 +10,12 @@
 <header class="topbar">
   <a class="logo" href="/">Haft · Faktury</a>
   {% set path = request.url.path %}
-  {% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors')) %}
+  {% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors', '/settings')) %}
   <nav>
     <a href="/" class="{{ 'on' if firma }}">Firma</a>
     <a href="/osobiste" class="{{ 'on' if path.startswith('/osobiste') }}">Osobiste</a>
     <a href="/dom" class="{{ 'on' if path.startswith('/dom') }}">Dom</a>
     <a href="/samolot" class="{{ 'on' if path.startswith('/samolot') }}">Samolot</a>
-    <a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">Ustawienia</a>
     <form method="post" action="/logout" class="inline"><button class="link">Wyloguj</button></form>
   </nav>
 </header>
@@ -26,6 +25,7 @@
   <a href="/purchases" class="{{ 'on' if path.startswith('/purchases') }}">Faktury zakupowe</a>
   <a href="/taxes" class="{{ 'on' if path.startswith('/taxes') }}">Podatki</a>
   <a href="/contractors" class="{{ 'on' if path.startswith('/contractors') }}">Kontrahenci</a>
+  <a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">Ustawienia</a>
 </div>
 {% endif %}
 <main>
