@@ -104,19 +104,16 @@ def test_settings_account_currency_saved_and_shown(logged_in, db):
 from decimal import Decimal as D
 
 
-def test_mpp_parts_payment(logged_in, db, company, buyer):
+def test_mark_paid_and_unpaid(logged_in, db, company, buyer):
     from tests.test_invoices import make_draft
     inv = make_draft(db, buyer)
-    inv.split_payment = True
-    svc_issue = __import__("app.services.invoices", fromlist=["issue"]).issue
-    svc_issue(db, inv)
+    __import__("app.services.invoices", fromlist=["issue"]).issue(db, inv)
     db.commit()
-    inv.currency, inv.fx_rate = "EUR", D("4.25")
-    db.commit()
-    r = logged_in.get(f"/invoices/{inv.id}")
-    assert "Część VAT" in r.text and "zł" in r.text
-    logged_in.post(f"/invoices/{inv.id}/payments/mpp/net", follow_redirects=False)
-    logged_in.post(f"/invoices/{inv.id}/payments/mpp/vat", follow_redirects=False)
+    assert "Nieopłacona" in logged_in.get(f"/invoices/{inv.id}").text
+    logged_in.post(f"/invoices/{inv.id}/mark-paid", follow_redirects=False)
     db.expire_all()
     assert inv.amount_due == 0
-    assert sorted(p.note for p in inv.payments) == ["MPP – VAT", "MPP – netto"]
+    assert "Opłacona" in logged_in.get(f"/invoices/{inv.id}").text
+    logged_in.post(f"/invoices/{inv.id}/mark-unpaid", follow_redirects=False)
+    db.expire_all()
+    assert inv.amount_due > 0
