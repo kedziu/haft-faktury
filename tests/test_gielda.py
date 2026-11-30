@@ -46,7 +46,7 @@ def test_portfolio_like_vault(monkeypatch):
     assert labels["Portfel razem"][1] == "31,00 PLN" and labels["Wolne środki"][1] == "18,00 PLN"
     assert [b["label"] for b in pf["banks"]] == ["Alior", "Saxo"] and pf["banks"][1]["currencies"][0]["cur"] == "USD"
     g = {c["cur"]: c for c in pf["groups"][0]["currencies"]}
-    assert g["EUR"]["pl_txt"].startswith("+1 310,76") and g["USD"]["pl_cls"] == "loss"
+    assert g["EUR"]["pl_txt"].startswith("+1 311") and g["USD"]["pl_cls"] == "loss"
     assert pf["bond"]["count"] == 1 and pf["bond"]["cost"] == 100000
 
 
@@ -62,7 +62,7 @@ def test_open_groups_merge_lots(monkeypatch):
     bayer = next(p for p in items if p["ticker"] == "VIE:BAYN")
     assert bayer["multi"] and len(bayer["lots"]) == 2 and bayer["qty_txt"] == "100"
     assert bayer["avg_txt"] == "39,29"            # (58*38,78 + 42*40) / 100
-    assert bayer["pl_txt"].startswith("+1 310,76") and bayer["pl_cls"] == "gain"
+    assert bayer["pl_txt"].startswith("+1 311") and bayer["pl_cls"] == "gain"
     assert not next(p for p in items if p["ticker"] == "NYSE:CAT")["multi"]
     assert [p["ticker"] for g in gielda.open_groups("cat") for p in g["items"]] == ["NYSE:CAT"]
 
@@ -75,3 +75,7 @@ def test_open_page_foldable(logged_in, monkeypatch):
 
 def test_bank_letters():
     assert gielda.BANKS["a"] == "Alior" and gielda.BANKS["s"] == "Saxo" and gielda.BANKS["x"] == "OKX"
+
+
+def test_mny_rounds_like_vault():
+    assert gielda.mny(1763849.01, "PLN") == "1 763 849 PLN" and gielda.mny(-892.36, "USD", True) == "-892,36 USD"

@@ -117,6 +117,11 @@ def money(x: float | None, cur: str = "", sign: bool = False, d: int = 2) -> str
     return f"{t} {cur}".strip()
 
 
+def mny(x: float | None, cur: str = "", sign: bool = False) -> str:
+    """Jak w aplikacji vault: od 1000 bez groszy, poniżej z dwoma miejscami."""
+    return money(x, cur, sign, 0 if x is not None and abs(x) >= 1000 else 2)
+
+
 def pct(x: float | None) -> str:
     return "—" if x is None else f"{x * 100:+.1f}%".replace(".", ",")
 
@@ -184,12 +189,12 @@ def banks_view(rt: dict[str, float]) -> list[dict]:
                 p = val / tot * 100 if tot else 0
                 if p > 0:
                     segs.append({"color": col, "op": op, "dash": f"{p:.2f} {100 - p:.2f}", "off": f"{-off:.2f}",
-                                 "tip": f"{c['cur']}, {'zainwestowane' if key == 'inv' else 'wolne środki'}: {money(val, 'PLN')}"})
+                                 "tip": f"{c['cur']}, {'zainwestowane' if key == 'inv' else 'wolne środki'}: {mny(val, 'PLN')}"})
                 off += p
-            c["inv_txt"], c["cash_txt"] = money(c["inv_cur"], c["cur"]), money(c["cash_cur"], c["cur"])
-            c["pln_txt"] = money(c["inv"] + c["cash"], "PLN")
+            c["inv_txt"], c["cash_txt"] = mny(c["inv_cur"], c["cur"]), mny(c["cash_cur"], c["cur"])
+            c["pln_txt"] = mny(c["inv"] + c["cash"], "PLN")
         btot = o["inv"] + o["cash"]
-        out.append({**o, "currencies": cur, "segs": segs, "total_txt": money(btot, "PLN"),
+        out.append({**o, "currencies": cur, "segs": segs, "total_txt": mny(btot, "PLN"),
                     "cash_pct": round(max(o["cash"], 0) / btot * 100) if btot > 0 else 0,
                     "tip": ""})
     return out
@@ -275,25 +280,25 @@ def portfolio(refresh: bool = False) -> dict:
     kpis = []
     if total > 0:
         ip = round(invested / total * 100)
-        kpis = [("Portfel razem", money(total, "PLN"), f"{ip}% zainw. · {100 - ip}% gotówka", ""),
-                ("Zainwestowane", money(invested, "PLN"), f"akcje {money(stocks, 'PLN')}" + (f" · oblig. {money(bonds_pln, 'PLN')}" if bonds_pln else ""), ""),
-                ("Wolne środki", money(cash, "PLN"), f"{100 - ip}% portfela", ""),
-                ("Dziś (otwarte)", money(day, "PLN", True) if has_day else "—",
+        kpis = [("Portfel razem", mny(total, "PLN"), f"{ip}% zainw. · {100 - ip}% gotówka", ""),
+                ("Zainwestowane", mny(invested, "PLN"), f"akcje {mny(stocks, 'PLN')}" + (f" · oblig. {mny(bonds_pln, 'PLN')}" if bonds_pln else ""), ""),
+                ("Wolne środki", mny(cash, "PLN"), f"{100 - ip}% portfela", ""),
+                ("Dziś (otwarte)", mny(day, "PLN", True) if has_day else "—",
                  (pct(day / day_base) + " od wczoraj") if has_day and day_base else "brak zmiany dziennej",
                  ("gain" if day >= 0 else "loss") if has_day else "")]
     for g in groups:
         for c in g["currencies"]:
-            c["pl_txt"] = money(c["pl"], c["cur"], True) if c["priced"] else "—"
+            c["pl_txt"] = mny(c["pl"], c["cur"], True) if c["priced"] else "—"
             c["pl_cls"] = ("gain" if c["pl"] >= 0 else "loss") if c["priced"] else "muted"
-            c["val_txt"] = money(c["value"], c["cur"]) if c["priced"] else "—"
-            c["cost_txt"] = money(c["cost"], c["cur"])
+            c["val_txt"] = mny(c["value"], c["cur"]) if c["priced"] else "—"
+            c["cost_txt"] = mny(c["cost"], c["cur"])
             c["plpct_txt"] = pct(c["pl_pct"])
             c["plpct_cls"] = ("gain" if (c["pl_pct"] or 0) >= 0 else "loss")
-            c["day_txt"] = money(c["day"], c["cur"], True) if c["day"] is not None else ""
+            c["day_txt"] = mny(c["day"], c["cur"], True) if c["day"] is not None else ""
             c["day_cls"] = ("gain" if (c["day"] or 0) >= 0 else "loss")
             c["daypct_txt"] = pct(c["day_pct"]) if c["day_pct"] is not None else ""
-    bond["pl_txt"], bond["pl_cls"] = money(bond["pl"], "PLN", True), ("gain" if bond["pl"] >= 0 else "loss")
-    bond["val_txt"], bond["cost_txt"] = money(bond["value"], "PLN"), money(bond["cost"], "PLN")
+    bond["pl_txt"], bond["pl_cls"] = mny(bond["pl"], "PLN", True), ("gain" if bond["pl"] >= 0 else "loss")
+    bond["val_txt"], bond["cost_txt"] = mny(bond["value"], "PLN"), mny(bond["cost"], "PLN")
     return {"kpis": kpis, "banks": banks, "groups": groups, "bond": bond}
 
 

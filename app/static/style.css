@@ -304,3 +304,20 @@ button.mini:hover { background: var(--hover); border-color: var(--accent); }
 .pan table.mt td { padding: .35rem .3rem; white-space: nowrap; }
 .pan table.mt td:first-child { white-space: nowrap; }
 .pan table.mt .tag { font-size: .72rem; padding: .05rem .5rem; }
+
+/* Giełda › Podsumowanie: układ jak w aplikacji vault */
+.kpis-lg { grid-template-columns: repeat(4, 1fr); }
+.kpis-lg .kpi { padding: 1rem 1.2rem; }
+.kpis-lg .kpi b { font-size: 1.9rem; letter-spacing: .02em; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: .35rem 0; }
+.crypto-line { display: flex; gap: 1.4rem; margin: -.4rem .2rem 1rem; font-size: .85rem; flex-wrap: wrap; }
+.sum-banks { grid-template-columns: repeat(3, 1fr); }
+.sum-banks .sc header { border-bottom: 0; margin-bottom: .4rem; padding-bottom: 0; }
+.sum-banks .sc h3 { font-size: 1.05rem; }
+.bk-sub { color: var(--muted); font-size: 1.05rem; margin-top: .35rem; }
+.sum-banks .pie { flex-wrap: nowrap; align-items: center; gap: 1.2rem; }
+.sum-banks .pie-c, .sum-banks .pie-c .dn { width: 108px; height: 108px; }
+.sum-banks .pie-b { flex: 1 1 0; }
+.sum { grid-template-columns: repeat(2, 1fr); }
+.pair .v { font-size: 1.7rem; font-weight: 700; }
+.pair .k { font-size: .82rem; }
+@media (max-width: 1100px) { .kpis-lg { grid-template-columns: repeat(2, 1fr); } .sum-banks, .sum { grid-template-columns: 1fr; } }
