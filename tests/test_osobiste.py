@@ -44,3 +44,9 @@ def test_page_has_file_button(logged_in, monkeypatch):
     html = logged_in.get("/osobiste").text
     assert 'class="fbtn"' in html and "PDF</a>" in html
     assert "tag t" in html
+
+
+def test_tag_colors_distinct_for_areas():
+    from app.templating import _tagn
+    assert len({_tagn(a) for a in ("osobiste", "firma", "samolot", "dom")}) == 4
+    assert _tagn("Samolot") == _tagn("samolot")

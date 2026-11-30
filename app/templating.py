@@ -23,7 +23,16 @@ def _qty(v):
     return s.rstrip("0").rstrip(".") if "." in s else s
 
 
-templates.env.filters["tagn"] = lambda t: sum(ord(c) for c in str(t).lower()) % 8  # stały kolor chipa dla danego tekstu
+_TAG_FIXED = {"osobiste": 0, "firma": 1, "samolot": 2, "dom": 3, "auto": 4, "inne": 7}
+
+
+def _tagn(text) -> int:
+    """Numer koloru chipa: znane obszary mają własny, stały kolor; reszta wg sumy znaków (stabilnie)."""
+    t = str(text).strip().lower()
+    return _TAG_FIXED.get(t, sum(ord(c) for c in t) % 8)
+
+
+templates.env.filters["tagn"] = _tagn
 templates.env.filters["pln"] = format_pln
 templates.env.filters["money"] = format_money
 
