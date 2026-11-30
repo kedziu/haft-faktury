@@ -28,11 +28,13 @@ def index(request: Request, tab: str = "podsumowanie", year: int = 2026, q: str 
     try:
         if tab == "podsumowanie":
             ctx.update(pf=svc.portfolio(r), crypto=_safe(svc.crypto) or [])
+        elif tab == "otwarte":
+            ctx.update(groups=svc.open_groups(q, r))
         else:
             rows = svc.table(tab, year, r)
             if q:
                 rows = [x for x in rows if q.lower() in " ".join(str(v) for v in x.values()).lower()]
             ctx.update(rows=rows, cols=svc.COLS[tab])
     except google.GoogleError as e:
-        ctx.update(error=str(e), rows=[], cols=[], pf=None, crypto=[])
+        ctx.update(error=str(e), rows=[], cols=[], pf=None, crypto=[], groups=[])
     return templates.TemplateResponse(request, "gielda/index.html", ctx)

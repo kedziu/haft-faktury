@@ -293,3 +293,76 @@ def portfolio(refresh: bool = False) -> dict:
     bond["pl_txt"], bond["pl_cls"] = money(bond["pl"], "PLN", True), ("gain" if bond["pl"] >= 0 else "loss")
     bond["val_txt"], bond["cost_txt"] = money(bond["value"], "PLN"), money(bond["cost"], "PLN")
     return {"kpis": kpis, "banks": banks, "groups": groups, "bond": bond}
+
+
+# ───────── Otwarte: pozycje zwijane po tickerze (transze) i grupach — jak w aplikacji vault ─────────
+def _n(x: float | None, d: int = 2) -> str:
+    return "—" if x is None else f"{x:,.{d}f}".replace(",", " ").replace(".", ",").rstrip("0").rstrip(",") if d > 2 else \
+        f"{x:,.{d}f}".replace(",", " ").replace(".", ",")
+
+
+def _sg(v: float | None) -> str:
+    return "muted" if v is None else ("gain" if v >= 0 else "loss")
+
+
+def open_groups(q: str = "", refresh: bool = False) -> list[dict]:
+    """[{label, count, items:[{key,name,ticker,cur,lots,...}]}] — kolejność grup i pozycji jak w arkuszu;
+    pozycje o tym samym tickerze i walucie scalone w jedną (ilość, średnia cena kupna, P/L), transze do rozwinięcia."""
+    shown, _ = _table("otwarte", refresh, SHEET_ID, last="U1000", links=False)
+    q = q.strip().lower()
+    items: dict[str, dict] = {}
+    order: list[str] = []
+    for s in shown:
+        ticker = _get(s, "ticker")
+        if not ticker:
+            continue
+        name = _get(s, "nazwa")
+        if q and q not in f"{name} {ticker}".lower():
+            continue
+        cur = _get(s, "waluta").upper()
+        qty, buy, price = (amt(_get(s, k)) for k in ("ilość", "cena kupna", "cena bieżąca"))
+        pl, plp, day = amt(_get(s, "p/l (waluta pozycji)")), pct_frac(_get(s, "p/l %")), pct_frac(_get(s, "dziś %"))
+        cost = buy * qty if buy is not None and qty is not None else 0.0
+        lot = {"date": _get(s, "data kupna"), "bank": BANKS.get(_get(s, "bank").lower(), _get(s, "bank")),
+               "qty": qty or 0.0, "buy": buy, "pl": pl, "plp": plp,
+               "value": price * qty if price is not None and qty is not None else None, "cost": cost}
+        key = f"{ticker}|{cur}"
+        g = items.get(key)
+        if not g:
+            g = items[key] = {"key": key, "name": name, "ticker": ticker, "cur": cur, "group": _get(s, "grupa"),
+                              "lots": [], "qty": 0.0, "cost": 0.0, "pl": 0.0, "value": 0.0, "cost_p": 0.0, "priced": 0,
+                              "price": price, "day": day}
+            order.append(key)
+        g["lots"].append(lot)
+        g["qty"] += lot["qty"]
+        g["cost"] += cost
+        if not g["group"] and _get(s, "grupa"):
+            g["group"] = _get(s, "grupa")
+        if pl is not None and lot["value"] is not None:
+            g["pl"] += pl
+            g["value"] += lot["value"]
+            g["cost_p"] += cost
+            g["priced"] += 1
+    groups: dict[str, dict] = {}
+    for k in order:
+        g = items[k]
+        label = g["group"] or "Bez grupy"
+        g["avg_txt"] = _n(g["cost"] / g["qty"]) if g["qty"] else "—"
+        g["qty_txt"] = _n(g["qty"], 4)
+        g["price_txt"] = _n(g["price"]) if g["price"] is not None else ""
+        g["day_txt"], g["day_cls"] = (pct(g["day"]), _sg(g["day"])) if g["day"] is not None else ("—", "muted")
+        has = g["priced"] > 0
+        plp = g["pl"] / g["cost_p"] if g["cost_p"] else None
+        g["pl_txt"], g["pl_cls"] = (money(g["pl"], g["cur"], True), _sg(g["pl"])) if has else ("—", "muted")
+        g["plp_txt"], g["plp_cls"] = (pct(plp), _sg(plp)) if plp is not None else ("—", "muted")
+        g["val_txt"] = money(g["value"], g["cur"]) if has else "—"
+        g["multi"] = len(g["lots"]) > 1
+        for l in g["lots"]:
+            l["qty_txt"], l["buy_txt"] = _n(l["qty"], 4), _n(l["buy"])
+            l["pl_txt"], l["pl_cls"] = (money(l["pl"], g["cur"], True), _sg(l["pl"])) if l["pl"] is not None else ("—", "muted")
+            l["plp_txt"], l["plp_cls"] = (pct(l["plp"]), _sg(l["plp"])) if l["plp"] is not None else ("—", "muted")
+            l["val_txt"] = money(l["value"], g["cur"]) if l["value"] is not None else "—"
+        groups.setdefault(label, {"label": label, "count": 0, "items": []})
+        groups[label]["items"].append(g)
+        groups[label]["count"] += len(g["lots"])
+    return list(groups.values())

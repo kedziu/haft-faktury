@@ -238,3 +238,14 @@ tr.warnrow { background: var(--warn-bg); } td.neg { color: var(--bad); font-weig
 .dn-bg { stroke: var(--line); }
 .gain { color: var(--gain); } .kpi b.gain { color: var(--gain); }
 #theme { font-size: 1rem; line-height: 1; padding: .3rem .5rem; border-radius: 8px; }
+
+/* Giełda › Otwarte: grupy i zwijane transze */
+table.open tr.gsep th { text-align: left; background: var(--hover); font-size: .85rem; padding: .35rem .5rem; }
+table.open tr.gsep .n { margin-left: .5rem; font-weight: 400; color: var(--muted); font-size: .78rem; }
+table.open tr.lot td { background: var(--hover); font-size: .85rem; color: var(--muted); }
+table.open td.lotc { padding-left: 2.1rem; }
+table.open .nm { font-weight: 600; }
+.tog { border: 0; background: none; cursor: pointer; width: 22px; height: 22px; padding: 0; border-radius: 5px; color: var(--muted); margin-right: 6px; vertical-align: middle; font-size: 11px; }
+.tog:hover { background: var(--hover); }
+.tog[aria-expanded=true] { transform: rotate(90deg); }
+.spc { display: inline-block; width: 28px; }
