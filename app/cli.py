@@ -68,6 +68,9 @@ def main(argv=None):
     sl = sub.add_parser("set-language")
     sl.add_argument("number")
     sl.add_argument("lang", choices=["pl", "en"])
+    su = sub.add_parser("set-unit", help="ustaw miarę (jednostkę) we wszystkich pozycjach faktury")
+    su.add_argument("number")
+    su.add_argument("unit")
     sub.add_parser("show-bank")
     vf = sub.add_parser("validate-fa3", help="zbuduj XML FA(3) faktury i sprawdź ze schematem (bez wysyłki)")
     vf.add_argument("number")
@@ -177,6 +180,20 @@ def main(argv=None):
             db.rollback()
             print("XML zgodny ze schematem FA(3)" if not errors else "BŁĘDY: " + "; ".join(errors[:5]))
             print(f"Faktura {inv.number}: {inv.total_gross} {inv.currency}, nabywca {inv.buyer_snapshot['name']}, KSeF: {inv.ksef_status.value}")
+    elif args.cmd == "set-unit":
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Invoice
+        with SessionLocal() as db:
+            inv = db.scalar(select(Invoice).where(Invoice.number == args.number))
+            if inv is None:
+                sys.exit(f"Nie ma faktury {args.number}")
+            if inv.ksef_xml is not None:
+                sys.exit("Faktura jest już w KSeF — nie zmieniam.")
+            for it in inv.items:
+                it.unit = args.unit
+            db.commit()
+            print(f"{inv.number}: miara = {args.unit} ({len(inv.items)} poz.)")
     elif args.cmd == "show-bank":
         from sqlalchemy import select
         from .db import SessionLocal
