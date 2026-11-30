@@ -13,6 +13,7 @@
   python -m app.cli ksef-test-token                            # TYLKO środowisko TEST: generuje token testowy i zapisuje w .env
   python -m app.cli import-ksef --from 2026-02-01 [--to RRRR-MM-DD] [--dry-run]  # import faktur sprzedażowych z KSeF
   python -m app.cli import-json plik.json [--dry-run]          # import własnych faktur z JSON (np. przepisanych z arkusza)
+  python -m app.cli set-due-days 7                             # domyślny termin płatności + uzupełnia brakujące terminy na wystawionych fakturach
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
 """
 import argparse
@@ -61,6 +62,8 @@ def main(argv=None):
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     sub.add_parser("ksef-check")
+    sd = sub.add_parser("set-due-days")
+    sd.add_argument("days", type=int)
     ij = sub.add_parser("import-json")
     ij.add_argument("path")
     ij.add_argument("--dry-run", action="store_true")
@@ -161,6 +164,21 @@ def main(argv=None):
                 print("(dry-run — nic nie zapisano)")
             else:
                 db.commit()
+    elif args.cmd == "set-due-days":
+        from datetime import timedelta
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Invoice, InvoiceStatus
+        from .services.invoices import get_company
+        with SessionLocal() as db:
+            get_company(db).default_payment_days = args.days
+            n = 0
+            for inv in db.scalars(select(Invoice).where(Invoice.status == InvoiceStatus.issued,
+                                                         Invoice.payment_due_date.is_(None))):
+                inv.payment_due_date = inv.issue_date + timedelta(days=args.days)
+                n += 1
+            db.commit()
+        print(f"Domyślny termin: {args.days} dni; uzupełniono termin na {n} fakturach.")
     elif args.cmd == "ksef-check":
         from .config import settings
         from .db import SessionLocal
