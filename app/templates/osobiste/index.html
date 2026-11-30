@@ -5,13 +5,6 @@
   <h1>Osobiste</h1>
   <a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a>
 </div>
-<div class="row">
-  <form method="get" class="row inline">
-    <input type="hidden" name="tab" value="{{ tab }}">
-    {% if tab != 'zdrowie' %}<select name="area" onchange="this.form.submit()"><option value="">wszystkie obszary</option>{% for a in areas %}<option {{ 'selected' if a == area }}>{{ a }}</option>{% endfor %}</select>{% endif %}
-    <input name="q" value="{{ q }}" placeholder="szukaj…">
-  </form>
-</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'zdrowie' %}
