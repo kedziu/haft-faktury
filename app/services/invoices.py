@@ -171,6 +171,20 @@ def set_series(db: Session, year: int, last_seq: int) -> None:
     db.flush()
 
 
+def wipe_data(db: Session, reset_series: bool = False) -> dict:
+    """Kasuje wszystkie faktury (z pozycjami i płatnościami) i kontrahentów.
+    Zostawia dane firmy; liczniki tylko na żądanie. Tylko do użytku z CLI."""
+    from sqlalchemy import delete
+    counts = {}
+    for name, model in (("payments", Payment), ("items", InvoiceItem), ("invoices", Invoice),
+                        ("contractors", Contractor)):
+        counts[name] = db.execute(delete(model)).rowcount
+    if reset_series:
+        counts["series"] = db.execute(delete(NumberSeries)).rowcount
+    db.flush()
+    return counts
+
+
 def add_payment(db: Session, invoice: Invoice, amount: Decimal, paid_on: date,
                 method: PaymentMethod, note: str = "") -> Payment:
     if invoice.status != InvoiceStatus.issued:

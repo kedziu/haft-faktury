@@ -109,3 +109,15 @@ def test_qr_url_format():
     url = verification_url("6221473941", date(2026, 11, 3), b"<xml/>")
     prefix = "https://qr.ksef.mf.gov.pl/invoice/6221473941/03-11-2026/"
     assert url.startswith(prefix) and len(url.removeprefix(prefix)) == 43 and "=" not in url
+
+
+def test_wipe_data(db):
+    from app.models import Contractor, Invoice, NumberSeries
+    from app.services.invoices import wipe_data, set_series
+    db.add(Contractor(name="X"))
+    set_series(db, 2026, 5)
+    db.flush()
+    counts = wipe_data(db, reset_series=True)
+    assert counts["contractors"] == 1 and counts["series"] == 1
+    assert db.query(Invoice).count() == 0 and db.query(Contractor).count() == 0
+    assert db.query(NumberSeries).count() == 0

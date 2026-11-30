@@ -9,6 +9,7 @@
   python -m app.cli import-contractors lista.txt [--dry-run]   # import kontrahentów (TSV z eFakturki)
   python -m app.cli import-efakturka faktury.json [--dry-run]  # import historii faktur z eFakturki
   python -m app.cli delete-test-invoice "FV 1/2026" --yes      # usuwa OSTATNIĄ testową fakturę i cofa licznik
+  python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
 """
 import argparse
 import getpass
@@ -55,6 +56,9 @@ def main(argv=None):
     dt = sub.add_parser("delete-test-invoice")
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
+    wd = sub.add_parser("wipe-data")
+    wd.add_argument("--yes", action="store_true", help="potwierdzenie (nieodwracalne)")
+    wd.add_argument("--reset-series", action="store_true", help="wyzeruj liczniki numeracji")
     pf = sub.add_parser("password-from-file")
     pf.add_argument("path")
     lc = sub.add_parser("load-company")
@@ -100,6 +104,15 @@ def main(argv=None):
             delete_test_invoice(db, args.number)
             db.commit()
         print(f"Usunięto {args.number}, licznik cofnięty.")
+    elif args.cmd == "wipe-data":
+        from .db import SessionLocal
+        from .services.invoices import wipe_data
+        if not args.yes:
+            sys.exit("Dodaj --yes, żeby potwierdzić nieodwracalne usunięcie faktur i kontrahentów.")
+        with SessionLocal() as db:
+            counts = wipe_data(db, reset_series=args.reset_series)
+            db.commit()
+        print("Usunięto: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
     elif args.cmd == "password-from-file":
         pw = Path(args.path).read_text(encoding="utf-8").strip()
         if len(pw) < 8:
