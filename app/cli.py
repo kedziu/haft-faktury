@@ -23,6 +23,7 @@ import json
 import secrets
 import os
 import sys
+from datetime import date
 from pathlib import Path
 
 from .auth import hash_password
@@ -98,6 +99,8 @@ def main(argv=None):
     wd = sub.add_parser("wipe-data")
     wd.add_argument("--yes", action="store_true", help="potwierdzenie (nieodwracalne)")
     wd.add_argument("--reset-series", action="store_true", help="wyzeruj liczniki numeracji")
+    wh = sub.add_parser("wipe-history", help="usuwa faktury sprzed 2026 i błędnie założonych kontrahentów historii")
+    wh.add_argument("--yes", action="store_true")
     pf = sub.add_parser("password-from-file")
     pf.add_argument("path")
     lc = sub.add_parser("load-company")
@@ -365,6 +368,25 @@ def main(argv=None):
             counts = wipe_data(db, reset_series=args.reset_series)
             db.commit()
         print("Usunięto: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
+    elif args.cmd == "wipe-history":
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Contractor, Invoice
+        if not args.yes:
+            sys.exit("Dodaj --yes, żeby potwierdzić usunięcie faktur sprzed 2026.")
+        wrong = {"Brunel Polska Sp. z o.o.", "GE Japan", "GE Vietnam", "GE EU"}
+        with SessionLocal() as db:
+            old = list(db.scalars(select(Invoice).where(Invoice.issue_date < date(2026, 1, 1))))
+            for inv in old:
+                db.delete(inv)
+            db.flush()
+            gone = 0
+            for c in db.scalars(select(Contractor).where(Contractor.name.in_(wrong))):
+                if not c.invoices:
+                    db.delete(c)
+                    gone += 1
+            db.commit()
+        print(f"Usunięto faktur: {len(old)}, kontrahentów: {gone}")
     elif args.cmd == "password-from-file":
         pw = Path(args.path).read_text(encoding="utf-8").strip()
         if len(pw) < 8:

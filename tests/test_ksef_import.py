@@ -72,8 +72,9 @@ def test_history_import_and_pre_2026_blocked_from_ksef(db, company):
     db.commit()
     assert len(res["imported"]) == len(data["invoices"]) and len(res["contractors"]) == 6
     inv = db.query(Invoice).filter_by(number="01/2023").one()
-    assert inv.paid and inv.items[0].vat_rate == "zw" and inv.total_vat == 0 and not inv.ksef_applicable
-    assert inv.buyer.project == "HKN" and inv.buyer.nip == "5992917482"
+    assert inv.paid and inv.items[0].vat_rate == "np" and inv.total_vat == 0 and not inv.ksef_applicable
+    assert inv.buyer.project == "HKN" and inv.buyer.name == "Brunel" and inv.buyer.country_code == "NL"
+    assert inv.items[0].name == "wind turbine installation - April" and inv.language == "en"
     try:
         ksef_sync.queue(db, inv)
         raise AssertionError("powinno być zablokowane")

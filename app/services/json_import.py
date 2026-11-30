@@ -69,7 +69,7 @@ def import_invoices(db: Session, data: dict) -> dict:
         elif not vat_ue:
             buyer = db.scalar(select(Contractor).where(Contractor.name == b["name"], Contractor.project == project))
         elif vat_ue:
-            buyer = db.scalar(select(Contractor).where(Contractor.vat_ue == vat_ue))
+            buyer = db.scalar(select(Contractor).where(Contractor.vat_ue == vat_ue, Contractor.project == project))
         if buyer is None:
             buyer = Contractor(name=b["name"], nip=nip, vat_ue=vat_ue, street=b.get("street", ""),
                                postal_code=b.get("postal_code", ""), city=b.get("city", ""),
