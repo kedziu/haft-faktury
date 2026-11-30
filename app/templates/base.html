@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Faktury{% endblock %} — Haft</title>
+<script>try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
 </head>
 <body>
@@ -17,6 +18,7 @@
     <a href="/dom" class="{{ 'on' if path.startswith('/dom') }}">Dom</a>
     <a href="/samolot" class="{{ 'on' if path.startswith('/samolot') }}">Samolot</a>
     <a href="/gielda" class="{{ 'on' if path.startswith('/gielda') }}">Giełda</a>
+    <button type="button" id="theme" title="Jasny / ciemny" aria-label="Przełącz motyw">◐</button>
     <form method="post" action="/logout" class="inline"><button class="link">Wyloguj</button></form>
   </nav>
 </header>
@@ -51,5 +53,6 @@
   {% block content %}{% endblock %}
 </main>
 {% block scripts %}{% endblock %}
+<script src="/static/theme.js"></script>
 </body>
 </html>

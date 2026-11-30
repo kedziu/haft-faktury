@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Logowanie — Haft</title>
+<script>try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
 </head>
 <body class="center">
@@ -16,5 +17,6 @@
   <label>Hasło <input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Zaloguj</button>
 </form>
+<script src="/static/theme.js"></script>
 </body>
 </html>

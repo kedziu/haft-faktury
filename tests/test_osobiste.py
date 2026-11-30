@@ -75,3 +75,8 @@ def test_token_refresh_survives_readonly_secrets(monkeypatch, tmp_path):
     monkeypatch.setattr(type(tf), "write_text", lambda *a, **k: (_ for _ in ()).throw(OSError(30, "Read-only file system")), raising=False)
     assert google.access_token() == "new"
     assert google.access_token() == "new"   # z pamięci, bez drugiego odświeżania
+
+
+def test_theme_toggle_present(logged_in):
+    html = logged_in.get("/osobiste").text
+    assert 'id="theme"' in html and "theme.js" in html and 'localStorage.getItem("theme")' in html
