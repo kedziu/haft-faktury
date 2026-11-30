@@ -342,6 +342,7 @@ def fa3_xml(invoice_id: int, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
     if inv.status != InvoiceStatus.issued:
         raise HTTPException(400, "XML FA(3) jest dostępny po wystawieniu faktury")
+    svc.refresh_seller(db, inv)
     xml = inv.ksef_xml.encode("utf-8") if inv.ksef_xml else build_fa3_xml(inv)  # wysłany XML ma pierwszeństwo
     return Response(xml, media_type="application/xml",
                     headers={"Content-Disposition": f'attachment; filename="{_filename(inv, "xml")}"'})

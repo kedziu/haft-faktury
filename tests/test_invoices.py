@@ -126,3 +126,15 @@ def test_pdf_shows_split_payment_and_live_bank_account(db):
     html = render_invoice_html(inv)
     assert "Mechanizm podzielonej płatności" in html
     assert "1111" in html.replace(" ", "")
+
+
+def test_refresh_seller_before_ksef_build(db, company, buyer):
+    inv = make_draft(db, buyer); svc.issue(db, inv); db.commit()
+    company.email = "nowy@example.com"
+    svc.refresh_seller(db, inv)
+    assert inv.seller_snapshot["email"] == "nowy@example.com"
+    assert "nowy@example.com" in fa3.build_fa3_xml(inv).decode()
+    inv.ksef_xml = "<x/>"
+    company.email = "inny@example.com"
+    svc.refresh_seller(db, inv)  # po zbudowaniu XML dane są zamrożone
+    assert inv.seller_snapshot["email"] == "nowy@example.com"

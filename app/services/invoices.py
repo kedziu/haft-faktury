@@ -172,6 +172,12 @@ def issue(db: Session, invoice: Invoice) -> Invoice:
     return invoice
 
 
+def refresh_seller(db: Session, invoice: Invoice) -> None:
+    """Dane sprzedawcy z aktualnych Ustawień — dopóki XML nie został zbudowany/wysłany do KSeF."""
+    if invoice.ksef_xml is None and invoice.status == InvoiceStatus.issued:
+        invoice.seller_snapshot = seller_snapshot(get_company(db))
+
+
 def peek_next_number(db: Session, year: int) -> str:
     company = get_company(db)
     series = db.get(NumberSeries, year)

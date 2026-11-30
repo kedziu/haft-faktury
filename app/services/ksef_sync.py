@@ -68,6 +68,8 @@ def process_invoice(db: Session, inv: Invoice, gw: Gateway, *, force: bool = Fal
         return
     try:
         if inv.ksef_xml is None:
+            from .invoices import refresh_seller
+            refresh_seller(db, inv)
             xml = build_fa3_xml(inv)
             errors = validate(xml)
             if errors:
