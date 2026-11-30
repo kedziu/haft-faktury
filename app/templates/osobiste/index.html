@@ -6,8 +6,6 @@
   <a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a>
 </div>
 <div class="row">
-  <a href="?tab=dokumenty" class="btn {{ 'primary' if tab != 'zdrowie' }}">Dokumenty</a>
-  <a href="?tab=zdrowie" class="btn {{ 'primary' if tab == 'zdrowie' }}">Zdrowie</a>
   <form method="get" class="row inline">
     <input type="hidden" name="tab" value="{{ tab }}">
     {% if tab != 'zdrowie' %}<select name="area" onchange="this.form.submit()"><option value="">wszystkie obszary</option>{% for a in areas %}<option {{ 'selected' if a == area }}>{{ a }}</option>{% endfor %}</select>{% endif %}

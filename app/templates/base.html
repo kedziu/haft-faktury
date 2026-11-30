@@ -19,6 +19,7 @@
     <form method="post" action="/logout" class="inline"><button class="link">Wyloguj</button></form>
   </nav>
 </header>
+{% set qtab = request.query_params.get('tab') %}
 {% if firma %}
 <div class="subnav">
   <a href="/" class="{{ 'on' if path == '/' or path.startswith('/invoices') }}">Faktury</a>
@@ -26,6 +27,18 @@
   <a href="/taxes" class="{{ 'on' if path.startswith('/taxes') }}">Podatki</a>
   <a href="/contractors" class="{{ 'on' if path.startswith('/contractors') }}">Kontrahenci</a>
   <a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">Ustawienia</a>
+</div>
+{% elif path.startswith('/osobiste') %}
+<div class="subnav">
+  {% for k, label in [('dokumenty', 'Dokumenty'), ('zdrowie', 'Zdrowie')] %}<a href="/osobiste?tab={{ k }}" class="{{ 'on' if (qtab or 'dokumenty') == k }}">{{ label }}</a>{% endfor %}
+</div>
+{% elif path.startswith('/dom') %}
+<div class="subnav">
+  {% for k, label in [('rachunki', 'Rachunki'), ('liczniki', 'Liczniki'), ('umowy', 'Umowy i polisy'), ('auto', 'Auto'), ('todo', 'To-Do'), ('tobuy', 'To-Buy')] %}<a href="/dom?tab={{ k }}" class="{{ 'on' if (qtab or 'rachunki') == k }}">{{ label }}</a>{% endfor %}
+</div>
+{% elif path.startswith('/samolot') %}
+<div class="subnav">
+  {% for k, label in [('przeglad', 'Przegląd'), ('logbook', 'Logbook'), ('pot', 'POT SP-AOX'), ('crs', 'CRS'), ('ubezp', 'Ubezpieczenie')] %}<a href="/samolot?tab={{ k }}" class="{{ 'on' if (qtab or 'przeglad') == k }}">{{ label }}</a>{% endfor %}
 </div>
 {% endif %}
 <main>

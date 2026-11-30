@@ -4,7 +4,6 @@
 {% macro filelink(url, name) %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name or 'plik' }}</a>{% elif name %}<span class="muted">{{ name }}</span>{% endif %}{% endmacro %}
 <div class="row between"><h1>Samolot</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
 <div class="row">
-  {% for k, label in tabs %}<a href="?tab={{ k }}" class="btn {{ 'primary' if k == tab }}">{{ label }}</a>{% endfor %}
   {% if tab == 'logbook' %}<form method="get" class="row inline"><input type="hidden" name="tab" value="logbook">
     <select name="reg" onchange="this.form.submit()"><option value="">wszystkie samoloty</option>{% for g in regs %}<option {{ 'selected' if g == reg }}>{{ g }}</option>{% endfor %}</select>
     <input name="q" value="{{ q }}" placeholder="szukaj (lotnisko, uwagi)…"></form>{% endif %}
