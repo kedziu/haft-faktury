@@ -242,9 +242,9 @@ tr.warnrow { background: var(--warn-bg); } td.neg { color: var(--bad); font-weig
 #theme { font-size: 1rem; line-height: 1; padding: .3rem .5rem; border-radius: 8px; }
 
 /* Giełda › Otwarte: grupy i zwijane transze */
-table.open tr.gsep th { text-align: left; background: var(--band-strong); font-size: .85rem; padding: .35rem .5rem; }
+table.open tr.gsep th { text-align: left; background: var(--card); font-size: .85rem; padding: .5rem .5rem .35rem; border-bottom: 1px solid var(--line-strong); }
 table.open tr.gsep .n { margin-left: .5rem; font-weight: 400; color: var(--muted); font-size: .78rem; }
-table.open tr.lot td { background: var(--band); font-size: .85rem; color: var(--muted); }
+table.open tr.lot td { background: var(--card); font-size: .85rem; color: var(--muted); }
 table.open td.lotc { padding-left: 2.1rem; }
 table.open .nm { font-weight: 600; }
 .tog { border: 0; background: none; cursor: pointer; width: 22px; height: 22px; padding: 0; border-radius: 5px; color: var(--muted); margin-right: 6px; vertical-align: middle; font-size: 11px; }
