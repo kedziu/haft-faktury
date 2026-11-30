@@ -10,7 +10,9 @@ from ..auth import require_user
 from ..db import get_db
 from ..ksef.fa3 import build_fa3_xml
 from ..models import Contractor, Invoice, InvoiceStatus, Payment, PaymentMethod
+from ..config import settings
 from ..services import invoices as svc
+from ..services import ksef_sync
 from ..services.calc import DEFAULT_VAT, VAT_RATES, parse_decimal, summarize
 from ..services.pdf import render_invoice_pdf
 from ..templating import templates
@@ -190,7 +192,11 @@ def issue(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
     try:
         svc.issue(db, inv)
+        if settings.ksef_auto_send and ksef_sync.ksef_enabled():
+            ksef_sync.queue(db, inv)
         db.commit()
+        if inv.ksef_status.value == "pending":
+            ksef_sync.send_now_in_background(inv.id)
         flash(request, f"Wystawiono fakturę {inv.number}.")
     except ValueError as e:
         db.rollback()
@@ -271,9 +277,40 @@ def _filename(inv: Invoice, ext: str) -> str:
 def pdf(invoice_id: int, copy: str = "Oryginał", db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
     label = copy if copy in ("Oryginał", "Kopia") else "Oryginał"
-    data = render_invoice_pdf(inv, copy_label=label)
+    qr_url = None
+    if inv.ksef_number and inv.ksef_xml and inv.issue_date:
+        from ..ksef.qr import verification_url
+        qr_url = verification_url(svc.get_company(db).nip.replace("-", ""), inv.issue_date, inv.ksef_xml.encode("utf-8"))
+    data = render_invoice_pdf(inv, copy_label=label, ksef_qr_url=qr_url)
     return Response(data, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{_filename(inv, "pdf")}"'})
+
+
+@router.post("/invoices/{invoice_id}/ksef/send")
+def ksef_send(invoice_id: int, request: Request, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    if not ksef_sync.ksef_enabled():
+        flash(request, "KSeF nie jest skonfigurowany (brak INVOICE_KSEF_TOKEN w .env).", "bad")
+        return redirect(f"/invoices/{invoice_id}")
+    try:
+        ksef_sync.queue(db, inv)
+        db.commit()
+    except ksef_sync.KsefError as e:
+        db.rollback()
+        flash(request, str(e), "bad")
+        return redirect(f"/invoices/{invoice_id}")
+    ksef_sync.send_now_in_background(inv.id)
+    flash(request, "Wysyłam do KSeF — odśwież stronę za chwilę, żeby zobaczyć wynik.")
+    return redirect(f"/invoices/{invoice_id}")
+
+
+@router.get("/invoices/{invoice_id}/upo.xml")
+def ksef_upo(invoice_id: int, db: Session = Depends(get_db)):
+    inv = _get(db, invoice_id)
+    if not inv.ksef_upo:
+        raise HTTPException(404, "Brak UPO dla tej faktury")
+    return Response(inv.ksef_upo, media_type="application/xml",
+                    headers={"Content-Disposition": f'attachment; filename="UPO {_filename(inv, "xml")}"'})
 
 
 @router.get("/invoices/{invoice_id}/fa3.xml")
@@ -281,5 +318,6 @@ def fa3_xml(invoice_id: int, db: Session = Depends(get_db)):
     inv = _get(db, invoice_id)
     if inv.status != InvoiceStatus.issued:
         raise HTTPException(400, "XML FA(3) jest dostępny po wystawieniu faktury")
-    return Response(build_fa3_xml(inv), media_type="application/xml",
+    xml = inv.ksef_xml.encode("utf-8") if inv.ksef_xml else build_fa3_xml(inv)  # wysłany XML ma pierwszeństwo
+    return Response(xml, media_type="application/xml",
                     headers={"Content-Disposition": f'attachment; filename="{_filename(inv, "xml")}"'})

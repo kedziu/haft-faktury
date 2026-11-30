@@ -9,6 +9,7 @@
   python -m app.cli import-contractors lista.txt [--dry-run]   # import kontrahentów (TSV z eFakturki)
   python -m app.cli import-efakturka faktury.json [--dry-run]  # import historii faktur z eFakturki
   python -m app.cli delete-test-invoice "FV 1/2026" --yes      # usuwa OSTATNIĄ testową fakturę i cofa licznik
+  python -m app.cli ksef-check                                 # test logowania tokenem do KSeF (bez wysyłania faktur)
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
 """
 import argparse
@@ -56,6 +57,7 @@ def main(argv=None):
     dt = sub.add_parser("delete-test-invoice")
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
+    sub.add_parser("ksef-check")
     wd = sub.add_parser("wipe-data")
     wd.add_argument("--yes", action="store_true", help="potwierdzenie (nieodwracalne)")
     wd.add_argument("--reset-series", action="store_true", help="wyzeruj liczniki numeracji")
@@ -104,6 +106,17 @@ def main(argv=None):
             delete_test_invoice(db, args.number)
             db.commit()
         print(f"Usunięto {args.number}, licznik cofnięty.")
+    elif args.cmd == "ksef-check":
+        from .config import settings
+        from .db import SessionLocal
+        from .ksef.client import SdkGateway
+        from .services.invoices import get_company
+        with SessionLocal() as db:
+            nip = get_company(db).nip
+        print(f"Środowisko: {settings.ksef_env}, NIP: {nip}, token: {'ustawiony' if settings.ksef_token else 'BRAK'}")
+        gw = SdkGateway(nip)
+        gw._auth()
+        print("OK — uwierzytelnienie tokenem działa.")
     elif args.cmd == "wipe-data":
         from .db import SessionLocal
         from .services.invoices import wipe_data

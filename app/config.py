@@ -14,10 +14,10 @@ class Settings(BaseSettings):
     admin_password_hash: str = ""
     session_https_only: bool = False
 
-    # KSeF — faza 2
+    # KSeF
     ksef_env: str = "test"  # test | demo | prod
-    ksef_base_url: str = ""  # do uzupełnienia z dokumentacji MF dla wybranego środowiska
-    ksef_token: str = ""
+    ksef_token: str = ""  # token KSeF z uprawnieniami: wystawianie faktur + dostęp do faktur
+    ksef_auto_send: bool = False  # true: faktura trafia do kolejki KSeF automatycznie po wystawieniu
 
 
 settings = Settings()

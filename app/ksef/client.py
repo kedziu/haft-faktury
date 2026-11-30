@@ -1,52 +1,91 @@
-"""Klient API KSeF 2.0 — szkielet na fazę 2.
+"""Brama do API KSeF 2.0 — cienka warstwa na oficjalnym SDK `ksef2`.
 
-Przepływ (wg dokumentacji API KSeF 2.0, do potwierdzenia przy implementacji):
-  1. uwierzytelnienie tokenem KSeF → token dostępowy (JWT)
-  2. otwarcie sesji interaktywnej  (POST /sessions/online) z kluczem AES zaszyfrowanym RSA-OAEP
-     kluczem publicznym MF
-  3. wysyłka faktury: XML FA(3) zaszyfrowany AES-256, wraz ze skrótami SHA-256
-  4. odpytywanie statusu → numer KSeF
-  5. zamknięcie sesji, pobranie UPO
-
-Token KSeF czytany wyłącznie z settings.ksef_token (.env), nigdy z bazy.
+Przepływ wysyłki: uwierzytelnienie tokenem KSeF → sesja interaktywna FA(3) → wysłanie zaszyfrowanej faktury
+→ oczekiwanie na numer KSeF → pobranie UPO → zamknięcie sesji.
+Token czytany wyłącznie z .env (INVOICE_KSEF_TOKEN), nigdy z bazy.
+Reszta aplikacji zna tylko protokół `Gateway`, więc w testach podstawiamy atrapę.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
+from typing import Protocol
 
 from ..config import settings
-
-
-@dataclass
-class SendResult:
-    reference: str
-    ksef_number: str | None = None
-    status: str = "pending"
-    error: str | None = None
 
 
 class KsefNotConfigured(RuntimeError):
     pass
 
 
-class KsefClient:
-    def __init__(self, base_url: str | None = None, token: str | None = None):
-        self.base_url = base_url or settings.ksef_base_url
+class KsefRejected(Exception):
+    """KSeF odrzucił fakturę (błąd trwały — ponowna wysyłka tego samego XML nic nie da)."""
+
+
+@dataclass
+class SendResult:
+    reference: str
+    ksef_number: str
+    upo: str | None = None
+
+
+class Gateway(Protocol):
+    def send(self, xml: bytes) -> SendResult: ...
+    def find_ksef_number(self, invoice_number: str, issue_date: date) -> str | None: ...
+
+
+class SdkGateway:
+    """Implementacja na `ksef2`. Nie była uruchamiana z prawdziwym tokenem — pierwszy test na środowisku TEST."""
+
+    def __init__(self, nip: str, token: str | None = None, env: str | None = None):
         self.token = token or settings.ksef_token
-        if not self.base_url or not self.token:
-            raise KsefNotConfigured("Ustaw INVOICE_KSEF_BASE_URL i INVOICE_KSEF_TOKEN w .env")
+        self.env = (env or settings.ksef_env).lower()
+        self.nip = nip
+        if not self.token:
+            raise KsefNotConfigured("Brak INVOICE_KSEF_TOKEN w .env")
+        if not nip:
+            raise KsefNotConfigured("Brak NIP sprzedawcy w ustawieniach firmy")
 
-    def authenticate(self) -> str:
-        raise NotImplementedError("Faza 2")
+    def _auth(self):
+        from ksef2 import Client, Environment
+        envs = {"test": Environment.TEST, "demo": Environment.DEMO, "prod": Environment.PRODUCTION}
+        if self.env not in envs:
+            raise KsefNotConfigured(f"INVOICE_KSEF_ENV musi być: test | demo | prod (jest: {self.env!r})")
+        return Client(envs[self.env]).authentication.with_token(ksef_token=self.token, nip=self.nip)
 
-    def open_online_session(self) -> str:
-        raise NotImplementedError("Faza 2")
+    def send(self, xml: bytes) -> SendResult:
+        from ksef2 import KSeFInvoiceRejectedError
+        from ksef2.models import FormSchema
+        auth = self._auth()
+        with auth.online_session(form_code=FormSchema.FA3) as session:
+            submission = session.send_invoice(xml)
+            try:
+                status = submission.wait(timeout=90)
+            except KSeFInvoiceRejectedError as e:
+                raise KsefRejected(str(e)) from e
+            upo = None
+            try:
+                upo = submission.download_upo().decode("utf-8", "replace")
+            except Exception:  # UPO bywa dostępne chwilę później — nie blokuje przyjęcia faktury
+                pass
+            return SendResult(reference=submission.reference_number, ksef_number=status.ksef_number, upo=upo)
 
-    def send_invoice(self, session_ref: str, xml: bytes) -> SendResult:
-        raise NotImplementedError("Faza 2")
+    def find_ksef_number(self, invoice_number: str, issue_date: date) -> str | None:
+        """Szuka w KSeF faktury o danym numerze (po timeoucie lub utraconej odpowiedzi)."""
+        from datetime import datetime, timedelta
+        from ksef2.models import InvoicesFilter
+        auth = self._auth()
+        filters = InvoicesFilter(
+            role="seller", date_type="issue_date",
+            date_from=datetime.combine(issue_date - timedelta(days=1), datetime.min.time()),
+            date_to=datetime.combine(issue_date + timedelta(days=1), datetime.min.time()),
+            invoice_number=invoice_number)
+        resp = auth.invoices.search(filters).first_response()
+        for meta in resp.invoices:
+            if meta.invoice_number == invoice_number:
+                return meta.ksef_number
+        return None
 
-    def get_invoice_status(self, session_ref: str, invoice_ref: str) -> SendResult:
-        raise NotImplementedError("Faza 2")
 
-    def close_session(self, session_ref: str) -> None:
-        raise NotImplementedError("Faza 2")
+def get_gateway(nip: str) -> Gateway:
+    return SdkGateway(nip)

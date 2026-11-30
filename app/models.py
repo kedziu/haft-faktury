@@ -135,6 +135,8 @@ class Invoice(Base):
     ksef_xml_sha256: Mapped[str | None] = mapped_column(String(64))
     ksef_sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     ksef_error: Mapped[str | None] = mapped_column(Text)
+    ksef_xml: Mapped[str | None] = mapped_column(Text)  # dokładnie ten XML, który poszedł do KSeF (z niego QR i skrót)
+    ksef_upo: Mapped[str | None] = mapped_column(Text)  # UPO (XML)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())

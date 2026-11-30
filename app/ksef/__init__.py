@@ -1,8 +1,7 @@
-"""Integracja z KSeF 2.0 — faza 2.
+"""Integracja z KSeF 2.0.
 
-Obecnie gotowe:
-  * fa3.build_fa3_xml()  — generuje XML faktury w strukturze FA(3) z modelu Invoice (wersja robocza,
-    do walidacji z oficjalnym XSD przed wysyłką produkcyjną)
-  * qr.verification_url() — link weryfikacyjny KSeF (kod QR na wydruku)
-  * client.KsefClient    — szkielet klienta API (do implementacji w fazie 2)
+  * fa3.build_fa3_xml()/validate() — XML FA(3) walidowany oficjalnym XSD (app/ksef/schema/, z SDK ksef2)
+  * qr.verification_url()          — link weryfikacyjny / kod QR na wydruk
+  * client.SdkGateway              — wysyłka przez oficjalne SDK ksef2 (token KSeF, sesja interaktywna)
+  * services/ksef_sync.py          — kolejka, ponawianie, rozliczanie statusu, UPO
 """

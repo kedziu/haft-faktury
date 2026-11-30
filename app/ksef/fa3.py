@@ -1,10 +1,6 @@
 """Generator XML FA(3).
 
-UWAGA: wersja robocza. Nazwy elementów odpowiadają strukturze logicznej FA(3) opublikowanej przez MF,
-ale przed pierwszą wysyłką trzeba:
-  1. pobrać oficjalny schemat XSD FA(3) i zapisać jako app/ksef/schema/FA3.xsd,
-  2. uruchomić validate() — testy robią to automatycznie, jeśli plik istnieje,
-  3. wysłać kilka faktur na środowisko testowe KSeF.
+XML jest walidowany oficjalnym schematem XSD FA(3) (app/ksef/schema/schemat.xsd) — testy i wysyłka.
 Obsługiwany zakres: krajowa faktura VAT w PLN, stawki 23/8/5/0/zw, MPP, przelew/gotówka/karta.
 """
 from __future__ import annotations
@@ -20,7 +16,7 @@ from ..models import Invoice, PaymentMethod
 from ..services.calc import summarize
 
 NS = "http://crd.gov.pl/wzor/2025/06/25/13775/"
-SCHEMA_PATH = Path(__file__).parent / "schema" / "FA3.xsd"
+SCHEMA_PATH = Path(__file__).parent / "schema" / "schemat.xsd"
 SYSTEM_INFO = "haft-invoice"
 
 # stawka → (pole netto, pole VAT); dla 0% i zw nie ma pola VAT
@@ -31,6 +27,9 @@ RATE_FIELDS = {
     "0": ("P_13_6_1", None),
     "zw": ("P_13_7", None),
 }
+
+# wartość P_12 w XSD: krajowa stawka 0% to "0 KR"
+P12_VALUE = {"0": "0 KR"}
 
 # FA(3) FormaPlatnosci: 1 gotówka, 2 karta, 6 przelew
 PAYMENT_FORM = {PaymentMethod.gotowka: "1", PaymentMethod.karta: "2", PaymentMethod.przelew: "6"}
@@ -143,7 +142,7 @@ def build_fa3_xml(inv: Invoice, created_at: datetime | None = None) -> bytes:
         _sub(w, "P_8B", _qty(it.quantity))
         _sub(w, "P_9A", _amt(it.unit_price_net))
         _sub(w, "P_11", _amt(it.net))
-        _sub(w, "P_12", it.vat_rate)
+        _sub(w, "P_12", P12_VALUE.get(it.vat_rate, it.vat_rate))
 
     plat = _sub(fa, "Platnosc")
     if inv.payment_due_date:

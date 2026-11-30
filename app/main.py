@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Request
@@ -11,7 +12,15 @@ from .routers import contractors, invoices, settings as settings_router
 from .routers.common import redirect
 from .templating import templates
 
-app = FastAPI(title="Faktury — Haft", version=__version__, docs_url=None, redoc_url=None)
+@asynccontextmanager
+async def lifespan(_app):
+    from .services import ksef_sync
+    ksef_sync.start_worker()  # tło: ponawianie i rozliczanie kolejki KSeF (tylko gdy jest token)
+    yield
+    ksef_sync.stop_worker()
+
+
+app = FastAPI(title="Faktury — Haft", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, same_site="lax",
                    https_only=settings.session_https_only, max_age=60 * 60 * 24 * 14)
 app.add_exception_handler(LoginRequired, login_redirect)

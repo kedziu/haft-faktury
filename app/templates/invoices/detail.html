@@ -95,9 +95,29 @@
   {% endif %}
 </section>
 
-<section class="card muted">
+<section class="card">
   <h2>KSeF</h2>
-  <p>{% if inv.ksef_number %}Numer KSeF: {{ inv.ksef_number }}{% else %}Nie wysłano do KSeF — integracja w fazie 2.{% endif %}</p>
+  {% if inv.ksef_status.value == "accepted" or inv.ksef_number %}
+    <p><span class="badge ok">Przyjęta w KSeF</span> Numer KSeF: <b>{{ inv.ksef_number }}</b></p>
+    {% if inv.ksef_upo %}<p><a href="/invoices/{{ inv.id }}/upo.xml">Pobierz UPO</a></p>{% endif %}
+  {% elif inv.ksef_status.value == "pending" %}
+    <p><span class="badge warn">W kolejce / czeka na numer KSeF</span>
+      {% if inv.ksef_sent_at %}ostatnia próba: {{ inv.ksef_sent_at.strftime("%d.%m.%Y %H:%M") }}{% endif %}</p>
+    {% if inv.ksef_error %}<p class="muted">Ostatni błąd (ponowię automatycznie): {{ inv.ksef_error }}</p>{% endif %}
+    <form method="post" action="/invoices/{{ inv.id }}/ksef/send" class="inline"><button class="btn">Spróbuj teraz</button></form>
+  {% elif inv.ksef_status.value == "rejected" %}
+    <p><span class="badge bad">Odrzucona przez KSeF</span></p>
+    {% if inv.ksef_error %}<p>{{ inv.ksef_error }}</p>{% endif %}
+    <form method="post" action="/invoices/{{ inv.id }}/ksef/send" class="inline"><button class="btn">Spróbuj ponownie</button></form>
+  {% else %}
+    <p class="muted">Nie wysłano do KSeF.</p>
+    {% if inv.status.value == "issued" %}
+    <form method="post" action="/invoices/{{ inv.id }}/ksef/send" class="inline"
+          onsubmit="return confirm('Wysłać fakturę {{ inv.number }} do KSeF? Po przyjęciu nie da się jej wycofać.')">
+      <button class="btn primary">Wyślij do KSeF</button>
+    </form>
+    {% endif %}
+  {% endif %}
 </section>
 {% endif %}
 {% endblock %}
