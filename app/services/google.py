@@ -38,10 +38,19 @@ def auth_url() -> str:
     return c["auth_uri"] + "?" + urlencode(q)
 
 
+_mem: dict = {}   # odświeżony access token trzymany w pamięci procesu
+
+
 def _save_token(tok: dict) -> None:
-    SECRETS.mkdir(mode=0o700, exist_ok=True)
-    TOKEN_FILE.write_text(json.dumps(tok), encoding="utf-8")
-    TOKEN_FILE.chmod(0o600)
+    """Zapis tokenu na dysku; usługa systemd (ProtectSystem=strict) może nie mieć prawa zapisu do secrets/ —
+    wtedy zostaje w pamięci, a przy restarcie token odświeżymy z refresh_token (ten się nie zmienia)."""
+    _mem.update(tok)
+    try:
+        SECRETS.mkdir(mode=0o700, exist_ok=True)
+        TOKEN_FILE.write_text(json.dumps(tok), encoding="utf-8")
+        TOKEN_FILE.chmod(0o600)
+    except OSError:
+        pass
 
 
 def exchange_code(redirected: str) -> None:
@@ -66,6 +75,8 @@ def access_token() -> str:
     if not TOKEN_FILE.exists():
         raise GoogleError("Brak tokenu Google — uruchom logowanie (google-auth-url / google-auth-code)")
     t = json.loads(TOKEN_FILE.read_text(encoding="utf-8"))
+    if _mem.get("expires_at", 0) > t.get("expires_at", 0):
+        t.update(_mem)
     if t.get("access_token") and t.get("expires_at", 0) > time.time():
         return t["access_token"]
     c = _client()

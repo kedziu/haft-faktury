@@ -56,3 +56,22 @@ def test_page_has_filter_chips(logged_in, monkeypatch):
     _fake(monkeypatch, "2030-01-01")
     html = logged_in.get("/osobiste").text
     assert "chipf" in html and "data-k=" in html
+
+
+def test_token_refresh_survives_readonly_secrets(monkeypatch, tmp_path):
+    import json, time
+    from app.services import google
+    tf = tmp_path / "t.json"
+    tf.write_text(json.dumps({"refresh_token": "r", "access_token": "old", "expires_at": 0}))
+    monkeypatch.setattr(google, "TOKEN_FILE", tf)
+    monkeypatch.setattr(google, "SECRETS", tmp_path)
+    monkeypatch.setattr(google, "_client", lambda: {"client_id": "c", "client_secret": "s", "token_uri": "https://x"})
+    google._mem.clear()
+
+    class R:
+        status_code = 200
+        def json(self): return {"access_token": "new", "expires_in": 3600}
+    monkeypatch.setattr(google.requests, "post", lambda *a, **k: R())
+    monkeypatch.setattr(type(tf), "write_text", lambda *a, **k: (_ for _ in ()).throw(OSError(30, "Read-only file system")), raising=False)
+    assert google.access_token() == "new"
+    assert google.access_token() == "new"   # z pamięci, bez drugiego odświeżania
