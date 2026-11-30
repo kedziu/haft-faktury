@@ -15,18 +15,14 @@ _LOGO_CANDIDATES = (BASE_DIR / "data" / "logo.png",)
 
 
 def _seller(inv: Invoice) -> dict:
-    """Dane sprzedawcy z faktury; rachunki bankowe zawsze aktualne z Ustawień, dopóki faktura nie trafiła do KSeF."""
+    """Dane sprzedawcy zawsze aktualne z Ustawień, dopóki faktura nie trafiła do KSeF (potem zostaje stan z wysyłki)."""
     from sqlalchemy.orm import object_session
     from .invoices import get_company, seller_snapshot
     seller = dict(inv.seller_snapshot or {})
     db = object_session(inv)
     if db is not None and not (inv.ksef_number or inv.ksef_xml):
         live = seller_snapshot(get_company(db))
-        if not seller:
-            seller = live
-        else:
-            for k in ("bank_name", "bank_account", "vat_bank_account"):
-                seller[k] = live[k]
+        seller = {**seller, **live}
     return seller
 
 
