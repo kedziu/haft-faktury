@@ -20,7 +20,9 @@
   .title h1 { font-size: 19pt; margin: 0; font-weight: bold; }
   .title h1 .kind { color: var(--accent); }
   .badges { text-align: right; font-size: 7.5pt; }
-  .badges .dts { margin-top: 6pt; font-size: 8.5pt; line-height: 1.5; color: var(--ink); }
+  .badges .dts { margin: 6pt 0 0 auto; font-size: 8.5pt; color: var(--ink); border-collapse: collapse; }
+  .badges .dts td { padding: 1pt 0 1pt 10pt; text-align: left; }
+  .badges .dts td:first-child { color: var(--muted); padding-left: 0; }
   .badge { display: inline-block; padding: 1.5pt 7pt; border-radius: 10pt; background: #eee; color: var(--muted); margin-left: 3pt; }
   .badge.acc { background: #fbe9ec; color: var(--accent); }
   .draft { color: var(--accent); font-weight: bold; font-size: 10pt; margin-top: 4pt; }
@@ -70,7 +72,11 @@
     </div>
     <div class="badges">
       <span class="badge acc">{{ copy_label }}</span>
-      <div class="dts">{{ t.issue_date }}: <b>{{ inv.issue_date.isoformat() }}</b>{% if inv.place_of_issue %} · {{ inv.place_of_issue }}{% endif %}<br>{{ t.sale_date }}: <b>{{ inv.sale_date.isoformat() }}</b></div>
+      <table class="dts">
+        <tr><td>{{ t.issue_date }}</td><td><b>{{ inv.issue_date.isoformat() }}</b></td></tr>
+        <tr><td>{{ t.sale_date }}</td><td><b>{{ inv.sale_date.isoformat() }}</b></td></tr>
+        {% if inv.place_of_issue %}<tr><td>{{ t.place }}</td><td><b>{{ inv.place_of_issue }}</b></td></tr>{% endif %}
+      </table>
     </div>
   </div>
 
