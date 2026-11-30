@@ -69,7 +69,6 @@
 <section class="card">
   <div class="row between">
     <h2>Płatności</h2>
-    <div>Zapłacono <b>{{ inv.paid_amount | amt(inv.currency) }}</b> · do zapłaty <b>{{ inv.amount_due | amt(inv.currency) }}</b></div>
   </div>
   {% if inv.payments %}
   <table class="list">
@@ -88,14 +87,14 @@
     {% for key, label, note, amount in (("net", "Część netto — rachunek zwykły", "MPP – netto", inv.total_net), ("vat", "Część VAT — rachunek VAT", "MPP – VAT", inv.total_vat)) %}
       <tr><td>{{ label }}</td><td class="r"><b>{% if key == "vat" and vat_pln is not none %}{{ vat_pln | amt("PLN") }}</b>{% else %}{{ amount | amt(inv.currency) }}</b>{% endif %}</td>
         <td class="r">{% if note in paid_notes %}<span class="badge ok">opłacona</span>{% elif inv.status.value == "issued" %}
-          <form method="post" action="/invoices/{{ inv.id }}/payments/mpp/{{ key }}" class="inline"><button class="btn">Opłacona (dziś)</button></form>{% endif %}</td></tr>
+          <form method="post" action="/invoices/{{ inv.id }}/payments/mpp/{{ key }}" class="inline"><button class="btn pay">Opłacona</button></form>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
   {% endif %}
   {% if inv.amount_due > 0 %}
   <div class="row actions" style="justify-content:flex-end">
-    <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary">Opłacona w całości (dziś)</button></form>
+    <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary pay">Opłacona w całości</button></form>
   </div>
   {% endif %}
 </section>

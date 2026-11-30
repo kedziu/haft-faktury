@@ -121,3 +121,5 @@ body.center { display: grid; place-items: center; min-height: 100vh; }
 
 .cur { display: inline-block; width: 2.6em; text-align: left; padding-left: .3em; }
 .amt { font-variant-numeric: tabular-nums; }
+
+button.pay { min-width: 12rem; }
