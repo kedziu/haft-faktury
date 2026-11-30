@@ -71,3 +71,7 @@ def test_open_page_foldable(logged_in, monkeypatch):
     _fake(monkeypatch)
     html = logged_in.get("/gielda?tab=otwarte").text
     assert "2 transze" in html and 'class="lot"' in html and "openfold.js" in html
+
+
+def test_bank_letters():
+    assert gielda.BANKS["a"] == "Alior" and gielda.BANKS["s"] == "Saxo" and gielda.BANKS["x"] == "OKX"

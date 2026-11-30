@@ -10,7 +10,7 @@ from .dom import num
 from .osobiste import _get, _table
 
 SHEET_ID = "1YVfcx87DkbQu17iW3GczCDXclUzTdlCqYip2ek9XObs"
-BANKS = {"a": "Alior", "s": "Saxo", "e": "Exante", "x": "?"}
+BANKS = {"a": "Alior", "s": "Saxo", "x": "OKX", "e": "Exante"}   # litera z arkusza → nazwa banku
 
 COLS = {
     "otwarte": ["data kupna", "bank", "nazwa", "ticker", "waluta", "cena kupna", "ilość", "cena bieżąca",
