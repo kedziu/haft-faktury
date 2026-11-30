@@ -108,9 +108,10 @@ def test_mpp_parts_payment(logged_in, db, company, buyer):
     from tests.test_invoices import make_draft
     inv = make_draft(db, buyer)
     inv.split_payment = True
-    inv.currency, inv.fx_rate = "EUR", D("4.25")
     svc_issue = __import__("app.services.invoices", fromlist=["issue"]).issue
     svc_issue(db, inv)
+    db.commit()
+    inv.currency, inv.fx_rate = "EUR", D("4.25")
     db.commit()
     r = logged_in.get(f"/invoices/{inv.id}")
     assert "Część VAT" in r.text and "zł" in r.text and "4.25" in r.text
