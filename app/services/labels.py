@@ -1,4 +1,6 @@
 """Etykiety wydruku faktury w dwóch językach (pl / en)."""
+from __future__ import annotations
+
 LABELS = {
     "pl": {
         "invoice": "Faktura", "seller": "Sprzedawca", "buyer": "Nabywca", "tax_id": "NIP", "vat_eu": "VAT UE",
@@ -25,3 +27,25 @@ LABELS = {
         "methods": {"przelew": "bank transfer", "gotówka": "cash", "karta": "card"},
     },
 }
+
+
+# nazwy krajów po kodzie ISO (UE + najczęstsi kontrahenci)
+COUNTRIES = {
+    "PL": ("Polska", "Poland"), "DE": ("Niemcy", "Germany"), "NL": ("Holandia", "Netherlands"),
+    "DK": ("Dania", "Denmark"), "SE": ("Szwecja", "Sweden"), "NO": ("Norwegia", "Norway"),
+    "FI": ("Finlandia", "Finland"), "FR": ("Francja", "France"), "BE": ("Belgia", "Belgium"),
+    "LU": ("Luksemburg", "Luxembourg"), "AT": ("Austria", "Austria"), "CZ": ("Czechy", "Czech Republic"),
+    "SK": ("Słowacja", "Slovakia"), "HU": ("Węgry", "Hungary"), "LT": ("Litwa", "Lithuania"),
+    "LV": ("Łotwa", "Latvia"), "EE": ("Estonia", "Estonia"), "IE": ("Irlandia", "Ireland"),
+    "ES": ("Hiszpania", "Spain"), "PT": ("Portugalia", "Portugal"), "IT": ("Włochy", "Italy"),
+    "GR": ("Grecja", "Greece"), "SI": ("Słowenia", "Slovenia"), "HR": ("Chorwacja", "Croatia"),
+    "RO": ("Rumunia", "Romania"), "BG": ("Bułgaria", "Bulgaria"), "MT": ("Malta", "Malta"),
+    "CY": ("Cypr", "Cyprus"), "GB": ("Wielka Brytania", "United Kingdom"), "CH": ("Szwajcaria", "Switzerland"),
+    "US": ("Stany Zjednoczone", "United States"), "IS": ("Islandia", "Iceland"),
+}
+
+
+def country_name(code: str | None, lang: str = "pl") -> str:
+    code = (code or "PL").upper()
+    names = COUNTRIES.get(code)
+    return names[0 if lang == "pl" else 1] if names else code
