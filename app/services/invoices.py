@@ -40,7 +40,7 @@ def seller_snapshot(c: Company) -> dict:
     return {
         "name": c.name, "nip": c.nip, "street": c.street, "postal_code": c.postal_code, "city": c.city,
         "country_code": c.country_code, "phone": c.phone, "email": c.email,
-        "bank_name": c.bank_name, "bank_account": c.bank_account,
+        "bank_name": c.bank_name, "bank_account": c.bank_account, "vat_bank_account": c.vat_bank_account,
         "issuer_name": c.issuer_name, "tagline": c.tagline,
     }
 
@@ -48,7 +48,7 @@ def seller_snapshot(c: Company) -> dict:
 def buyer_snapshot(c: Contractor) -> dict:
     return {
         "name": c.name, "nip": c.nip, "street": c.street, "postal_code": c.postal_code, "city": c.city,
-        "country_code": c.country_code, "email": c.email,
+        "country_code": c.country_code, "email": c.email, "vat_ue": c.vat_ue,
     }
 
 
@@ -79,6 +79,9 @@ def save_draft(
     payment_due_date: date | None,
     split_payment: bool,
     notes: str,
+    currency: str = "PLN",
+    fx_rate: Decimal | None = None,
+    fx_note: str = "",
 ) -> Invoice:
     if not invoice.is_editable:
         raise InvoiceError("Wystawionej faktury nie można edytować — wystaw korektę.")
@@ -96,6 +99,9 @@ def save_draft(
     invoice.payment_due_date = payment_due_date
     invoice.split_payment = split_payment
     invoice.notes = notes
+    invoice.currency = (currency or "PLN").upper()
+    invoice.fx_rate = fx_rate if invoice.currency != "PLN" else None
+    invoice.fx_note = fx_note if invoice.currency != "PLN" else ""
 
     invoice.items.clear()
     for pos, it in enumerate(items, start=1):
@@ -115,8 +121,12 @@ def save_draft(
     return invoice
 
 
-def format_number(prefix: str, seq: int, year: int) -> str:
-    return f"{prefix} {seq}/{year}"  # np. "FV 67/2026" — jak w obecnej numeracji
+DEFAULT_NUMBER_FORMAT = "{prefix} {seq}/{year}"
+
+
+def format_number(prefix: str, seq: int, year: int, fmt: str = DEFAULT_NUMBER_FORMAT) -> str:
+    """Domyślnie "FV 67/2026"; własny szablon np. "{seq:02d}/{year}" → "01/2026"."""
+    return fmt.format(prefix=prefix, seq=seq, year=year).strip()
 
 
 def _next_seq(db: Session, year: int) -> int:
@@ -147,7 +157,7 @@ def issue(db: Session, invoice: Invoice) -> Invoice:
     year = invoice.issue_date.year
     seq = _next_seq(db, year)
     invoice.year, invoice.seq = year, seq
-    invoice.number = format_number(company.invoice_prefix, seq, year)
+    invoice.number = format_number(company.invoice_prefix, seq, year, company.number_format)
     invoice.seller_snapshot = seller_snapshot(company)
     invoice.status = InvoiceStatus.issued
     invoice.issued_at = datetime.now()
@@ -158,7 +168,7 @@ def issue(db: Session, invoice: Invoice) -> Invoice:
 def peek_next_number(db: Session, year: int) -> str:
     company = get_company(db)
     series = db.get(NumberSeries, year)
-    return format_number(company.invoice_prefix, (series.last_seq if series else 0) + 1, year)
+    return format_number(company.invoice_prefix, (series.last_seq if series else 0) + 1, year, company.number_format)
 
 
 def set_series(db: Session, year: int, last_seq: int) -> None:

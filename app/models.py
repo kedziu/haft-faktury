@@ -61,6 +61,9 @@ class Company(Base):
     default_notes: Mapped[str] = mapped_column(Text, default="")
     tagline: Mapped[str] = mapped_column(String(255), default="")
     invoice_prefix: Mapped[str] = mapped_column(String(10), default="FV")
+    # szablon numeru: {prefix} {seq} {year}, np. "{prefix} {seq}/{year}" albo "{seq:02d}/{year}"
+    number_format: Mapped[str] = mapped_column(String(50), default="{prefix} {seq}/{year}", server_default="{prefix} {seq}/{year}")
+    vat_bank_account: Mapped[str] = mapped_column(String(64), default="", server_default="")  # rachunek VAT (MPP)
 
 
 class NumberSeries(Base):
@@ -82,6 +85,7 @@ class Contractor(Base):
     postal_code: Mapped[str] = mapped_column(String(10), default="")
     city: Mapped[str] = mapped_column(String(100), default="")
     country_code: Mapped[str] = mapped_column(String(2), default="PL")
+    vat_ue: Mapped[str] = mapped_column(String(20), default="", server_default="")  # numer VAT UE, np. DE273620672
     email: Mapped[str] = mapped_column(String(255), default="")
     phone: Mapped[str] = mapped_column(String(50), default="")
     split_payment: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -113,6 +117,8 @@ class Invoice(Base):
     sale_date: Mapped[date] = mapped_column(Date)             # P_6
     place_of_issue: Mapped[str] = mapped_column(String(100), default="")  # P_1M
     currency: Mapped[str] = mapped_column(String(3), default="PLN")
+    fx_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))  # kurs NBP do przeliczenia VAT na PLN
+    fx_note: Mapped[str] = mapped_column(String(200), default="", server_default="")  # np. "Kurs NBP 219/A/NBP/2026 z 10.11.2026"
 
     buyer_id: Mapped[int | None] = mapped_column(ForeignKey("contractors.id", ondelete="SET NULL"))
     buyer: Mapped[Contractor | None] = relationship(back_populates="invoices")

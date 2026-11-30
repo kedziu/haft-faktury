@@ -1,0 +1,131 @@
+{
+ "invoices": [
+  {
+   "number": "01/2026",
+   "issue_date": "2026-07-10",
+   "currency": "EUR",
+   "buyer": {
+    "name": "SeaRenergy Offshore Holding GmbH",
+    "street": "Kaiser-Wilhelm-Straße 85",
+    "postal_code": "20355",
+    "city": "Hamburg",
+    "country_code": "DE",
+    "vat_ue": "DE273620672"
+   },
+   "notes": "ProjectNo: SR-H5240108\nPO: SR-H1260646\nVAT reverse charge",
+   "items": [
+    {
+     "name": "inspection of the fire protection system",
+     "quantity": 16,
+     "unit": "dni",
+     "price": "900.00",
+     "vat": "np"
+    }
+   ]
+  },
+  {
+   "number": "02/2026",
+   "issue_date": "2026-08-13",
+   "currency": "EUR",
+   "buyer": {
+    "name": "SeaRenergy Offshore Holding GmbH",
+    "street": "Kaiser-Wilhelm-Straße 85",
+    "postal_code": "20355",
+    "city": "Hamburg",
+    "country_code": "DE",
+    "vat_ue": "DE273620672"
+   },
+   "notes": "ProjectNo: SR-H5240108\nPO: SR-H1260646\nVAT reverse charge",
+   "items": [
+    {
+     "name": "inspection of the fire protection system",
+     "quantity": 21,
+     "unit": "dni",
+     "price": "900.00",
+     "vat": "np"
+    }
+   ]
+  },
+  {
+   "number": "03/2026",
+   "issue_date": "2026-09-22",
+   "sale_date": "2026-09-16",
+   "currency": "EUR",
+   "fx_rate": "4.3445",
+   "fx_note": "Kurs NBP 179/A/NBP/2026 z 15.09.2026",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482"
+   },
+   "split_payment": true,
+   "notes": "Split Payment Mechanism",
+   "items": [
+    {
+     "name": "WTG consulting",
+     "quantity": 15,
+     "unit": "dni",
+     "price": "850.00",
+     "vat": "23"
+    }
+   ]
+  },
+  {
+   "number": "04/2026",
+   "issue_date": "2026-10-20",
+   "sale_date": "2026-10-14",
+   "currency": "EUR",
+   "fx_rate": "4.3806",
+   "fx_note": "Kurs NBP 199/A/NBP/2026 z 13.10.2026",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482"
+   },
+   "split_payment": true,
+   "notes": "Split Payment Mechanism",
+   "items": [
+    {
+     "name": "WTG consulting",
+     "quantity": 15,
+     "unit": "dni",
+     "price": "850.00",
+     "vat": "23"
+    }
+   ]
+  },
+  {
+   "number": "05/2026",
+   "issue_date": "2026-11-16",
+   "sale_date": "2026-11-11",
+   "currency": "EUR",
+   "fx_rate": "4.3895",
+   "fx_note": "Kurs NBP 219/A/NBP/2026 z 10.11.2026",
+   "buyer": {
+    "name": "Brunel Polska Sp. z o.o.",
+    "street": "ul. Graniczna 51 E",
+    "postal_code": "09-407",
+    "city": "Płock",
+    "country_code": "PL",
+    "nip": "5992917482"
+   },
+   "split_payment": true,
+   "notes": "Split Payment Mechanism",
+   "items": [
+    {
+     "name": "WTG consulting",
+     "quantity": 15,
+     "unit": "dni",
+     "price": "850.00",
+     "vat": "23"
+    }
+   ]
+  }
+ ]
+}

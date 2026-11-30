@@ -93,8 +93,8 @@
     {% for it in inv.items %}
       <tr>
         <td class="l">{{ it.position }}.</td><td class="l name">{{ it.name }}</td>
-        <td>{{ it.quantity | qty }} {{ it.unit }}</td><td>{{ it.unit_price_net | pln }}</td>
-        <td>{{ it.vat_rate | vat_label }}</td><td>{{ it.net | pln }}</td><td>{{ it.vat | pln }}</td><td>{{ it.gross | pln }}</td>
+        <td>{{ it.quantity | qty }} {{ it.unit }}</td><td>{{ it.unit_price_net | money(inv.currency) }}</td>
+        <td>{{ it.vat_rate | vat_label }}</td><td>{{ it.net | money(inv.currency) }}</td><td>{{ it.vat | money(inv.currency) }}</td><td>{{ it.gross | money(inv.currency) }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -102,15 +102,22 @@
 
   <table class="sum">
     {% for r in rate_rows %}
-    <tr><td>{{ r.label }}</td><td>{{ r.net | pln }}</td><td>{{ r.vat | pln }}</td><td>{{ r.gross | pln }}</td></tr>
+    <tr><td>{{ r.label }}</td><td>{{ r.net | money(inv.currency) }}</td><td>{{ r.vat | money(inv.currency) }}</td><td>{{ r.gross | money(inv.currency) }}</td></tr>
     {% endfor %}
-    <tr class="total"><td class="k">Razem</td><td>{{ total_net | pln }}</td><td>{{ total_vat | pln }}</td><td>{{ total_gross | pln }}</td></tr>
+    <tr class="total"><td class="k">Razem</td><td>{{ total_net | money(inv.currency) }}</td><td>{{ total_vat | money(inv.currency) }}</td><td>{{ total_gross | money(inv.currency) }}</td></tr>
   </table>
+  {% if inv.currency != "PLN" and inv.fx_rate and total_vat > 0 %}
+  <table class="kv block" style="margin-left: 40pt">
+    {% if inv.fx_note %}<tr><td class="k">Kurs:</td><td>{{ inv.fx_note }}: 1 {{ inv.currency }} = {{ "%.4f"|format(inv.fx_rate) }} PLN</td></tr>{% endif %}
+    <tr><td class="k">VAT w PLN:</td><td>{{ vat_pln | money("PLN") }}</td></tr>
+  </table>
+  {% endif %}
 
   {% if inv.payment_method.value == "przelew" and seller.bank_account %}
   <table class="kv block" style="margin-left: 40pt">
     {% if seller.bank_name %}<tr><td class="k">Bank:</td><td>{{ seller.bank_name }}</td></tr>{% endif %}
     <tr><td class="k">Nr konta:</td><td>{{ seller.bank_account | nrb }}</td></tr>
+    {% if inv.split_payment and seller.vat_bank_account %}<tr><td class="k">Rachunek VAT:</td><td>{{ seller.vat_bank_account | nrb }}</td></tr>{% endif %}
   </table>
   {% endif %}
 
@@ -122,9 +129,9 @@
       {% endif %}
     </table>
     <table class="kv">
-      <tr><td class="k">Razem:</td><td style="text-align:right">{{ total_gross | pln }}</td></tr>
-      <tr><td class="k">Przedpłata/Zapłacono:</td><td style="text-align:right">{{ paid | pln }}</td></tr>
-      <tr><td class="k">Do zapłaty:</td><td style="text-align:right">{{ due | pln }}</td></tr>
+      <tr><td class="k">Razem:</td><td style="text-align:right">{{ total_gross | money(inv.currency) }}</td></tr>
+      <tr><td class="k">Przedpłata/Zapłacono:</td><td style="text-align:right">{{ paid | money(inv.currency) }}</td></tr>
+      <tr><td class="k">Do zapłaty:</td><td style="text-align:right">{{ due | money(inv.currency) }}</td></tr>
     </table>
   </div>
 

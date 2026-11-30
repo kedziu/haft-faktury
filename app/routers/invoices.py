@@ -51,6 +51,7 @@ def _form_from_invoice(inv: Invoice) -> dict:
         "payment_method": inv.payment_method.value,
         "payment_due_date": inv.payment_due_date.isoformat() if inv.payment_due_date else "",
         "split_payment": inv.split_payment, "notes": inv.notes, "items": items,
+        "currency": inv.currency, "fx_rate": f"{inv.fx_rate:.4f}" if inv.fx_rate else "", "fx_note": inv.fx_note,
     }
 
 
@@ -68,6 +69,7 @@ async def _read_form(request: Request) -> dict:
         "sale_date": f.get("sale_date", ""), "place_of_issue": f.get("place_of_issue", ""),
         "payment_method": f.get("payment_method", "przelew"), "payment_due_date": f.get("payment_due_date", ""),
         "split_payment": f.get("split_payment") == "on", "notes": f.get("notes", ""), "items": items,
+        "currency": f.get("currency", "PLN"), "fx_rate": f.get("fx_rate", ""), "fx_note": f.get("fx_note", ""),
     }
 
 
@@ -89,6 +91,9 @@ def _apply_form(db: Session, inv: Invoice, form: dict) -> Invoice:
         payment_method=PaymentMethod(form["payment_method"]),
         payment_due_date=parse_optional_date(form["payment_due_date"], "termin płatności"),
         split_payment=form["split_payment"], notes=form["notes"].strip(),
+        currency=form.get("currency") or "PLN",
+        fx_rate=parse_decimal(form["fx_rate"], "kurs") if form.get("fx_rate", "").strip() else None,
+        fx_note=form.get("fx_note", "").strip(),
     )
 
 
@@ -110,10 +115,12 @@ def index(request: Request, year: int | None = None, show: str = "all", db: Sess
          .order_by(Invoice.status, Invoice.seq.desc(), Invoice.id.desc()))
     invoices = db.scalars(q).all()
     issued = [i for i in invoices if i.status == InvoiceStatus.issued]
+    pln = [i for i in issued if i.currency == "PLN"]  # kwoty w innych walutach nie są sumowane z PLN
     stats = {
         "count": len(issued),
-        "gross": sum((i.total_gross for i in issued), Decimal("0")),
-        "due": sum((i.amount_due for i in issued), Decimal("0")),
+        "foreign": len(issued) - len(pln),
+        "gross": sum((i.total_gross for i in pln), Decimal("0")),
+        "due": sum((i.amount_due for i in pln), Decimal("0")),
         "overdue": sum(1 for i in issued if i.payment_status == "overdue"),
     }
     if show == "unpaid":

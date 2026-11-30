@@ -16,7 +16,8 @@ from .common import flash, pop_flash, redirect
 router = APIRouter(prefix="/settings", dependencies=[Depends(require_user)])
 
 TEXT_FIELDS = ("name", "nip", "street", "postal_code", "city", "phone", "email", "bank_name", "bank_account",
-               "place_of_issue", "issuer_name", "default_notes", "tagline", "invoice_prefix")
+               "place_of_issue", "issuer_name", "default_notes", "tagline", "invoice_prefix", "vat_bank_account",
+               "number_format")
 
 
 @router.get("")
@@ -40,7 +41,12 @@ async def save(request: Request, db: Session = Depends(get_db)):
     for k in TEXT_FIELDS:
         setattr(c, k, (f.get(k) or "").strip())
     c.nip = nip or ""
-    c.invoice_prefix = c.invoice_prefix or "FV"
+    c.number_format = c.number_format or "{prefix} {seq}/{year}"
+    try:
+        c.number_format.format(prefix=c.invoice_prefix, seq=1, year=2026)
+    except (KeyError, IndexError, ValueError):
+        flash(request, "Niepoprawny szablon numeru. Użyj pól {prefix}, {seq}, {year}.", "bad")
+        return redirect("/settings")
     try:
         c.default_payment_days = max(0, int(f.get("default_payment_days") or 7))
     except ValueError:

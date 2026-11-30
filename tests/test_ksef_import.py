@@ -40,3 +40,22 @@ def test_unsupported_kinds_are_reported_not_imported(db, company, buyer):
     svc.wipe_data(db); db.commit()
     rep = import_xml_invoices(db, [("X-1", bad)])
     assert rep.imported == [] and "KOR" in rep.unsupported[0]
+
+
+def test_json_import_foreign_invoices_validate_and_number(db, company):
+    import json
+    from pathlib import Path
+    from app.services.json_import import import_invoices as imp
+    data = json.loads(Path("imports/jdg-2026.json").read_text(encoding="utf-8"))
+    res = imp(db, data); db.commit()
+    assert len(res["imported"]) == 5 and res["series"] == {2026: 5}
+    b = {i.number: i for i in db.query(Invoice).all()}
+    assert b["05/2026"].total_net == D("12750.00") and b["05/2026"].total_vat == D("2932.50")
+    assert b["05/2026"].total_gross == D("15682.50") and b["05/2026"].fx_rate == D("4.3895")
+    assert b["01/2026"].total_vat == D("0.00") and b["01/2026"].total_gross == D("14400.00")
+    for inv in b.values():
+        assert fa3.validate(fa3.build_fa3_xml(inv)) == [], inv.number
+    assert "P_13_8" in fa3.build_fa3_xml(b["01/2026"]).decode() and "NrVatUE" in fa3.build_fa3_xml(b["01/2026"]).decode()
+    assert imp(db, data)["imported"] == []  # powtórka nic nie dubluje
+    from app.services.pdf import render_invoice_pdf
+    assert render_invoice_pdf(b["05/2026"]).startswith(b"%PDF")

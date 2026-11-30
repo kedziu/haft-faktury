@@ -4,11 +4,13 @@ from __future__ import annotations
 from ..config import BASE_DIR
 from ..models import Invoice
 from ..templating import templates, TEMPLATES_DIR
-from .calc import summarize
+from decimal import Decimal
+
+from .calc import money, summarize
 from .words import amount_in_words
 
-# data/logo.png (podmiana bez zmian w repo) ma pierwszeństwo przed logo z repo
-_LOGO_CANDIDATES = (BASE_DIR / "data" / "logo.png", BASE_DIR / "app" / "static" / "branding" / "logo.png")
+# logo tylko z data/logo.png (poza repo); bez pliku wydruk jest bez logo
+_LOGO_CANDIDATES = (BASE_DIR / "data" / "logo.png",)
 
 
 def invoice_context(inv: Invoice, copy_label: str = "Oryginał", ksef_qr_url: str | None = None) -> dict:
@@ -20,6 +22,7 @@ def invoice_context(inv: Invoice, copy_label: str = "Oryginał", ksef_qr_url: st
     return {
         "inv": inv, "seller": inv.seller_snapshot or {}, "buyer": inv.buyer_snapshot or {},
         "rate_rows": rows, "total_net": net, "total_vat": vat, "total_gross": gross,
+        "vat_pln": money(total_vat_pln) if (total_vat_pln := (vat * inv.fx_rate if inv.fx_rate else Decimal("0"))) else Decimal("0"),
         "paid": inv.paid_amount, "due": max(gross - inv.paid_amount, 0),
         "in_words": amount_in_words(gross, inv.currency), "copy_label": copy_label,
         "payment_days": (inv.payment_due_date - inv.issue_date).days if inv.payment_due_date else None,

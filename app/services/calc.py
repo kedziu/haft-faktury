@@ -18,6 +18,7 @@ VAT_RATES: dict[str, tuple[Decimal, str]] = {
     "5": (Decimal("0.05"), "5%"),
     "0": (Decimal("0"), "0%"),
     "zw": (Decimal("0"), "zw"),
+    "np": (Decimal("0"), "np"),  # poza terytorium kraju (np. usługa dla firmy z UE, odwrotne obciążenie u nabywcy)
 }
 DEFAULT_VAT = "23"
 
@@ -93,3 +94,15 @@ def format_pln(value: Decimal | None) -> str:
         groups.insert(0, whole[-3:])
         whole = whole[:-3]
     return f"{sign}{' '.join(groups)}.{frac} zł"
+
+
+CURRENCY_SUFFIX = {"PLN": "zł"}
+
+
+def format_money(value: Decimal | None, currency: str = "PLN") -> str:
+    """Kwota z walutą: '1 234.50 zł' dla PLN, '12 750.00 EUR' dla pozostałych."""
+    if value is None:
+        return ""
+    text = format_pln(value)
+    base = text.removesuffix(" zł")
+    return f"{base} {CURRENCY_SUFFIX.get(currency, currency)}"

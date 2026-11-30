@@ -8,6 +8,8 @@
     <label class="wide">Nazwa pełna <input name="name" value="{{ form.name }}" required></label>
     <label>Nazwa skrócona <input name="short_name" value="{{ form.short_name }}" placeholder="do wyszukiwania"></label>
     <label>NIP <input name="nip" value="{{ form.nip }}" inputmode="numeric" placeholder="10 cyfr"></label>
+    <label>Numer VAT UE <input name="vat_ue" value="{{ form.vat_ue }}" placeholder="np. DE273620672"></label>
+    <label>Kraj (kod) <input name="country_code" value="{{ form.country_code or 'PL' }}" maxlength="2" placeholder="PL"></label>
     <label class="wide">Ulica i numer <input name="street" value="{{ form.street }}"></label>
     <label>Kod pocztowy <input name="postal_code" value="{{ form.postal_code }}" placeholder="00-000"></label>
     <label>Miejscowość <input name="city" value="{{ form.city }}"></label>

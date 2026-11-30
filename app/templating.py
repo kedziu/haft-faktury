@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 
-from .services.calc import VAT_RATES, format_pln
+from .services.calc import VAT_RATES, format_money, format_pln
 from .services.validators import format_nrb
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -24,6 +24,7 @@ def _qty(v):
 
 
 templates.env.filters["pln"] = format_pln
+templates.env.filters["money"] = format_money
 templates.env.filters["nrb"] = format_nrb
 templates.env.filters["qty"] = _qty
 templates.env.filters["vat_label"] = lambda code: VAT_RATES.get(code, (None, code))[1]

@@ -15,6 +15,7 @@
     <label>E-mail <input type="email" name="email" value="{{ c.email }}"></label>
     <label>Bank <input name="bank_name" value="{{ c.bank_name }}"></label>
     <label class="wide">Numer konta <input name="bank_account" value="{{ c.bank_account }}"></label>
+    <label class="wide">Rachunek VAT (MPP) <input name="vat_bank_account" value="{{ c.vat_bank_account }}"></label>
   </div>
   <h2>Domyślne wartości faktury</h2>
   <div class="grid">
@@ -22,6 +23,7 @@
     <label>Osoba wystawiająca <input name="issuer_name" value="{{ c.issuer_name }}"></label>
     <label>Termin płatności (dni) <input type="number" min="0" name="default_payment_days" value="{{ c.default_payment_days }}"></label>
     <label>Prefiks numeru <input name="invoice_prefix" value="{{ c.invoice_prefix }}"></label>
+    <label>Szablon numeru <input name="number_format" value="{{ c.number_format }}" title="pola: {prefix} {seq} {year}; np. {seq:02d}/{year}"></label>
     <label class="wide">Domyślne uwagi <input name="default_notes" value="{{ c.default_notes }}" placeholder="np. BDO 000469334"></label>
     <label class="wide">Tekst pod logo na PDF <textarea name="tagline" rows="3">{{ c.tagline }}</textarea></label>
   </div>

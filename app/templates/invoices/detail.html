@@ -53,13 +53,13 @@
     <tbody>
     {% for it in inv.items %}
       <tr><td>{{ it.position }}.</td><td>{{ it.name }}</td><td class="r">{{ it.quantity | qty }} {{ it.unit }}</td>
-        <td class="r">{{ it.unit_price_net | pln }}</td><td class="r">{{ it.vat_rate | vat_label }}</td>
-        <td class="r">{{ it.net | pln }}</td><td class="r">{{ it.gross | pln }}</td></tr>
+        <td class="r">{{ it.unit_price_net | money(inv.currency) }}</td><td class="r">{{ it.vat_rate | vat_label }}</td>
+        <td class="r">{{ it.net | money(inv.currency) }}</td><td class="r">{{ it.gross | money(inv.currency) }}</td></tr>
     {% endfor %}
     </tbody>
     <tfoot>
-    {% for r in rate_rows %}<tr><td colspan="4"></td><td class="r">{{ r.label }}</td><td class="r">{{ r.net | pln }}</td><td class="r">{{ r.gross | pln }}</td></tr>{% endfor %}
-    <tr class="sum"><td colspan="4"></td><td class="r">Razem</td><td class="r">{{ inv.total_net | pln }}</td><td class="r"><b>{{ inv.total_gross | pln }}</b></td></tr>
+    {% for r in rate_rows %}<tr><td colspan="4"></td><td class="r">{{ r.label }}</td><td class="r">{{ r.net | money(inv.currency) }}</td><td class="r">{{ r.gross | money(inv.currency) }}</td></tr>{% endfor %}
+    <tr class="sum"><td colspan="4"></td><td class="r">Razem</td><td class="r">{{ inv.total_net | money(inv.currency) }}</td><td class="r"><b>{{ inv.total_gross | money(inv.currency) }}</b></td></tr>
     </tfoot>
   </table>
   {% if inv.notes %}<p class="muted">Uwagi: {{ inv.notes }}</p>{% endif %}
@@ -69,13 +69,13 @@
 <section class="card">
   <div class="row between">
     <h2>Płatności</h2>
-    <div>Zapłacono <b>{{ inv.paid_amount | pln }}</b> · do zapłaty <b>{{ inv.amount_due | pln }}</b></div>
+    <div>Zapłacono <b>{{ inv.paid_amount | money(inv.currency) }}</b> · do zapłaty <b>{{ inv.amount_due | money(inv.currency) }}</b></div>
   </div>
   {% if inv.payments %}
   <table class="list">
     <tbody>
     {% for p in inv.payments %}
-      <tr><td>{{ p.paid_on.isoformat() }}</td><td>{{ p.method.value }}</td><td>{{ p.note }}</td><td class="r">{{ p.amount | pln }}</td>
+      <tr><td>{{ p.paid_on.isoformat() }}</td><td>{{ p.method.value }}</td><td>{{ p.note }}</td><td class="r">{{ p.amount | money(inv.currency) }}</td>
         <td class="r"><form method="post" action="/invoices/{{ inv.id }}/payments/{{ p.id }}/delete" class="inline" onsubmit="return confirm('Usunąć płatność?')"><button class="link">usuń</button></form></td></tr>
     {% endfor %}
     </tbody>

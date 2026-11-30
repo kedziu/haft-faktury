@@ -54,6 +54,13 @@
       </select>
     </label>
     <label>Termin płatności <input type="date" name="payment_due_date" value="{{ form.payment_due_date }}"></label>
+    <label>Waluta
+      <select name="currency" id="currency">
+        {% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if (form.currency or "PLN") == cur }}>{{ cur }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Kurs NBP (VAT w PLN) <input name="fx_rate" value="{{ form.fx_rate }}" inputmode="decimal" placeholder="np. 4.3895"></label>
+    <label class="wide">Opis kursu <input name="fx_note" value="{{ form.fx_note }}" placeholder="np. Kurs NBP 219/A/NBP/2026 z 10.11.2026"></label>
     <label class="check"><input type="checkbox" name="split_payment" id="mpp" {{ "checked" if form.split_payment }}> Mechanizm podzielonej płatności</label>
     <label class="wide">Uwagi <textarea name="notes" rows="2">{{ form.notes }}</textarea></label>
   </div>
@@ -68,12 +75,13 @@
 {% block scripts %}
 <script>
 (() => {
-  const rates = {"23": .23, "8": .08, "5": .05, "0": 0, "zw": 0};
-  const labels = {"23": "23%", "8": "8%", "5": "5%", "0": "0%", "zw": "zw"};
+  const rates = {"23": .23, "8": .08, "5": .05, "0": 0, "zw": 0, "np": 0};
+  const labels = {"23": "23%", "8": "8%", "5": "5%", "0": "0%", "zw": "zw", "np": "np"};
   const box = document.getElementById("items");
   const num = v => parseFloat(String(v).replace(/\s/g, "").replace(",", ".")) || 0;
   const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
-  const fmt = v => v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " zł";
+  const cur = () => { const c = document.getElementById("currency").value; return c === "PLN" ? "zł" : c; };
+  const fmt = v => v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + cur();
 
   function recalc() {
     const byRate = {};
@@ -112,6 +120,7 @@
   });
   box.addEventListener("input", recalc);
   recalc();
+  document.getElementById("currency").addEventListener("change", recalc);
 
   // --- wyszukiwarka nabywcy ---
   const buyers = {{ contractors | tojson }};

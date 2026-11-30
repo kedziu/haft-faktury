@@ -12,6 +12,7 @@
   python -m app.cli ksef-check                                 # test logowania tokenem do KSeF (bez wysyłania faktur)
   python -m app.cli ksef-test-token                            # TYLKO środowisko TEST: generuje token testowy i zapisuje w .env
   python -m app.cli import-ksef --from 2026-02-01 [--to RRRR-MM-DD] [--dry-run]  # import faktur sprzedażowych z KSeF
+  python -m app.cli import-json plik.json [--dry-run]          # import własnych faktur z JSON (np. przepisanych z arkusza)
   python -m app.cli wipe-data --yes [--reset-series]           # kasuje WSZYSTKIE faktury, płatności i kontrahentów
 """
 import argparse
@@ -60,6 +61,9 @@ def main(argv=None):
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     sub.add_parser("ksef-check")
+    ij = sub.add_parser("import-json")
+    ij.add_argument("path")
+    ij.add_argument("--dry-run", action="store_true")
     ik = sub.add_parser("import-ksef")
     ik.add_argument("--from", dest="date_from", required=True, help="RRRR-MM-DD, początek (data wystawienia)")
     ik.add_argument("--to", dest="date_to", help="RRRR-MM-DD, domyślnie dziś")
@@ -140,6 +144,18 @@ def main(argv=None):
             gw = SdkGateway(get_company(db).nip)
             report = import_xml_invoices(db, gw.iter_seller_invoices(d_from, d_to, on_wait=print))
             print(report.summary())
+            if args.dry_run:
+                db.rollback()
+                print("(dry-run — nic nie zapisano)")
+            else:
+                db.commit()
+    elif args.cmd == "import-json":
+        from .db import SessionLocal
+        from .services.json_import import import_invoices as import_json
+        with SessionLocal() as db:
+            res = import_json(db, json.loads(Path(args.path).read_text(encoding="utf-8")))
+            print(f"Zaimportowano: {len(res['imported'])}: " + "; ".join(res["imported"]))
+            print(f"Pominięto (już są): {len(res['skipped'])}. Liczniki: {res['series']}")
             if args.dry_run:
                 db.rollback()
                 print("(dry-run — nic nie zapisano)")

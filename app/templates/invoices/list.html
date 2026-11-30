@@ -7,7 +7,7 @@
 
 <div class="stats">
   <div><span>Wystawione</span><b>{{ stats.count }}</b></div>
-  <div><span>Sprzedaż brutto</span><b>{{ stats.gross | pln }}</b></div>
+  <div><span>Sprzedaż brutto (PLN){% if stats.foreign %}, bez {{ stats.foreign }} fakt. w walucie{% endif %}</span><b>{{ stats.gross | pln }}</b></div>
   <div><span>Do zapłaty</span><b>{{ stats.due | pln }}</b></div>
   <div class="{{ 'bad' if stats.overdue }}"><span>Po terminie</span><b>{{ stats.overdue }}</b></div>
 </div>
@@ -31,7 +31,7 @@
       <td><a href="/invoices/{{ i.id }}">{{ i.number or "szkic" }}</a></td>
       <td>{{ i.issue_date.strftime("%d.%m") }}</td>
       <td>{{ (i.buyer_snapshot or {}).get("name", "—") }}</td>
-      <td class="r">{{ i.total_gross | pln }}</td>
+      <td class="r">{{ i.total_gross | money(i.currency) }}</td>
       <td>{% if i.status.value == "issued" %}<span class="badge {{ ps[1] }}">{{ ps[0] }}</span>{% else %}<span class="badge muted">{{ INVOICE_STATUS[i.status.value] }}</span>{% endif %}</td>
     </tr>
   {% endfor %}

@@ -26,10 +26,11 @@ RATE_FIELDS = {
     "5": ("P_13_3", "P_14_3"),
     "0": ("P_13_6_1", None),
     "zw": ("P_13_7", None),
+    "np": ("P_13_8", None),  # sprzedaż poza terytorium kraju (usługi dla firm z UE)
 }
 
 # wartość P_12 w XSD: krajowa stawka 0% to "0 KR"
-P12_VALUE = {"0": "0 KR"}
+P12_VALUE = {"0": "0 KR", "np": "np I"}
 
 # FA(3) FormaPlatnosci: 1 gotówka, 2 karta, 6 przelew
 PAYMENT_FORM = {PaymentMethod.gotowka: "1", PaymentMethod.karta: "2", PaymentMethod.przelew: "6"}
@@ -88,7 +89,11 @@ def build_fa3_xml(inv: Invoice, created_at: datetime | None = None) -> bytes:
 
     p2 = _sub(root, "Podmiot2")
     di = _sub(p2, "DaneIdentyfikacyjne")
-    if buyer.get("nip"):
+    vat_ue = (buyer.get("vat_ue") or "").replace(" ", "").upper()
+    if vat_ue:
+        _sub(di, "KodUE", vat_ue[:2])
+        _sub(di, "NrVatUE", vat_ue[2:])
+    elif buyer.get("nip"):
         _sub(di, "NIP", buyer["nip"])
     else:
         _sub(di, "BrakID", "1")
@@ -112,6 +117,8 @@ def build_fa3_xml(inv: Invoice, created_at: datetime | None = None) -> bytes:
         _sub(fa, net_f, _amt(r.net))
         if vat_f:
             _sub(fa, vat_f, _amt(r.vat))
+            if inv.currency != "PLN" and inv.fx_rate:  # VAT przeliczony na PLN po kursie NBP (P_14_xW)
+                _sub(fa, vat_f + "W", _amt(r.vat * inv.fx_rate))
     _sub(fa, "P_15", _amt(total_gross))
 
     adn = _sub(fa, "Adnotacje")

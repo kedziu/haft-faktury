@@ -11,7 +11,7 @@ from .common import flash, pop_flash, redirect
 
 router = APIRouter(prefix="/contractors", dependencies=[Depends(require_user)])
 
-FIELDS = ("name", "short_name", "nip", "street", "postal_code", "city", "email", "phone", "notes")
+FIELDS = ("name", "short_name", "nip", "vat_ue", "street", "postal_code", "city", "country_code", "email", "phone", "notes")
 
 
 @router.get("")
@@ -63,6 +63,8 @@ def _validate(db: Session, form: dict, current_id: int | None) -> str | None:
 def _apply(c: Contractor, form: dict) -> None:
     for k in FIELDS:
         setattr(c, k, form[k] or None if k == "nip" else form[k])
+    c.country_code = (form["country_code"] or "PL").upper()[:2]
+    c.vat_ue = form["vat_ue"].replace(" ", "").upper()
     c.split_payment = form["split_payment"]
 
 
