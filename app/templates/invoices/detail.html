@@ -70,11 +70,11 @@
   <div class="row between">
     <h2>Płatność</h2>
     {% if inv.amount_due <= 0 %}
-    <div class="row"><span class="badge ok">Opłacona</span>
+    <div class="row"><span class="badge ok">Opłacona</span> {% if inv.payments %}<span>{{ inv.payments | map(attribute="paid_on") | max }}</span>{% endif %}
       <form method="post" action="/invoices/{{ inv.id }}/mark-unpaid" class="inline"><button class="link">oznacz jako nieopłaconą</button></form></div>
     {% else %}
     <div class="row"><span class="badge muted">Nieopłacona</span>
-      <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary">Opłacona</button></form></div>
+      <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline row"><input type="date" name="paid_on" value="{{ today.isoformat() }}"><button class="primary">Opłacona</button></form></div>
     {% endif %}
   </div>
 </section>
