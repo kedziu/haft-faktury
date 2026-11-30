@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  --band: #e9e9ee; --band-strong: #d6d6dd;
   --accent-soft: #fbe9ec; --line-strong: #d4d4d8; --hover: #f4f4f6; --badge: #eee; --focus: #f3b8c2;
   --ok-bg: #e3f3e8; --warn-bg: #fdf0dc; --bad-bg: #fbe4e8; --gain: #1f7a3a;
   --accent: #b3122e; --accent-dark: #8c0e24; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e4e7;
@@ -224,6 +225,7 @@ tr.warnrow { background: var(--warn-bg); } td.neg { color: var(--bad); font-weig
   color-scheme: dark;
   --accent: #e5546d; --accent-dark: #c93e57; --ink: #e8e8ea; --muted: #9b9ba3; --line: #2e3036; --line-strong: #43454c;
   --bg: #141517; --card: #1c1d21; --ok: #5cc27a; --warn: #e0a23a; --bad: #ef6b7f; --gain: #5cc27a;
+  --band: #272930; --band-strong: #33353d;
   --accent-soft: #3a1a21; --hover: #25272c; --badge: #2b2d33; --focus: #7a2c3a;
   --ok-bg: #163222; --warn-bg: #3a2d12; --bad-bg: #3a1a21;
 }
@@ -240,9 +242,9 @@ tr.warnrow { background: var(--warn-bg); } td.neg { color: var(--bad); font-weig
 #theme { font-size: 1rem; line-height: 1; padding: .3rem .5rem; border-radius: 8px; }
 
 /* Giełda › Otwarte: grupy i zwijane transze */
-table.open tr.gsep th { text-align: left; background: var(--hover); font-size: .85rem; padding: .35rem .5rem; }
+table.open tr.gsep th { text-align: left; background: var(--band-strong); font-size: .85rem; padding: .35rem .5rem; }
 table.open tr.gsep .n { margin-left: .5rem; font-weight: 400; color: var(--muted); font-size: .78rem; }
-table.open tr.lot td { background: var(--hover); font-size: .85rem; color: var(--muted); }
+table.open tr.lot td { background: var(--band); font-size: .85rem; color: var(--muted); }
 table.open td.lotc { padding-left: 2.1rem; }
 table.open .nm { font-weight: 600; }
 .tog { border: 0; background: none; cursor: pointer; width: 22px; height: 22px; padding: 0; border-radius: 5px; color: var(--muted); margin-right: 6px; vertical-align: middle; font-size: 11px; }
