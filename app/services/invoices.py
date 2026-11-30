@@ -220,13 +220,13 @@ def duplicate(db: Session, src: Invoice) -> Invoice:
     )
 
 
-def delete_test_invoice(db: Session, number: str) -> None:
+def delete_test_invoice(db: Session, number: str, allow_import: bool = False) -> None:
     """Usuwa testową fakturę wystawioną w aplikacji i cofa licznik — tylko dla OSTATNIEJ faktury w roku,
     bez numeru KSeF, wystawionej tutaj (nie z importu). Dostępne wyłącznie z CLI."""
     inv = db.scalar(select(Invoice).where(Invoice.number == number))
     if inv is None:
         raise InvoiceError(f"Nie ma faktury {number}.")
-    if inv.status != InvoiceStatus.issued or inv.source != "app":
+    if inv.status != InvoiceStatus.issued or (inv.source != "app" and not allow_import):
         raise InvoiceError("Można usunąć tylko fakturę wystawioną w tej aplikacji.")
     if inv.ksef_number:
         raise InvoiceError("Faktura ma numer KSeF — nie można jej usunąć, wystaw korektę.")

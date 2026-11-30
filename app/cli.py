@@ -62,6 +62,7 @@ def main(argv=None):
     dt = sub.add_parser("delete-test-invoice")
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
+    dt.add_argument("--allow-import", action="store_true", help="pozwól usunąć też fakturę z importu")
     sub.add_parser("ksef-check")
     nb = sub.add_parser("nbp-rate")
     nb.add_argument("currency")
@@ -124,7 +125,7 @@ def main(argv=None):
         if not args.yes:
             sys.exit("Dodaj --yes, żeby potwierdzić usunięcie.")
         with SessionLocal() as db:
-            delete_test_invoice(db, args.number)
+            delete_test_invoice(db, args.number, allow_import=args.allow_import)
             db.commit()
         print(f"Usunięto {args.number}, licznik cofnięty.")
     elif args.cmd == "ksef-test-token":
