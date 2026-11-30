@@ -23,6 +23,7 @@ class DocRow:
     file: str
     url: str
     extra: dict = field(default_factory=dict)
+    links: list = field(default_factory=list)
 
     @property
     def days_left(self) -> int | None:
@@ -44,6 +45,7 @@ class HealthRow:
     title: str
     file: str
     url: str
+    links: list = field(default_factory=list)
 
 
 def parse_date(s: str) -> date | None:
@@ -54,6 +56,14 @@ def parse_date(s: str) -> date | None:
         except ValueError:
             pass
     return None
+
+
+_LINK = re.compile(r'HYPERLINK\(\s*"([^"]+)"\s*[,;]\s*"([^"]*)"\s*\)', re.I)
+
+
+def parse_links(formula: str) -> list[tuple[str, str]]:
+    """Wszystkie linki (url, nazwa pliku) z komórki z jedną lub kilkoma formułami HYPERLINK."""
+    return [(m.group(1), m.group(2)) for m in _LINK.finditer(formula or "")]
 
 
 def link_url(formula: str) -> str:
@@ -104,7 +114,8 @@ def documents(refresh: bool = False) -> list[DocRow]:
         if not name:
             continue
         vr = _get(s, "ważne do", "wazne do")
-        out.append(DocRow(_get(s, "obszar"), name, parse_date(vr), vr, _get(s, "plik"), link_url(_get(f, "plik"))))
+        out.append(DocRow(_get(s, "obszar"), name, parse_date(vr), vr, _get(s, "plik"), link_url(_get(f, "plik")),
+                          links=parse_links(_get(f, "plik"))))
     return out
 
 
@@ -116,6 +127,7 @@ def health(refresh: bool = False) -> list[HealthRow]:
         if not title:
             continue
         dr = _get(s, "data")
-        out.append(HealthRow(parse_date(dr), dr, _get(s, "kategoria"), title, _get(s, "plik"), link_url(_get(f, "plik"))))
+        out.append(HealthRow(parse_date(dr), dr, _get(s, "kategoria"), title, _get(s, "plik"), link_url(_get(f, "plik")),
+                             links=parse_links(_get(f, "plik"))))
     out.sort(key=lambda h: h.day or date.min)  # konwencja vault: Zdrowie rosnąco po dacie
     return out

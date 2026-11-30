@@ -23,6 +23,7 @@ def _qty(v):
     return s.rstrip("0").rstrip(".") if "." in s else s
 
 
+templates.env.filters["tagn"] = lambda t: sum(ord(c) for c in str(t).lower()) % 8  # stały kolor chipa dla danego tekstu
 templates.env.filters["pln"] = format_pln
 templates.env.filters["money"] = format_money
 

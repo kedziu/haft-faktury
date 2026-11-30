@@ -31,3 +31,16 @@ def test_page(logged_in, monkeypatch):
     _fake(monkeypatch, "2030-01-01")
     assert "Paszport" in logged_in.get("/osobiste").text
     assert "2020-11-02" in logged_in.get("/osobiste?tab=zdrowie").text
+
+
+def test_parse_links_multiple_and_semicolon():
+    f = '=HYPERLINK("https://d/1";"a.pdf")\n=HYPERLINK("https://d/2","b.jpg")'
+    assert osobiste.parse_links(f) == [("https://d/1", "a.pdf"), ("https://d/2", "b.jpg")]
+    assert osobiste.parse_links("a.pdf") == []
+
+
+def test_page_has_file_button(logged_in, monkeypatch):
+    _fake(monkeypatch, "2030-01-01")
+    html = logged_in.get("/osobiste").text
+    assert 'class="fbtn"' in html and "PDF</a>" in html
+    assert "tag t" in html

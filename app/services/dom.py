@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from .osobiste import DocRow, _get, _table, link_url, parse_date
+from .osobiste import DocRow, _get, _table, link_url, parse_date, parse_links
 
 SHEET_ID = "1VTjEkj5hRNc_rn6B7opvae1oYmdkMWiT3lz9AhhUrfM"  # vault-dom
 PRIORITIES = {"low": "low", "niski": "low", "normal": "normal", "normalny": "normal", "high": "high", "wysoki": "high"}
@@ -31,6 +31,7 @@ class Bill:
     status: str
     file: str
     url: str
+    links: list = None
 
     @property
     def value(self) -> Decimal:
@@ -62,7 +63,7 @@ def bills(refresh: bool = False) -> list[Bill]:
         dr = _get(s, "data wystawienia")
         out.append(Bill(_get(s, "nieruchomość", "nieruchomosc"), vendor, parse_date(dr), dr, _get(s, "numer faktury"),
                         _get(s, "kwota"), st.upper().startswith("OPŁ") or st.upper().startswith("OPL"), st,
-                        _get(s, "plik"), link_url(_get(f, "plik"))))
+                        _get(s, "plik"), link_url(_get(f, "plik")), parse_links(_get(f, "plik"))))
     out.sort(key=lambda b: b.day or date.min, reverse=True)
     return out
 
@@ -76,7 +77,8 @@ def docs(tab: str, refresh: bool = False) -> list[DocRow]:
         if not name:
             continue
         vr = _get(s, "ważne do", "wazne do")
-        out.append(DocRow(_get(s, "obiekt"), name, parse_date(vr), vr, _get(s, "plik"), link_url(_get(f, "plik"))))
+        out.append(DocRow(_get(s, "obiekt"), name, parse_date(vr), vr, _get(s, "plik"), link_url(_get(f, "plik")),
+                          links=parse_links(_get(f, "plik"))))
     out.sort(key=lambda d: (d.valid_to is None, d.valid_to))
     return out
 

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
+{% from "_macros.html" import tag, files %}
 {% block title %}Dom{% endblock %}
 {% block content %}
-{% macro filelink(url, name) %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name or 'plik' }}</a>{% elif name %}<span class="muted">{{ name }}</span>{% endif %}{% endmacro %}
 <div class="row between"><h1>Dom</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
 <div class="row">
   <form method="get" class="row inline">
@@ -16,14 +16,14 @@
 {% if tab == 'rachunki' %}
 <div class="stats"><div><span>Do zapłaty</span><b>{{ unpaid }}</b></div><div><span>Suma do zapłaty</span><b>{{ '%.2f' % unpaid_sum }} zł</b></div></div>
 <table class="list"><thead><tr><th>Data</th><th>Nieruchomość</th><th>Kontrahent</th><th>Numer</th><th class="r">Kwota</th><th>Status</th><th>Plik</th></tr></thead><tbody>
-{% for b in items %}<tr><td>{{ b.day_raw }}</td><td>{{ b.prop }}</td><td>{{ b.vendor }}</td><td>{{ b.number }}</td><td class="r">{{ b.amount }}</td>
-<td>{% if b.paid %}<span class="badge ok">opłacone</span>{% else %}<span class="badge warn">do zapłaty</span>{% endif %}</td><td>{{ filelink(b.url, b.file) }}</td></tr>
+{% for b in items %}<tr><td>{{ b.day_raw }}</td><td>{{ tag(b.prop) }}</td><td>{{ b.vendor }}</td><td>{{ b.number }}</td><td class="r">{{ b.amount }}</td>
+<td>{% if b.paid %}<span class="badge ok">opłacone</span>{% else %}<span class="badge warn">do zapłaty</span>{% endif %}</td><td>{{ files(b.links, b.file, b.url) }}</td></tr>
 {% else %}<tr><td colspan="7" class="empty">Brak rachunków.</td></tr>{% endfor %}</tbody></table>
 
 {% elif tab in ('umowy', 'auto') %}
 <table class="list"><thead><tr>{% if tab == 'umowy' %}<th>Obiekt</th>{% endif %}<th>Dokument</th><th>Ważne do</th><th>Pozostało</th><th>Plik</th></tr></thead><tbody>
-{% for d in items %}<tr>{% if tab == 'umowy' %}<td>{{ d.area }}</td>{% endif %}<td>{{ d.name }}</td><td>{{ d.valid_raw }}</td>
-<td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ filelink(d.url, d.file) }}</td></tr>
+{% for d in items %}<tr>{% if tab == 'umowy' %}<td>{{ tag(d.area) }}</td>{% endif %}<td>{{ d.name }}</td><td>{{ d.valid_raw }}</td>
+<td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ files(d.links, d.file, d.url) }}</td></tr>
 {% else %}<tr><td colspan="5" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
 
 {% elif tab in ('todo', 'tobuy') %}

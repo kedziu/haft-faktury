@@ -138,3 +138,13 @@ table.list thead th { text-align: center; }
 
 td.pos, .pos { color: var(--ok); }
 td.neg, .neg { color: var(--bad); }
+
+/* kolorowe chipy (kategorie, obszary) i przyciski plików */
+.tag { display: inline-block; padding: .12rem .6rem; border-radius: 99px; font-size: .8rem; font-weight: 500; white-space: nowrap; }
+.tag.t0 { background: #e4efd2; color: #3f5a14; } .tag.t1 { background: #d6ecf2; color: #135a6b; }
+.tag.t2 { background: #f6e3cc; color: #7a4a10; } .tag.t3 { background: #ecdcf3; color: #5e2a78; }
+.tag.t4 { background: #fbe0e4; color: #8a1c33; } .tag.t5 { background: #e1e3f6; color: #2f3a8a; }
+.tag.t6 { background: #d9efe5; color: #17604a; } .tag.t7 { background: #ececec; color: #4a4a4a; }
+.fbtn { display: inline-flex; align-items: center; gap: .25rem; padding: .12rem .5rem; margin-right: .3rem; border-radius: 6px;
+        font-size: .75rem; font-weight: 600; letter-spacing: .02em; background: #e6f3ee; color: #17604a; border: 1px solid #cfe6dc; }
+.fbtn:hover { background: #d3ebe2; text-decoration: none; }

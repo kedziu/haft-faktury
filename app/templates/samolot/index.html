@@ -1,7 +1,7 @@
 {% extends "base.html" %}
+{% from "_macros.html" import tag, files %}
 {% block title %}Samolot{% endblock %}
 {% block content %}
-{% macro filelink(url, name) %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name or 'plik' }}</a>{% elif name %}<span class="muted">{{ name }}</span>{% endif %}{% endmacro %}
 <div class="row between"><h1>Samolot</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
 <div class="row">
   {% if tab == 'logbook' %}<form method="get" class="row inline"><input type="hidden" name="tab" value="logbook">
@@ -50,12 +50,12 @@
 
 {% elif tab == 'crs' %}
 <table class="list"><thead><tr><th>Data wystawienia</th><th>Numer</th><th>Zakres</th><th>Plik</th></tr></thead><tbody>
-{% for c in items %}<tr><td>{{ c['data wystawienia'] }}</td><td>{{ c['numer'] }}</td><td>{{ c['zakres'] }}</td><td>{{ filelink(c['_url'], c['plik']) }}</td></tr>
+{% for c in items %}<tr><td>{{ c['data wystawienia'] }}</td><td>{{ c['numer'] }}</td><td>{{ c['zakres'] }}</td><td>{{ files(c['_links'], c['plik'], c['_url']) }}</td></tr>
 {% else %}<tr><td colspan="4" class="empty">Brak CRS.</td></tr>{% endfor %}</tbody></table>
 
 {% elif tab == 'ubezp' %}
 <table class="list"><thead><tr><th>Polisa</th><th>Ważne do</th><th>Pozostało</th><th>Plik</th></tr></thead><tbody>
-{% for d in items %}<tr><td>{{ d.name }}</td><td>{{ d.valid_raw }}</td><td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ filelink(d.url, d.file) }}</td></tr>
+{% for d in items %}<tr><td>{{ d.name }}</td><td>{{ d.valid_raw }}</td><td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ files(d.links, d.file, d.url) }}</td></tr>
 {% else %}<tr><td colspan="4" class="empty">Brak polis.</td></tr>{% endfor %}</tbody></table>
 {% endif %}
 <p class="muted">Dane czytane na żywo z Google (tylko odczyt, bufor 1 min): Logbook i POT SP-AOX to kopie w vault-new/03-samolot, CRS i Ubezpieczenie z vault-samolot. Dopisywanie lotów nadal w aplikacji Google (vault).</p>

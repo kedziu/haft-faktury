@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 from . import google
 from .dom import num
-from .osobiste import DocRow, _get, _table, link_url, parse_date
+from .osobiste import DocRow, _get, _table, link_url, parse_date, parse_links
 
 VAULT_ID = "1OKJuov3A4SdlLQ3K-Q7VDmMZQZ7c9PrGfRg6I0sv96Q"  # vault-samolot
 LOGBOOK_ID = "1Z2rbyNs2NhdXHNYD6oMsqnlhkoNXmT0bMuaydNW0pIw"
@@ -106,6 +106,7 @@ def crs(refresh: bool = False) -> list[dict]:
         if _get(s, "numer"):
             s = dict(s)
             s["_url"] = link_url(_get(f, "plik"))
+            s["_links"] = parse_links(_get(f, "plik"))
             out.append(s)
     out.sort(key=lambda r: _get(r, "data wystawienia"), reverse=True)
     return out
@@ -118,6 +119,7 @@ def insurance(refresh: bool = False) -> list[DocRow]:
         name = _get(s, "numer polisy")
         if name:
             vr = _get(s, "ważne do", "wazne do")
-            out.append(DocRow("", name, parse_date(vr), vr, _get(s, "plik"), link_url(_get(f, "plik"))))
+            out.append(DocRow("", name, parse_date(vr), vr, _get(s, "plik"), link_url(_get(f, "plik")),
+                              links=parse_links(_get(f, "plik"))))
     out.sort(key=lambda d: (d.valid_to is None, d.valid_to), reverse=True)
     return out
