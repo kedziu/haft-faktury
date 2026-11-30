@@ -129,5 +129,5 @@ button.pay { min-width: 12rem; }
 .editable:hover { background: #fbe9ec; border-radius: 4px; }
 dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; min-width: 18rem; }
 dialog::backdrop { background: rgba(0,0,0,.3); }
-td.status { cursor: pointer; user-select: none; min-width: 7rem; }
+td.status { cursor: pointer; user-select: none; text-align: center; }
 table.list thead th { text-align: center; }
