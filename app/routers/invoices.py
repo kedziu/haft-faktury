@@ -129,7 +129,7 @@ def index(request: Request, year: int | None = None, show: str = "all", db: Sess
     stats = {
         "count": len(issued),
         "foreign": len(issued) - len(pln),
-        "gross": sum((i.total_gross for i in pln), Decimal("0")),
+        "net": sum((i.total_net for i in pln), Decimal("0")),
         "due": sum((i.amount_due for i in pln), Decimal("0")),
         "overdue": sum(1 for i in issued if i.payment_status == "overdue"),
     }
