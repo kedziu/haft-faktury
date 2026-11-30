@@ -161,7 +161,7 @@ button.chipf.off { background: var(--badge) !important; color: var(--muted) !imp
 tr[hidden] { display: none; }
 
 /* Liczniki: kafelki i wykresy SVG */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; margin: 0 0 1rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .7rem; margin: 0 0 1rem; }
 .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; }
 .kpi span { display: block; font-size: .8rem; color: var(--muted); }
 .kpi b { display: block; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: .2rem 0; }
@@ -183,15 +183,17 @@ tr[hidden] { display: none; }
 
 /* Samolot › Przegląd: pierścienie, tabela przeglądów */
 .pies { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1rem 1.6rem; padding: .6rem 0 .2rem; }
-.pie { display: flex; gap: 1rem; align-items: center; min-width: 0; }
+.pie { display: flex; gap: 1rem; align-items: center; min-width: 0; flex-wrap: wrap; }
 .pie-c { position: relative; width: 116px; height: 116px; flex: none; display: grid; place-items: center; }
 .pie-c .dn { width: 116px; height: 116px; display: block; }
 .pie-c b { position: absolute; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pie-b { flex: 1; min-width: 0; }
+.pie-b { flex: 1 1 11rem; min-width: 0; }
 .pie-t { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: .4rem; }
 .pie-b ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
-.pie-b li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: .55rem; align-items: center; font-size: .82rem; }
-.pie-b li i { width: 10px; height: 10px; border-radius: 3px; display: block; }
+.pie-b li { display: flex; align-items: baseline; gap: .55rem; font-size: .82rem; }
+.pie-b li .pn { flex: 1; min-width: 0; }
+.pie-b li b, .pie-b li .pp { white-space: nowrap; flex: none; }
+.pie-b li i { width: 10px; height: 10px; border-radius: 3px; display: block; flex: none; align-self: center; }
 .pie-b li .pp { color: var(--muted); min-width: 2.3rem; text-align: right; }
 .mono { font-variant-numeric: tabular-nums; }
 tr.warnrow { background: var(--warn-bg); } td.neg { color: var(--bad); font-weight: 600; }
@@ -216,7 +218,7 @@ tr.warnrow { background: var(--warn-bg); } td.neg { color: var(--bad); font-weig
 .pair .d { font-size: .8rem; color: var(--muted); margin-top: .25rem; }
 .loss { color: var(--bad); }
 .kpi b.loss { color: var(--bad); }
-.pie-b li.sub { display: block; padding-left: 19px; font-size: .75rem; color: var(--muted); }
+.pie-b li.sub { display: block; white-space: normal; padding-left: 19px; font-size: .75rem; color: var(--muted); }
 .warn-note { font-size: .78rem; color: var(--warn); margin-top: .3rem; }
 
 

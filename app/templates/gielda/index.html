@@ -11,8 +11,8 @@
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'podsumowanie' and pf %}
-{% if pf.kpis %}<div class="kpis">{% for l, v, sub, c in pf.kpis %}<div class="kpi"><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b><small>{{ sub }}</small></div>{% endfor %}</div>{% endif %}
-{% if crypto %}<div class="kpis">{% for c in crypto %}<div class="kpi"><span>{{ c.sym }}</span><b>{{ c.usd }} USD</b><small>{{ c.pln }} PLN</small></div>{% endfor %}</div>{% endif %}
+{% if pf.kpis or crypto %}<div class="kpis">{% for l, v, sub, c in pf.kpis %}<div class="kpi"><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b><small>{{ sub }}</small></div>{% endfor %}
+{% for c in crypto %}<div class="kpi"><span>{{ c.sym }}</span><b>{{ c.usd }} USD</b><small>{{ c.pln }} PLN</small></div>{% endfor %}</div>{% endif %}
 
 {% if pf.banks %}
 <div class="sum-sec"><h2 class="lc-h">Konta · alokacja</h2><span class="muted">zainwestowane (pełny kolor) i wolne środki (jaśniejszy) w PLN</span></div>
