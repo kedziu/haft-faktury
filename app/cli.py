@@ -63,6 +63,9 @@ def main(argv=None):
     dt.add_argument("number")
     dt.add_argument("--yes", action="store_true", help="potwierdzenie usunięcia")
     sub.add_parser("ksef-check")
+    nb = sub.add_parser("nbp-rate")
+    nb.add_argument("currency")
+    nb.add_argument("sale_date", help="RRRR-MM-DD")
     sl = sub.add_parser("set-language")
     sl.add_argument("number")
     sl.add_argument("lang", choices=["pl", "en"])
@@ -194,6 +197,11 @@ def main(argv=None):
             inv.language = args.lang
             db.commit()
         print(f"{args.number}: język wydruku = {args.lang}")
+    elif args.cmd == "nbp-rate":
+        from datetime import date as _d
+        from .services.nbp import fetch_rate
+        r = fetch_rate(args.currency, _d.fromisoformat(args.sale_date))
+        print(f"{r.rate} — {r.note}")
     elif args.cmd == "ksef-check":
         from .config import settings
         from .db import SessionLocal
