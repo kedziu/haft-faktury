@@ -249,3 +249,8 @@ table.open .nm { font-weight: 600; }
 .tog:hover { background: var(--hover); }
 .tog[aria-expanded=true] { transform: rotate(90deg); }
 .spc { display: inline-block; width: 28px; }
+
+/* sortowanie kliknięciem w nagłówek */
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { color: var(--ink); }
+th.sortable[data-dir]:not([data-dir=""])::after { content: " " attr(data-dir); font-size: .7em; color: var(--accent); }

@@ -80,3 +80,19 @@ def test_token_refresh_survives_readonly_secrets(monkeypatch, tmp_path):
 def test_theme_toggle_present(logged_in):
     html = logged_in.get("/osobiste").text
     assert 'id="theme"' in html and "theme.js" in html and 'localStorage.getItem("theme")' in html
+
+
+def test_tablesort_script_and_logic():
+    import shutil, subprocess
+    from pathlib import Path
+    js = Path(__file__).parent.parent / "app" / "static" / "tablesort.js"
+    assert js.exists()
+    if shutil.which("node"):
+        code = ('const {keyOf,cmp}=require(process.argv[1]);const t=(a,b)=>cmp(keyOf(a),keyOf(b));'
+                'const ok=t("2026-01-02","2026-03-01")<0&&t("15.11.2026","14.10.2026")>0&&t("1 042:02","999:59")>0&&t("1 234,50 zł","999,00 zł")>0'
+                '&&t("-0,6%","2,5%")<0&&t("152 dni","20 dni")>0&&t("Bayer","Cat")<0&&t("—","5")>0;process.exit(ok?0:1)')
+        assert subprocess.run(["node", "-e", code, str(js)]).returncode == 0
+
+
+def test_pages_load_tablesort(logged_in):
+    assert "tablesort.js" in logged_in.get("/osobiste").text
