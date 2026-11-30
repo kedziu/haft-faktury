@@ -68,6 +68,7 @@ def main(argv=None):
     sl = sub.add_parser("set-language")
     sl.add_argument("number")
     sl.add_argument("lang", choices=["pl", "en"])
+    sub.add_parser("show-bank")
     sd = sub.add_parser("set-due-days")
     sd.add_argument("days", type=int)
     ij = sub.add_parser("import-json")
@@ -158,6 +159,18 @@ def main(argv=None):
                 print("(dry-run — nic nie zapisano)")
             else:
                 db.commit()
+    elif args.cmd == "show-bank":
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Invoice
+        from .services.invoices import get_company
+        with SessionLocal() as db:
+            c = get_company(db)
+            print("Ustawienia:", repr(c.bank_name), repr(c.bank_account), "VAT:", repr(c.vat_bank_account))
+            for inv in db.scalars(select(Invoice)):
+                sn = inv.seller_snapshot or {}
+                print(inv.number or "szkic", inv.status.value, "ksef:", bool(inv.ksef_number), bool(inv.ksef_xml),
+                      repr(sn.get("bank_account")), repr(sn.get("vat_bank_account")))
     elif args.cmd == "set-due-days":
         from datetime import timedelta
         from sqlalchemy import select
