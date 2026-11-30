@@ -10,13 +10,12 @@
   </div>
   <a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a>
 </div>
-<div class="row">
+{% if tab in ('todo', 'tobuy') %}<div class="row">
   <form method="get" class="row inline">
     <input type="hidden" name="tab" value="{{ tab }}">
     {% if tab in ('todo', 'tobuy') %}<select name="show" onchange="this.form.submit()"><option value="active" {{ 'selected' if show == 'active' }}>aktywne</option><option value="done" {{ 'selected' if show == 'done' }}>zrobione</option><option value="all" {{ 'selected' if show == 'all' }}>wszystkie</option></select>{% endif %}
-    <input name="q" value="{{ q }}" placeholder="szukaj…">
   </form>
-</div>
+</div>{% endif %}
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'rachunki' %}
