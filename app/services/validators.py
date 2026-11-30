@@ -18,8 +18,14 @@ def is_valid_nip(nip: str | None) -> bool:
 
 
 def format_nrb(raw: str) -> str:
-    """Numer rachunku w grupach jak na fakturze: 09 1140 2004 ..."""
-    d = re.sub(r"\D", "", raw or "")
-    if len(d) != 26:
+    """Numer rachunku w grupach jak na fakturze: PL 09 1140 2004 ... [EUR] — prefiks kraju i dopisek zostają."""
+    m = re.match(r"^\s*([A-Za-z]{2})?\s*([\d\s]+)(\S.*)?$", raw or "")
+    d = re.sub(r"\D", "", m.group(2)) if m else ""
+    if not m or len(d) != 26:
         return raw or ""
-    return d[:2] + " " + " ".join(d[i:i + 4] for i in range(2, 26, 4))
+    out = d[:2] + " " + " ".join(d[i:i + 4] for i in range(2, 26, 4))
+    if m.group(1):
+        out = m.group(1).upper() + " " + out
+    if m.group(3):
+        out += " " + m.group(3)
+    return out
