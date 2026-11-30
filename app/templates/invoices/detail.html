@@ -94,16 +94,9 @@
   </table>
   {% endif %}
   {% if inv.amount_due > 0 %}
-  <div class="row actions">
+  <div class="row actions" style="justify-content:flex-end">
     <form method="post" action="/invoices/{{ inv.id }}/mark-paid" class="inline"><button class="primary">Opłacona w całości (dziś)</button></form>
   </div>
-  <form method="post" action="/invoices/{{ inv.id }}/payments" class="grid compact">
-    <label>Kwota <input name="amount" inputmode="decimal" value="{{ '%.2f' % inv.amount_due }}"></label>
-    <label>Data <input type="date" name="paid_on" value="{{ today.isoformat() }}"></label>
-    <label>Forma <select name="method">{% for m in payment_methods %}<option value="{{ m.value }}" {{ "selected" if m == inv.payment_method }}>{{ m.value }}</option>{% endfor %}</select></label>
-    <label>Notatka <input name="note"></label>
-    <button class="btn">Dodaj wpłatę</button>
-  </form>
   {% endif %}
 </section>
 

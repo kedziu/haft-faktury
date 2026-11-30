@@ -232,22 +232,6 @@ def issue(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     return redirect(f"/invoices/{invoice_id}")
 
 
-@router.post("/invoices/{invoice_id}/payments")
-async def add_payment(invoice_id: int, request: Request, db: Session = Depends(get_db)):
-    inv = _get(db, invoice_id)
-    f = await request.form()
-    try:
-        amount = parse_decimal(f.get("amount"), "kwota")
-        svc.add_payment(db, inv, amount, parse_date(f.get("paid_on"), "data wpłaty"),
-                        PaymentMethod(f.get("method", "przelew")), (f.get("note") or "").strip())
-        db.commit()
-        flash(request, "Dodano płatność.")
-    except ValueError as e:
-        db.rollback()
-        flash(request, str(e), "bad")
-    return redirect(f"/invoices/{invoice_id}")
-
-
 MPP_PARTS = {"net": "MPP – netto", "vat": "MPP – VAT"}
 
 
