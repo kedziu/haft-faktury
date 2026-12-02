@@ -3,11 +3,6 @@
 {% block title %}Samolot{% endblock %}
 {% block content %}
 <div class="row between"><h1>Samolot</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
-<div class="row">
-  {% if tab == 'logbook' %}<form method="get" class="row inline"><input type="hidden" name="tab" value="logbook">
-    <select name="reg" onchange="this.form.submit()"><option value="">wszystkie samoloty</option>{% for g in regs %}<option {{ 'selected' if g == reg }}>{{ g }}</option>{% endfor %}</select>
-    <input name="q" value="{{ q }}" placeholder="szukaj (lotnisko, uwagi)…"></form>{% endif %}
-</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'przeglad' and st %}
