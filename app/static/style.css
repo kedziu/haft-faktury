@@ -70,6 +70,8 @@ table.list th.r, table.list td.r { text-align: right; }
 .stats span { display: block; font-size: .8rem; color: var(--muted); }
 .stats b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .stats .bad b { color: var(--bad); }
+.stats b .amt, .stats b .cur { display: inline; width: auto; font-size: inherit; color: inherit; }
+.stats b .cur { padding-left: .3em; }
 .filters { margin-bottom: .8rem; }
 .chip { padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 99px; color: var(--ink); background: var(--card); }
 .chip.on { border-color: var(--accent); color: var(--accent); }
