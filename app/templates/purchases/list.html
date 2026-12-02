@@ -3,7 +3,7 @@
 {% block content %}
 <div class="row between">
   <h1>Faktury zakupowe {{ year }}</h1>
-  <form method="post" action="/purchases/sync" class="inline"><button class="btn primary" {{ "disabled" if sync.running }}>{{ "Pobieranie…" if sync.running else "Pobierz z KSeF" }}</button></form>
+  <div class="row">{{ sheet_link("firma:zakupowe") }}<form method="post" action="/purchases/sync" class="inline"><button class="btn primary" {{ "disabled" if sync.running }}>{{ "Pobieranie…" if sync.running else "Pobierz z KSeF" }}</button></form></div>
 </div>
 {% if sync.message %}<p class="muted">{{ sync.message }}</p>{% endif %}
 

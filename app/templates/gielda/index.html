@@ -2,7 +2,7 @@
 {% from "_macros.html" import tag %}
 {% block title %}Giełda{% endblock %}
 {% block content %}
-<div class="row between"><h1>Giełda</h1><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
+<div class="row between"><h1>Giełda</h1><div class="row">{{ sheet_link("gielda:zamkniete:" ~ year if tab == "zamkniete" else "gielda:" ~ tab) }}<a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div></div>
 {% if tab != 'podsumowanie' %}
 <div class="row"><form method="get" class="row inline"><input type="hidden" name="tab" value="{{ tab }}">
   {% if tab == 'zamkniete' %}<select name="year" onchange="this.form.submit()"><option {{ 'selected' if year == 2026 }}>2026</option><option {{ 'selected' if year == 2025 }}>2025</option></select>{% endif %}

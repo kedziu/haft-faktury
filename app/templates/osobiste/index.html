@@ -8,7 +8,7 @@
     {% set keys = (items | map(attribute='category') if tab == 'zdrowie' else docs | map(attribute='area')) | select | unique | sort %}
     {% for k in keys %}<button type="button" class="tag t{{ k | tagn }} chipf" data-k="{{ k }}" title="Kliknij, żeby ukryć/pokazać: {{ k }}">{{ k }}</button>{% endfor %}
   </div>
-  <a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a>
+  <div class="row">{{ sheet_link("osobiste:" ~ tab) }}<a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
 </div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 

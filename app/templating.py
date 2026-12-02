@@ -73,3 +73,31 @@ templates.env.filters["vat_label"] = lambda code: VAT_RATES.get(code, (None, cod
 # wersja plików statycznych = czas modyfikacji style.css → przeglądarka pobiera nowy CSS po wdrożeniu
 templates.env.globals["static_v"] = int((STATIC_DIR / "style.css").stat().st_mtime)
 templates.env.globals.update(PAYMENT_STATUS=PAYMENT_STATUS, INVOICE_STATUS=INVOICE_STATUS, VAT_RATES=VAT_RATES)
+
+
+# Linki „Arkusz … ↗” na stronach: (nazwa, id arkusza Google, gid zakładki). Gid-y odczytane z arkuszy.
+_G = "https://docs.google.com/spreadsheets/d/"
+_OSOB, _DOM, _FIRMA = ("13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M", "1VTjEkj5hRNc_rn6B7opvae1oYmdkMWiT3lz9AhhUrfM",
+                       "1Zie1KZGWrYctc_BXBGi_vrAxGLZ-hjm68ibRoDNKk4Y")
+_GIEL = "1YVfcx87DkbQu17iW3GczCDXclUzTdlCqYip2ek9XObs"
+SHEET_TABS = {
+    "osobiste:dokumenty": ("Dokumenty", _OSOB, 1), "osobiste:zdrowie": ("Zdrowie", _OSOB, 0),
+    "dom:rachunki": ("Rachunki", _DOM, 0), "dom:umowy": ("Umowy i polisy", _DOM, 1), "dom:auto": ("Auto", _DOM, 2),
+    "dom:liczniki": ("Liczniki", _DOM, 273723920), "dom:todo": ("To-Do", _DOM, 4), "dom:tobuy": ("To-Buy", _DOM, 5),
+    "gielda:podsumowanie": ("alokacja", _GIEL, 740892958), "gielda:otwarte": ("otwarte", _GIEL, 659575295),
+    "gielda:watchlist": ("watchlist", _GIEL, 1845552336), "gielda:obligacje": ("obligacje", _GIEL, 1002),
+    "gielda:zamkniete:2026": ("zamknięte 2026", _GIEL, 135689084), "gielda:zamkniete:2025": ("zamknięte 2025", _GIEL, 165987707),
+    "firma:faktury": ("Faktury", _FIRMA, 0), "firma:zakupowe": ("Faktury kosztowe", _FIRMA, 1), "firma:podatki": ("Podatki", _FIRMA, 2),
+}
+
+
+def sheet_link(key: str) -> Markup:
+    """Link „Arkusz X ↗” do właściwej zakładki arkusza w Google (pusty, gdy nie ma takiej zakładki)."""
+    hit = SHEET_TABS.get(key)
+    if not hit:
+        return Markup("")
+    name, sid, gid = hit
+    return Markup(f'<a href="{_G}{sid}/edit#gid={gid}" target="_blank" rel="noopener">Arkusz {escape(name)} ↗</a>')
+
+
+templates.env.globals["sheet_link"] = sheet_link

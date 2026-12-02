@@ -2,7 +2,7 @@
 {% block content %}
 <div class="row between">
   <h1>Faktury {{ year }}</h1>
-  <a class="btn primary" href="/invoices/new">+ Nowa faktura</a>
+  <div class="row">{{ sheet_link("firma:faktury") }}<a class="btn primary" href="/invoices/new">+ Nowa faktura</a></div>
 </div>
 
 <div class="stats">

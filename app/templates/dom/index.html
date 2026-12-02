@@ -8,7 +8,7 @@
     {% set keys = (items | map(attribute='prop') if tab == 'rachunki' else items | map(attribute='area') if tab == 'umowy' else []) | select | unique | sort %}
     {% for k in keys %}<button type="button" class="tag t{{ k | tagn }} chipf" data-k="{{ k }}" title="Kliknij, żeby ukryć/pokazać: {{ k }}">{{ k }}</button>{% endfor %}
   </div>
-  <a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a>
+  <div class="row">{{ sheet_link("dom:" ~ tab) }}<a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
 </div>
 {% if tab in ('todo', 'tobuy') %}<div class="row">
   <form method="get" class="row inline">
