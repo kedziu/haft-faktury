@@ -104,3 +104,9 @@ def test_crypto_24h_from_sheet(monkeypatch):
 
 def test_currency_order_like_vault(monkeypatch):
     assert gielda.CUR_ORDER[:3] == ["PLN", "USD", "EUR"]
+
+
+def test_purchase_seller_is_single_line_with_title():
+    from app.templating import templates
+    html = templates.get_template("purchases/list.html").source
+    assert 'class="ellip" title="{{ r.seller_name }}"' in html

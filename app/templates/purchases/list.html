@@ -30,7 +30,7 @@
     <tr onclick="location.href='/purchases/{{ r.id }}'">
       <td><a href="/purchases/{{ r.id }}">{{ r.number or r.ksef_number }}</a></td>
       <td>{{ r.issue_date.strftime("%d.%m") }}</td>
-      <td>{{ r.seller_name }}</td>
+      <td class="ellip" title="{{ r.seller_name }}">{{ r.seller_name }}</td>
       <td>{{ r.due_date.strftime("%d.%m") if r.due_date else "—" }}</td>
       <td class="r">{{ r.total_net | amt(r.currency) }}</td>
       <td class="r">{{ r.total_gross | amt(r.currency) }}</td>
