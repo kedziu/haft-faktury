@@ -1,6 +1,6 @@
 """Miesięczne obciążenia: ZUS, PIT-28 (ryczałt), VAT.
 
-Źródłem prawdy jest zakładka „Podatki” w arkuszu vault-firma (Google, tylko odczyt, cache jak reszta arkuszy):
+Źródłem prawdy jest zakładka „Podatki” w arkuszu vault-firma (Google; odczyt z cache jak reszta arkuszy, zapis kwot i statusu z aplikacji — `write_field`/`toggle_paid`):
 okres, ZUS (PLN), PIT-28 (PLN), VAT (PLN), status („zapłacone” = opłacone), plik. Kwoty z arkusza są prawdą.
 Dla miesięcy bez wpisu liczymy szacunek z faktur:
   * przychód = netto faktur w PLN (waluta × kurs z faktury), w miesiącu wcześniejszej z dat: sprzedaży / wystawienia,
@@ -28,7 +28,9 @@ from ..models import Invoice, InvoiceStatus
 from .calc import money
 from .gdrive_sync import FIRMA_SHEET
 from .invoices import get_company
-from .osobiste import _get, _table
+from . import google
+from .dom import _col_letter
+from .osobiste import _cache as _ocache, _get, _table
 
 ZERO = Decimal("0")
 TAB = "Podatki"
@@ -54,6 +56,59 @@ def _amount(raw: str) -> Decimal | None:
         return Decimal(t) if t not in ("", "-", ".") else None
     except ArithmeticError:
         return None
+
+
+FIELD_COLS = {"zus": ("zus (pln)", "zus"), "pit": ("pit-28 (pln)", "pit-28", "pit"), "vat": ("vat (pln)", "vat"),
+              "status": ("status",), "okres": ("okres",)}
+STATUS_PAID, STATUS_DUE = "zapłacone", "do zapłaty"
+
+
+def _locate(period: str) -> tuple[list, int | None, int]:
+    """Świeży odczyt zakładki: (wiersze, numer wiersza okresu w arkuszu lub None, pierwszy wolny wiersz)."""
+    with google.fresh():
+        rows = google.sheet_values(FIRMA_SHEET, f"{TAB}!A1:L2000")
+    if not rows:
+        raise ValueError("Zakładka Podatki jest pusta")
+    col = ord(_col_letter(rows[0], *FIELD_COLS["okres"])) - ord("A")
+    found, last = None, 1
+    for n, r in enumerate(rows[1:], start=2):
+        cell = str(r[col]).strip() if col < len(r) else ""
+        if cell:
+            last = n
+        if cell[:7] == period:
+            found = n
+    return rows, found, last + 1
+
+
+def _put(rows: list, row: int, new: bool, period: str, field: str, value) -> None:
+    letter = _col_letter(rows[0], *FIELD_COLS[field])
+    if new:   # nowy okres: najpierw komórka „Okres” (tekst RRRR-MM), potem reszta
+        google.sheet_update(FIRMA_SHEET, f"{TAB}!{_col_letter(rows[0], *FIELD_COLS['okres'])}{row}", [[period]], raw=True)
+    google.sheet_update(FIRMA_SHEET, f"{TAB}!{letter}{row}", [[value]], raw=True)
+    _ocache.pop((FIRMA_SHEET, TAB), None)
+    google.refresh_sheet(FIRMA_SHEET)
+
+
+def write_field(period: str, field: str, value: Decimal | None) -> None:
+    """Zapisuje jedną kwotę (zus|pit|vat) w zakładce Podatki; brak wiersza okresu = nowy wiersz pod ostatnim."""
+    if field not in ("zus", "pit", "vat"):
+        raise ValueError("Nieznane pole.")
+    rows, row, free = _locate(period)
+    _put(rows, row or free, row is None, period, field, "" if value is None else float(value))
+
+
+def toggle_paid(period: str, paid: bool | None = None) -> bool:
+    """Przełącza status okresu („zapłacone” ↔ „do zapłaty”); zwraca nowy stan. Wiersz z odczytu na żywo."""
+    rows, row, free = _locate(period)
+    if row is not None:
+        col = ord(_col_letter(rows[0], *FIELD_COLS["status"])) - ord("A")
+        cur = str(rows[row - 1][col]).strip().lower() if col < len(rows[row - 1]) else ""
+        now_paid = cur.startswith(("zapłac", "zaplac", "opłac", "oplac"))
+    else:
+        now_paid = False
+    new = (not now_paid) if paid is None else paid
+    _put(rows, row or free, row is None, period, "status", STATUS_PAID if new else STATUS_DUE)
+    return new
 
 
 def sheet_periods(refresh: bool = False) -> dict[str, SheetTax]:

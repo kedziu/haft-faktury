@@ -87,8 +87,8 @@ def test_taxes_rows_and_pages(logged_in, db, company, buyer, monkeypatch):
     monkeypatch.setattr(tx, "sheet_periods", lambda refresh=False: sheet)
     r = logged_in.get("/taxes?year=2026")
     assert r.status_code == 200 and "Podatki" in r.text and "2026-10" in r.text and "zapłacone" in r.text
-    assert "edit-dlg" not in r.text and "Dwuklik" not in r.text           # tylko odczyt, edycja w arkuszu
-    assert logged_in.get("/taxes/2026-10").status_code == 404 and logged_in.post("/taxes/2026-11/paid").status_code in (404, 405)
+    assert "edit-dlg" in r.text and 'data-field="vat"' in r.text
+    assert logged_in.get("/taxes/2026-10").status_code == 404
 
 
 def test_taxes_sheet_parsing(monkeypatch):
@@ -113,3 +113,53 @@ def test_taxes_page_survives_sheet_error(logged_in, monkeypatch):
     monkeypatch.setattr(tx, "sheet_periods", boom)
     r = logged_in.get("/taxes")
     assert r.status_code == 200 and "Nie udało się odczytać arkusza Podatki" in r.text
+
+
+class FakeTaxSheet:
+    def __init__(self):
+        self.rows = [["Okres", "ZUS (PLN)", "PIT-28 (PLN)", "VAT (PLN)", "Status", "Plik"],
+                     ["2026-10", "2 618,87 zł", "", "", "do zapłaty", ""]]
+        self.writes = []
+
+    def values(self, sid, rng, formatted=True):
+        return [list(r) for r in self.rows]
+
+    def update(self, sid, rng, vals, raw=True):
+        self.writes.append((rng, vals[0][0], raw))
+
+
+def _fake_sheet(monkeypatch):
+    from app.services import google, taxes as tx
+    f = FakeTaxSheet()
+    monkeypatch.setattr(google, "sheet_values", f.values)
+    monkeypatch.setattr(google, "sheet_update", f.update)
+    monkeypatch.setattr(google, "refresh_sheet", lambda sid: None)
+    return f
+
+
+def test_taxes_edit_writes_to_sheet(logged_in, monkeypatch):
+    f = _fake_sheet(monkeypatch)
+    assert logged_in.post("/taxes/2026-10/field/vat", data={"value": "12 846,11"}).status_code == 200
+    assert f.writes == [("Podatki!D2", 12846.11, True)]
+    f.writes.clear()
+    assert logged_in.post("/taxes/2026-10/field/vat", data={"value": ""}).status_code == 200
+    assert f.writes == [("Podatki!D2", "", True)]
+    # nowy okres → nowy wiersz pod ostatnim
+    f.writes.clear()
+    assert logged_in.post("/taxes/2026-12/field/zus", data={"value": "3283,33"}).status_code == 200
+    assert f.writes == [("Podatki!A3", "2026-12", True), ("Podatki!B3", 3283.33, True)]
+    assert logged_in.post("/taxes/2026-10/field/zus", data={"value": "abc"}).status_code == 400
+    assert logged_in.post("/taxes/2026-10/field/xxx", data={"value": "1"}).status_code == 404
+
+
+def test_taxes_toggle_paid_writes_status(logged_in, monkeypatch):
+    f = _fake_sheet(monkeypatch)
+    logged_in.post("/taxes/2026-10/paid", follow_redirects=False)
+    assert f.writes == [("Podatki!E2", "zapłacone", True)]
+    f.rows[1][4] = "zapłacone"
+    f.writes.clear()
+    logged_in.post("/taxes/2026-10/paid", follow_redirects=False)
+    assert f.writes == [("Podatki!E2", "do zapłaty", True)]
+    f.writes.clear()
+    logged_in.post("/taxes/2026-11/paid", follow_redirects=False)           # brak wiersza → nowy, „zapłacone”
+    assert f.writes == [("Podatki!A3", "2026-11", True), ("Podatki!E3", "zapłacone", True)]
