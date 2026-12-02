@@ -88,3 +88,8 @@ def test_dashboard_links_to_tradingview(logged_in, monkeypatch):
     _sheets(monkeypatch)
     html = logged_in.get("/pulpit").text
     assert "tradingview.com/chart/?symbol=NASDAQ%3ANVDA" in html and 'target="_blank"' in html
+
+
+def test_formats_like_vault():
+    assert dashboard.pc(0.1012) == "+10,12%" and dashboard.pc(-0.04) == "−4%" and dashboard.pct2(0.0069) == "+0,69%"
+    assert dashboard.nf(1763.4) == "1 763" and dashboard.nf(102) == "102" and dashboard.nf(0.5) == "0,5"

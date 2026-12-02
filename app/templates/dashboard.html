@@ -63,7 +63,7 @@
   {% if d.stock %}{% set s = d.stock %}
   <table class="smt"><tbody>
     {% for r in s.rows %}<tr><td>{{ r.cur }}</td><td class="r {{ r.cls }}">{{ r.day }}</td><td class="r {{ r.cls }}">{{ r.pct }}</td></tr>{% endfor %}
-    {% if s.crypto %}<tr class="sec"><td colspan="3">Krypto · 24h</td></tr>{% for c in s.crypto %}<tr><td><a class="tvl" href="{{ ('CURRENCY:' ~ c.sym ~ 'USD')|tvurl }}" target="_blank" rel="noopener" title="Wykres w TradingView">{{ c.sym }}</a></td><td class="r" data-cprice="{{ c.sym }}">{{ c.usd }} USD</td><td class="r muted" data-chg24="{{ c.sym }}">—</td></tr>{% endfor %}{% endif %}
+    {% if s.crypto %}<tr class="sec"><td colspan="3">Krypto · 24h</td></tr>{% for c in s.crypto %}<tr><td><a class="tvl" href="{{ ('BITSTAMP:' ~ c.sym ~ 'USD')|tvurl }}" target="_blank" rel="noopener" title="Wykres w TradingView">{{ c.sym }}</a></td><td class="r" data-cprice="{{ c.sym }}">{{ c.usd }} USD</td><td class="r muted" data-chg24="{{ c.sym }}">—</td></tr>{% endfor %}{% endif %}
   </tbody></table>
   {% for title, rows in [('Watchlista · rośnie', s.gainers), ('Watchlista · traci', s.losers)] %}{% if rows %}<div class="sub-h">{{ title }}</div>
     {% for w in rows %}<div class="sm-w"><a class="tvl" href="{{ w.ticker|tvurl }}" target="_blank" rel="noopener" title="{{ w.ticker }} — wykres w TradingView">{{ w.name }}</a><span class="mono {{ w.cls }}">{{ w.txt }}</span></div>{% endfor %}{% endif %}{% endfor %}

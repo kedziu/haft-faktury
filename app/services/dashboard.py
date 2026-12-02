@@ -14,9 +14,31 @@ from sqlalchemy.orm import Session
 
 from ..models import Invoice, InvoiceStatus, PurchaseInvoice
 from . import dom, gielda, osobiste, samolot, taxes
-from .gielda import amt, money, pct, pct_frac
+from .gielda import amt, money, pct_frac
 
 WARN_DAYS, URGENT_DAYS, OLD_DAYS = 90, 30, 90
+
+
+def _sg(v: float) -> str:
+    return "+" if v > 0 else "−" if v < 0 else ""
+
+
+def pc(v: float | None) -> str:
+    """Jak `pc` w aplikacji vault: znak, do 2 miejsc po przecinku (bez zer na końcu)."""
+    if v is None:
+        return ""
+    t = f"{abs(v) * 100:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+    return f"{_sg(v)}{t}%"
+
+
+def pct2(v: float | None) -> str:
+    return "" if v is None else f"{_sg(v)}{abs(v) * 100:.2f}%".replace(".", ",")
+
+
+def nf(v: float) -> str:
+    """Jak `nf`: od 1000 bez groszy, poniżej do 2 miejsc."""
+    t = f"{abs(v):,.0f}" if abs(v) >= 1000 else f"{abs(v):.2f}".rstrip("0").rstrip(".")
+    return ("−" if v < 0 else "") + t.replace(",", " ").replace(".", ",")
 ALERT_PCT = 0.03   # „blisko alertu”: cena bliżej niż 3% od alert low/high
 
 
@@ -76,7 +98,7 @@ def stock() -> dict:
     rows = []
     for k in sorted(cur, key=lambda k: gielda.CUR_ORDER.index(k) if k in gielda.CUR_ORDER else 99):
         c = cur[k]
-        rows.append({"cur": k, "day": money(c["day"], k, True), "pct": pct(c["day"] / c["base"]) if c["base"] else "",
+        rows.append({"cur": k, "day": money(c["day"], k, True), "pct": pct2(c["day"] / c["base"]) if c["base"] else "",
                      "cls": "gain" if c["day"] >= 0 else "loss"})
     watch = []
     for s in gielda.table("watchlist"):
@@ -84,7 +106,7 @@ def stock() -> dict:
         watch.append({"name": s.get("nazwa") or s.get("ticker", ""), "ticker": s.get("ticker", ""), "price": price, "day": day,
                       "low": amt(s.get("alert low")), "high": amt(s.get("alert high"))})
     with_day = [w for w in watch if w["day"] is not None]
-    fmt = lambda w: {**w, "txt": pct(w["day"]), "cls": "gain" if w["day"] >= 0 else "loss"}  # noqa: E731
+    fmt = lambda w: {**w, "txt": pc(w["day"]), "cls": "gain" if w["day"] >= 0 else "loss"}  # noqa: E731
     gainers = [fmt(w) for w in sorted((w for w in with_day if w["day"] > 0), key=lambda w: -w["day"])[:5]]
     losers = [fmt(w) for w in sorted((w for w in with_day if w["day"] < 0), key=lambda w: w["day"])[:5]]
     alerts = []
@@ -99,8 +121,8 @@ def stock() -> dict:
             near.append(("high", w["high"], p >= w["high"], abs(p - w["high"]) / p))
         near = sorted((a for a in near if a[2] or a[3] < ALERT_PCT), key=lambda a: a[3])[:1]
         for kind, level, crossed, dist in near:
-            alerts.append({"name": w["name"], "ticker": w["ticker"], "kind": kind, "level": gielda.money(level, "", d=2),
-                           "crossed": crossed, "dist": dist, "txt": "przekroczony" if crossed else pct(dist).lstrip("+") + " od ceny"})
+            alerts.append({"name": w["name"], "ticker": w["ticker"], "kind": kind, "level": nf(level),
+                           "crossed": crossed, "dist": dist, "txt": "przekroczony" if crossed else pc(dist).lstrip("+−") + " od ceny"})
     alerts.sort(key=lambda a: a["dist"])
     return {"rows": rows, "crypto": gielda.crypto(), "gainers": gainers, "losers": losers, "alerts": alerts}
 
