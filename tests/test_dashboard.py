@@ -107,6 +107,6 @@ def test_currency_order_like_vault(monkeypatch):
 
 
 def test_purchase_seller_is_single_line_with_title():
-    from app.templating import templates
-    html = templates.get_template("purchases/list.html").source
+    from app.templating import TEMPLATES_DIR
+    html = (TEMPLATES_DIR / "purchases" / "list.html").read_text(encoding="utf-8")
     assert 'class="ellip" title="{{ r.seller_name }}"' in html
