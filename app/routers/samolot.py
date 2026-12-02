@@ -9,6 +9,8 @@ from .common import pop_flash
 router = APIRouter(prefix="/samolot", dependencies=[Depends(require_user)])
 TABS = [("przeglad", "Przegląd"), ("logbook", "Logbook"), ("pot", "POT SP-AOX"), ("crs", "CRS"), ("ubezp", "Ubezpieczenie")]
 LIMIT = 200
+SHEETS = {"przeglad": ("Logbook", svc.LOGBOOK_ID), "logbook": ("Logbook", svc.LOGBOOK_ID), "pot": ("POT SP-AOX", svc.POT_ID),
+          "crs": ("CRS", svc.VAULT_ID), "ubezp": ("Ubezpieczenie", svc.VAULT_ID)}
 
 
 @router.get("")
@@ -16,7 +18,7 @@ def index(request: Request, tab: str = "przeglad", reg: str = "", q: str = "", r
     r = bool(refresh)
     if tab not in dict(TABS):
         tab = "przeglad"
-    ctx = {"tab": tab, "tabs": TABS, "reg": reg, "q": q, "error": None, "flashes": pop_flash(request), "limit": LIMIT}
+    ctx = {"tab": tab, "tabs": TABS, "reg": reg, "q": q, "error": None, "sheet": SHEETS[tab], "sheet_base": "https://docs.google.com/spreadsheets/d/", "flashes": pop_flash(request), "limit": LIMIT}
     try:
         if tab == "przeglad":
             fl = svc.flights(r)
