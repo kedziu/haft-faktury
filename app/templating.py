@@ -1,3 +1,6 @@
+import re
+from urllib.parse import quote
+
 from markupsafe import Markup, escape
 from pathlib import Path
 
@@ -32,6 +35,25 @@ def _tagn(text) -> int:
     return _TAG_FIXED.get(t, sum(ord(c) for c in t) % 8)
 
 
+_TV_EX = {"WSE": "GPW", "LON": "LSE", "ETR": "XETR", "FRA": "FWB", "EPA": "EURONEXT", "AMS": "EURONEXT", "EBR": "EURONEXT",
+          "ELI": "EURONEXT", "BIT": "MIL", "SWX": "SIX", "STO": "OMXSTO", "CPH": "OMXCOPH", "HEL": "OMXHEX", "TSE": "TSX",
+          "NYSEARCA": "AMEX", "NYSEAMERICAN": "AMEX", "CURRENCY": "FX_IDC"}   # jak TV_EX w aplikacji vault
+
+
+def tv_url(ticker) -> str:
+    """Adres wykresu w TradingView dla tickera GIEŁDA:SYMBOL (jak tvUrl w aplikacji vault); pusty, gdy brak tickera."""
+    s = str(ticker or "").strip().upper()
+    if not s:
+        return ""
+    if ":" in s:
+        ex, sym = s.split(":", 1)
+        if ex == "SWX":
+            sym = re.sub(r"-[A-Z]{3}$", "", sym)
+        s = f"{_TV_EX.get(ex, ex)}:{sym}"
+    return "https://www.tradingview.com/chart/?symbol=" + quote(s, safe="")
+
+
+templates.env.filters["tvurl"] = tv_url
 templates.env.filters["tagn"] = _tagn
 templates.env.filters["pln"] = format_pln
 templates.env.filters["money"] = format_money

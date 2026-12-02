@@ -76,3 +76,15 @@ def test_write_refuses_shifted_row(monkeypatch):
         dom.mark_paid(3, "P1")       # w wierszu 3 jest inna faktura
     with pytest.raises(ValueError):
         dom.list_done("Inna", 2, "x")
+
+
+def test_tv_url_like_vault():
+    from app.templating import tv_url
+    assert tv_url("NASDAQ:NVDA").endswith("symbol=NASDAQ%3ANVDA") and tv_url("WSE:CDR").endswith("GPW%3ACDR")
+    assert tv_url("swx:abc-chf").endswith("SIX%3AABC") and tv_url("CURRENCY:BTCUSD").endswith("FX_IDC%3ABTCUSD") and tv_url("") == ""
+
+
+def test_dashboard_links_to_tradingview(logged_in, monkeypatch):
+    _sheets(monkeypatch)
+    html = logged_in.get("/pulpit").text
+    assert "tradingview.com/chart/?symbol=NASDAQ%3ANVDA" in html and 'target="_blank"' in html

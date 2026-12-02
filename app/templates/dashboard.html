@@ -63,11 +63,11 @@
   {% if d.stock %}{% set s = d.stock %}
   <table class="smt"><tbody>
     {% for r in s.rows %}<tr><td>{{ r.cur }}</td><td class="r {{ r.cls }}">{{ r.day }}</td><td class="r {{ r.cls }}">{{ r.pct }}</td></tr>{% endfor %}
-    {% if s.crypto %}<tr class="sec"><td colspan="3">Krypto</td></tr>{% for c in s.crypto %}<tr><td>{{ c.sym }}</td><td class="r">{{ c.usd }} USD</td><td class="r muted">{{ c.pln }} PLN</td></tr>{% endfor %}{% endif %}
+    {% if s.crypto %}<tr class="sec"><td colspan="3">Krypto</td></tr>{% for c in s.crypto %}<tr><td><a class="tvl" href="{{ ('CURRENCY:' ~ c.sym ~ 'USD')|tvurl }}" target="_blank" rel="noopener" title="Wykres w TradingView">{{ c.sym }}</a></td><td class="r">{{ c.usd }} USD</td><td class="r muted">{{ c.pln }} PLN</td></tr>{% endfor %}{% endif %}
   </tbody></table>
   {% for title, rows in [('Watchlista · rośnie', s.gainers), ('Watchlista · traci', s.losers)] %}{% if rows %}<div class="sub-h">{{ title }}</div>
-    {% for w in rows %}<div class="sm-w"><span title="{{ w.ticker }}">{{ w.name }}</span><span class="mono {{ w.cls }}">{{ w.txt }}</span></div>{% endfor %}{% endif %}{% endfor %}
-  {% if s.alerts %}<div class="sub-h">Blisko alertu</div>{% for a in s.alerts %}<div class="sm-w"><span title="{{ a.ticker }}">{{ a.name }}</span><span class="mono {{ 'loss' if a.crossed }}">{{ a.kind }} {{ a.level }} · {{ a.txt }}</span></div>{% endfor %}{% endif %}
+    {% for w in rows %}<div class="sm-w"><a class="tvl" href="{{ w.ticker|tvurl }}" target="_blank" rel="noopener" title="{{ w.ticker }} — wykres w TradingView">{{ w.name }}</a><span class="mono {{ w.cls }}">{{ w.txt }}</span></div>{% endfor %}{% endif %}{% endfor %}
+  {% if s.alerts %}<div class="sub-h">Blisko alertu</div>{% for a in s.alerts %}<div class="sm-w"><a class="tvl" href="{{ a.ticker|tvurl }}" target="_blank" rel="noopener" title="{{ a.ticker }} — wykres w TradingView">{{ a.name }}</a><span class="mono {{ 'loss' if a.crossed }}">{{ a.kind }} {{ a.level }} · {{ a.txt }}</span></div>{% endfor %}{% endif %}
   {% if not s.rows and not s.gainers and not s.losers %}<p class="empty">Brak danych o zmianie dziennej.</p>{% endif %}
   {% endif %}
 </section>

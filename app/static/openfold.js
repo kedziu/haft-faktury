@@ -21,8 +21,9 @@
   });
   body.addEventListener('dblclick', function (e) {
     var n = e.target.closest('[data-tv]'); if (!n) return;
-    var t = n.dataset.tv.split(':'), ex = t.length > 1 ? t[0] : '', sym = t[t.length - 1];
-    var map = { NASDAQ: 'NASDAQ', NYSE: 'NYSE', VIE: 'VIE', WSE: 'GPW', GPW: 'GPW', ETR: 'XETR', FRA: 'FWB', LON: 'LSE', EPA: 'EURONEXT', AMS: 'EURONEXT', BIT: 'MIL', STO: 'OMXSTO' };
+    var t = n.dataset.tv.toUpperCase().split(":"), ex = t.length > 1 ? t[0] : "", sym = t[t.length - 1];
+    var map = { WSE: 'GPW', LON: 'LSE', ETR: 'XETR', FRA: 'FWB', EPA: 'EURONEXT', AMS: 'EURONEXT', EBR: 'EURONEXT', ELI: 'EURONEXT', BIT: 'MIL', SWX: 'SIX', STO: 'OMXSTO', CPH: 'OMXCOPH', HEL: 'OMXHEX', TSE: 'TSX', NYSEARCA: 'AMEX', NYSEAMERICAN: 'AMEX', CURRENCY: 'FX_IDC' };
+    if (ex === 'SWX') sym = sym.replace(/-[A-Z]{3}$/, '');
     window.open('https://www.tradingview.com/chart/?symbol=' + encodeURIComponent((map[ex] || ex) + ':' + sym), '_blank', 'noopener');
   });
   apply();
