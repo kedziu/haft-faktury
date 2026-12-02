@@ -9,8 +9,9 @@ from .common import pop_flash
 router = APIRouter(prefix="/samolot", dependencies=[Depends(require_user)])
 TABS = [("przeglad", "Przegląd"), ("logbook", "Logbook"), ("pot", "POT SP-AOX"), ("crs", "CRS"), ("ubezp", "Ubezpieczenie")]
 LIMIT = 200
-SHEETS = {"przeglad": ("Logbook", svc.LOGBOOK_ID), "logbook": ("Logbook", svc.LOGBOOK_ID), "pot": ("POT SP-AOX", svc.POT_ID),
-          "crs": ("CRS", svc.VAULT_ID), "ubezp": ("Ubezpieczenie", svc.VAULT_ID)}
+SHEETS = {"przeglad": ("Logbook", svc.LOGBOOK_ID, 0), "logbook": ("Logbook", svc.LOGBOOK_ID, 0),
+          "pot": ("POT SP-AOX", svc.POT_ID, 1704385927),     # zakładka JourneyBook
+          "crs": ("CRS", svc.VAULT_ID, 2), "ubezp": ("Ubezpieczenie", svc.VAULT_ID, 0)}
 
 
 @router.get("")

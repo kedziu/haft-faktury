@@ -2,7 +2,7 @@
 {% from "_macros.html" import tag, files, maint_table %}
 {% block title %}Samolot{% endblock %}
 {% block content %}
-<div class="row between"><h1>Samolot</h1><div class="row"><a href="{{ sheet_base }}{{ sheet[1] }}/edit" target="_blank" rel="noopener">Arkusz {{ sheet[0] }} ↗</a><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div></div>
+<div class="row between"><h1>Samolot</h1><div class="row"><a href="{{ sheet_base }}{{ sheet[1] }}/edit#gid={{ sheet[2] }}" target="_blank" rel="noopener">Arkusz {{ sheet[0] }} ↗</a><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div></div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'przeglad' and st %}
