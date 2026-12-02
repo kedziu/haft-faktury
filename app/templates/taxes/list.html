@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Podatki{% endblock %}
 {% block content %}
-{% macro cell(a, period, field) %}<span class="editable" data-period="{{ period }}" data-field="{{ field }}" data-value="{{ '%.2f' % a.value if a.value is not none else '' }}" title="Dwuklik — edytuj kwotę">{% if a.value is none %}<span class="muted">—</span>{% elif a.estimated %}<span class="muted" title="Szacunek — dwuklik, żeby wpisać kwotę od księgowej">~{{ a.value | amt("PLN") }}</span>{% else %}{{ a.value | amt("PLN") }}{% endif %}</span>{% endmacro %}
+{% macro cell(a) %}{% if a.value is none %}<span class="muted">—</span>{% elif a.estimated %}<span class="muted" title="Szacunek z faktur — w arkuszu Podatki nie ma jeszcze kwoty">~{{ a.value | amt("PLN") }}</span>{% else %}{{ a.value | amt("PLN") }}{% endif %}{% endmacro %}
 <div class="row between">
   <h1>Podatki i ZUS {{ year }}</h1>
-  <div class="row"><a href="?year={{ year - 1 }}">← {{ year - 1 }}</a><a href="?year={{ year + 1 }}">{{ year + 1 }} →</a></div>
+  <div class="row"><a href="{{ sheet_url }}" target="_blank" rel="noopener">Arkusz Podatki ↗</a><a href="?year={{ year }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a><a href="?year={{ year - 1 }}">← {{ year - 1 }}</a><a href="?year={{ year + 1 }}">{{ year + 1 }} →</a></div>
 </div>
 
 <div class="stats">
@@ -14,6 +14,7 @@
   <div><span>Razem w roku</span><b>{{ totals.all | pln }}</b></div>
 </div>
 
+{% if error %}<div class="flash bad">Nie udało się odczytać arkusza Podatki: {{ error }}</div>{% endif %}
 {% if rows %}
 <table class="list taxes">
   <thead><tr><th>Okres</th><th>Przychód netto</th><th>ZUS</th><th>PIT-28</th><th>VAT</th><th>Razem</th><th>Termin</th><th>Status</th></tr></thead>
@@ -21,55 +22,21 @@
   {% for r in rows %}
     {% set d = due_dates(r.period) %}
     <tr>
-      <td><a href="/taxes/{{ r.period }}">{{ r.period }}</a></td>
+      <td>{{ r.period }}</td>
       <td class="r">{% if r.revenue %}{{ r.revenue | amt("PLN") }}{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="r">{{ cell(r.zus, r.period, "zus") }}</td>
-      <td class="r">{{ cell(r.pit, r.period, "pit") }}</td>
-      <td class="r">{{ cell(r.vat, r.period, "vat") }}</td>
+      <td class="r">{{ cell(r.zus) }}</td>
+      <td class="r">{{ cell(r.pit) }}</td>
+      <td class="r">{{ cell(r.vat) }}</td>
       <td class="r"><b>{{ r.total | amt("PLN") if r.total else "—" }}</b></td>
       <td class="muted">{{ d.zus.strftime("%d.%m") }} · VAT {{ d.vat.strftime("%d.%m") }}</td>
-      <td class="status" data-period="{{ r.period }}" title="Dwuklik — zmień status (zapłacone / do zapłaty)">{% if r.status == "paid" %}<span class="badge ok">zapłacone</span>{% elif r.status == "overdue" %}<span class="badge bad">po terminie</span>{% elif r.status == "due" %}<span class="badge warn">do zapłaty</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="status">{% if r.status == "paid" %}<span class="badge ok">zapłacone</span>{% elif r.status == "overdue" %}<span class="badge bad">po terminie</span>{% elif r.status == "due" %}<span class="badge warn">do zapłaty</span>{% else %}<span class="muted">—</span>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
-<p class="muted">Kwoty ze znakiem ~ to szacunek z faktur (PIT: stawka ryczałtu × przychód bez odliczeń, VAT: VAT należny bez odliczeń, ZUS: z oficjalnych stawek 2026 i progu składki zdrowotnej według przychodu narastająco). Dwuklik na kwocie otwiera okno edycji — wpisz kwotę od księgowej. Dwuklik na statusie przełącza „zapłacone” / „do zapłaty”. Terminy bez przesunięć na dni wolne.</p>
+<p class="muted">Źródłem prawdy jest zakładka „Podatki” w arkuszu vault-firma (Google) — kwoty i status „zapłacone” edytujesz tam. Kwoty ze znakiem ~ to szacunek z faktur dla miesięcy bez wpisu w arkuszu (PIT: stawka ryczałtu × przychód bez odliczeń, VAT: VAT należny bez odliczeń, ZUS: z oficjalnych stawek 2026 i progu składki zdrowotnej według przychodu narastająco). Terminy bez przesunięć na dni wolne.</p>
 {% else %}
 <p class="empty">Brak okresów w tym roku.</p>
 {% endif %}
 
-<dialog id="edit-dlg">
-  <form method="dialog" id="edit-form">
-    <h3 id="edit-title"></h3>
-    <label>Kwota (PLN) <input id="edit-val" inputmode="decimal" autocomplete="off" placeholder="np. 2618,87"></label>
-    <p class="muted">Puste pole czyści wpis.</p>
-    <p class="bad" id="edit-err"></p>
-    <div class="row actions"><button class="primary" value="ok">Zapisz</button><button class="btn" value="cancel" formnovalidate>Anuluj</button></div>
-  </form>
-</dialog>
-<script>
-(() => {
-  const dlg = document.getElementById("edit-dlg"), val = document.getElementById("edit-val"), err = document.getElementById("edit-err");
-  const names = {zus: "ZUS", pit: "PIT-28", vat: "VAT"};
-  let cur = null;
-  document.querySelectorAll(".editable").forEach(el => el.addEventListener("dblclick", () => {
-    cur = el.dataset; err.textContent = "";
-    document.getElementById("edit-title").textContent = names[cur.field] + " " + cur.period;
-    val.value = cur.value ? cur.value.replace(".", ",") : "";
-    dlg.showModal(); val.focus(); val.select();
-  }));
-  document.querySelectorAll("td.status").forEach(el => el.addEventListener("dblclick", async () => {
-    const r = await fetch(`/taxes/${el.dataset.period}/paid`, {method: "POST"});
-    if (r.ok) location.reload();
-  }));
-  document.getElementById("edit-form").addEventListener("submit", async (e) => {
-    if (e.submitter && e.submitter.value === "cancel") return;
-    e.preventDefault();
-    const body = new URLSearchParams({value: val.value});
-    const r = await fetch(`/taxes/${cur.period}/field/${cur.field}`, {method: "POST", body});
-    if (r.ok) { dlg.close(); location.reload(); }
-    else { err.textContent = (await r.json().catch(() => ({}))).detail || "Nie udało się zapisać."; }
-  });
-})();
-</script>
 {% endblock %}

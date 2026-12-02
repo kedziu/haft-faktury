@@ -73,36 +73,43 @@ def test_zus_2026_matches_accountant_amount():
     assert zus_2026(D("310000")) == D("3283.33")     # powyżej 300 tys.
 
 
-def test_taxes_rows_and_pages(logged_in, db, company, buyer):
-    from app.models import Company, TaxPeriod
+def test_taxes_rows_and_pages(logged_in, db, company, buyer, monkeypatch):
     from app.services import taxes as tx
     inv = make_draft(db, buyer)
     svc.issue(db, inv)
     db.commit()
-    rows = tx.year_rows(db, 2026, today=date(2026, 11, 30))
+    sheet = {"2026-10": tx.SheetTax(D("2618.87"), D("2367"), D("12846.11"), True)}
+    rows = tx.year_rows(db, 2026, today=date(2026, 11, 30), sheet=sheet)
     nov = next(r for r in rows if r.period == "2026-11")
     assert nov.revenue == inv.total_net and nov.vat.estimated and nov.zus.value is not None
-    tx.save_period(db, "2026-10", zus=D("2618.87"), pit=D("2367"), vat=D("12846.11"), paid=True)
-    db.commit()
+    octo = next(r for r in rows if r.period == "2026-10")
+    assert octo.paid and octo.vat.value == D("12846.11") and not octo.vat.estimated and octo.stored
+    monkeypatch.setattr(tx, "sheet_periods", lambda refresh=False: sheet)
     r = logged_in.get("/taxes?year=2026")
-    assert r.status_code == 200 and "Podatki" in r.text and "2026-10" in r.text
-    assert logged_in.get("/taxes/2026-10").status_code == 200
-    logged_in.post("/taxes/2026-11/paid", follow_redirects=False)
-    db.expire_all()
-    assert db.query(TaxPeriod).filter_by(period="2026-11").one().paid is True
-    assert logged_in.get("/taxes/9999-99").status_code == 404
+    assert r.status_code == 200 and "Podatki" in r.text and "2026-10" in r.text and "zapłacone" in r.text
+    assert "edit-dlg" not in r.text and "Dwuklik" not in r.text           # tylko odczyt, edycja w arkuszu
+    assert logged_in.get("/taxes/2026-10").status_code == 404 and logged_in.post("/taxes/2026-11/paid").status_code in (404, 405)
 
 
-def test_taxes_edit_single_field(logged_in, db, company, buyer):
-    from app.models import TaxPeriod
-    r = logged_in.post("/taxes/2026-10/field/vat", data={"value": "12 846,11"})
-    assert r.status_code == 200
-    t = db.query(TaxPeriod).filter_by(period="2026-10").one()
-    assert t.vat == D("12846.11") and t.zus is None and t.pit is None
-    assert logged_in.post("/taxes/2026-10/field/zus", data={"value": "abc"}).status_code == 400
-    assert logged_in.post("/taxes/2026-10/field/xxx", data={"value": "1"}).status_code == 404
-    logged_in.post("/taxes/2026-10/field/vat", data={"value": ""})
-    db.expire_all()
-    assert t.vat is None
-    page = logged_in.get("/taxes").text
-    assert 'data-field="vat"' in page and "edit-dlg" in page
+def test_taxes_sheet_parsing(monkeypatch):
+    from app.services import osobiste, taxes as tx
+    shown = {"Podatki": [["Okres", "ZUS (PLN)", "PIT-28 (PLN)", "VAT (PLN)", "Status", "Plik"],
+                         ["2026-10", "2 618,87", "2 367,00", "12 846,11", "zapłacone", ""],
+                         ["2026-09", "2 618,87", "6 738,00", "", "do zapłaty", ""],
+                         ["", "1", "", "", "", ""]]}
+    monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
+    osobiste._cache.clear()
+    p = tx.sheet_periods()
+    assert set(p) == {"2026-10", "2026-09"}
+    assert p["2026-10"].zus == D("2618.87") and p["2026-10"].vat == D("12846.11") and p["2026-10"].paid is True
+    assert p["2026-09"].vat is None and p["2026-09"].paid is False
+
+
+def test_taxes_page_survives_sheet_error(logged_in, monkeypatch):
+    from app.services import taxes as tx
+
+    def boom(refresh=False):
+        raise RuntimeError("brak dostępu")
+    monkeypatch.setattr(tx, "sheet_periods", boom)
+    r = logged_in.get("/taxes")
+    assert r.status_code == 200 and "Nie udało się odczytać arkusza Podatki" in r.text

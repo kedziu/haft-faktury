@@ -1,6 +1,8 @@
 """Miesięczne obciążenia: ZUS, PIT-28 (ryczałt), VAT.
 
-Kwoty wpisane/zaimportowane (od księgowej) są prawdą. Dla miesięcy bez wpisu liczymy szacunek z faktur:
+Źródłem prawdy jest zakładka „Podatki” w arkuszu vault-firma (Google, tylko odczyt, cache jak reszta arkuszy):
+okres, ZUS (PLN), PIT-28 (PLN), VAT (PLN), status („zapłacone” = opłacone), plik. Kwoty z arkusza są prawdą.
+Dla miesięcy bez wpisu liczymy szacunek z faktur:
   * przychód = netto faktur w PLN (waluta × kurs z faktury), w miesiącu wcześniejszej z dat: sprzedaży / wystawienia,
   * PIT ≈ stawka ryczałtu × przychód, zaokrąglone do pełnych zł (bez odliczeń — księgowa może policzyć mniej),
   * VAT = VAT należny z faktur sprzedażowych w PLN w miesiącu daty sprzedaży (bez odliczenia VAT z zakupów),
@@ -17,14 +19,52 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+import re
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Invoice, InvoiceStatus, TaxPeriod
+from ..models import Invoice, InvoiceStatus
 from .calc import money
+from .gdrive_sync import FIRMA_SHEET
 from .invoices import get_company
+from .osobiste import _get, _table
 
 ZERO = Decimal("0")
+TAB = "Podatki"
+
+
+@dataclass
+class SheetTax:
+    """Wiersz zakładki Podatki w arkuszu."""
+    zus: Decimal | None
+    pit: Decimal | None
+    vat: Decimal | None
+    paid: bool
+    note: str = ""
+
+
+def _amount(raw: str) -> Decimal | None:
+    t = (raw or "").replace(" ", "").replace(" ", "").replace(",", ".")
+    try:
+        return Decimal(t) if t else None
+    except ArithmeticError:
+        return None
+
+
+def sheet_periods(refresh: bool = False) -> dict[str, SheetTax]:
+    """Okresy z zakładki Podatki (kolumny po nagłówkach): okres → kwoty i status. Puste komórki = brak kwoty."""
+    shown, _ = _table(TAB, refresh, FIRMA_SHEET, links=False)
+    out: dict[str, SheetTax] = {}
+    for r in shown:
+        m = re.match(r"^(\d{4})-(\d{2})", _get(r, "okres"))
+        if not m:
+            continue
+        status = _get(r, "status").lower()
+        out[f"{m.group(1)}-{m.group(2)}"] = SheetTax(
+            _amount(_get(r, "zus (pln)", "zus")), _amount(_get(r, "pit-28 (pln)", "pit-28", "pit")),
+            _amount(_get(r, "vat (pln)", "vat")), status.startswith(("zapłac", "zaplac", "opłac", "oplac")))
+    return out
 
 
 ZUS_BASE_2026 = Decimal("5652.00")
@@ -106,11 +146,11 @@ def sales_by_month(db: Session, year: int) -> tuple[dict[str, Decimal], dict[str
     return revenue, vat
 
 
-def year_rows(db: Session, year: int, today: date | None = None) -> list[TaxRow]:
+def year_rows(db: Session, year: int, today: date | None = None, sheet: dict | None = None) -> list[TaxRow]:
     today = today or date.today()
     company = get_company(db)
     revenue, vat = sales_by_month(db, year)
-    stored = {t.period: t for t in db.scalars(select(TaxPeriod).where(TaxPeriod.period.like(f"{year}-%")))}
+    stored = sheet if sheet is not None else sheet_periods()
     last_month = today.month if year == today.year else (12 if year < today.year else 0)
     recent = {_period(today), _period(date(today.year - 1, 12, 1) if today.month == 1 else date(today.year, today.month - 1, 1))}
     rate = Decimal(company.pit_rate or 0) / 100
@@ -138,26 +178,3 @@ def year_rows(db: Session, year: int, today: date | None = None) -> list[TaxRow]
 
         rows.append(TaxRow(p, rev, pick("zus"), pick("pit"), pick("vat"), t.paid, t.note, True))
     return list(reversed(rows))
-
-
-def set_field(db: Session, period: str, field: str, value) -> TaxPeriod:
-    """Zapisuje jedną kwotę (zus|pit|vat); pozostałe pola okresu zostają bez zmian."""
-    if field not in ("zus", "pit", "vat"):
-        raise ValueError("Nieznane pole.")
-    t = db.scalar(select(TaxPeriod).where(TaxPeriod.period == period))
-    if t is None:
-        t = TaxPeriod(period=period)
-        db.add(t)
-    setattr(t, field, value)
-    db.flush()
-    return t
-
-
-def save_period(db: Session, period: str, *, zus, pit, vat, paid: bool, note: str = "") -> TaxPeriod:
-    t = db.scalar(select(TaxPeriod).where(TaxPeriod.period == period))
-    if t is None:
-        t = TaxPeriod(period=period)
-        db.add(t)
-    t.zus, t.pit, t.vat, t.paid, t.note = zus, pit, vat, paid, note
-    db.flush()
-    return t
