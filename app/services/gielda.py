@@ -91,7 +91,7 @@ def crypto() -> list[dict]:
 # ───────── Podsumowanie jak w aplikacji vault: KPI w PLN, konta z pierścieniami, wyniki wg grup ─────────
 BANK_NAMES = {"alior": "Alior", "saxo": "Saxo", "okx": "OKX"}
 BANK_ORDER = ["alior", "saxo", "okx"]
-CUR_ORDER = ["PLN", "EUR", "USD", "GBP", "CHF"]
+CUR_ORDER = ["PLN", "USD", "EUR", "GBP", "CHF"]   # jak STOCK.CUR_ORDER w aplikacji vault
 PIE_PAL = ["#2f9e8a", "#d99a4e", "#5b8bb0", "#b06fa0", "#7fa96a", "#c4695a", "#8d8ad0"]
 
 
