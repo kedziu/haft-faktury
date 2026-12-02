@@ -73,3 +73,32 @@
   if (reset) reset.addEventListener('click', function () { st = { order: [], w: {}, h: {} }; save(); location.reload(); });
   apply();
 })();
+
+// Krypto w karcie Giełda: kurs USD i zmiana 24h z CoinGecko (z przeglądarki, cache 5 min) — jak w aplikacji vault.
+(function () {
+  var ids = { BTC: 'bitcoin', ETH: 'ethereum' }, map = {}, want = [];
+  document.querySelectorAll('[data-chg24]').forEach(function (el) {
+    var t = el.getAttribute('data-chg24'); if (ids[t] && want.indexOf(ids[t]) < 0) { want.push(ids[t]); map[ids[t]] = t; }
+  });
+  if (!want.length) return;
+  function pl(v) { return Number(v).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function apply(d) {
+    Object.keys(d || {}).forEach(function (t) {
+      var o = d[t] || {}, p = document.querySelector('[data-cprice="' + t + '"]'), el = document.querySelector('[data-chg24="' + t + '"]');
+      if (p && o.price != null) p.textContent = pl(o.price) + ' USD';
+      if (el && o.chg24 != null) {
+        el.textContent = (o.chg24 > 0 ? '+' : o.chg24 < 0 ? '\u2212' : '') + pl(Math.abs(o.chg24)) + '%';
+        el.className = 'r ' + (o.chg24 > 0 ? 'gain' : o.chg24 < 0 ? 'loss' : 'muted');
+      }
+    });
+  }
+  var cached = null; try { cached = JSON.parse(sessionStorage.getItem('kcChg') || 'null'); } catch (e) {}
+  if (cached && cached.d && Date.now() - cached.t < 300000) { apply(cached.d); return; }
+  fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=' + want.join(',') + '&price_change_percentage=24h', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (arr) {
+      if (!arr) return; var out = {};
+      arr.forEach(function (c) { var t = map[c.id]; if (t) out[t] = { price: c.current_price, chg24: c.price_change_percentage_24h }; });
+      apply(out); try { sessionStorage.setItem('kcChg', JSON.stringify({ t: Date.now(), d: out })); } catch (e) {}
+    }).catch(function () {});
+})();
