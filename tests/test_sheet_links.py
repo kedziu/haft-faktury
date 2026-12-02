@@ -11,3 +11,11 @@ def test_sheet_links(logged_in, monkeypatch):
                       ("/gielda?tab=zamkniete&year=2025", "gid=165987707"), ("/purchases", "gid=1"), ("/", "gid=0")]:
         r = logged_in.get(url)
         assert r.status_code == 200 and "Arkusz " in r.text and frag in r.text, url
+
+
+def test_watchlist_name_links_to_tradingview(logged_in, monkeypatch):
+    from app.services import gielda
+    monkeypatch.setattr(gielda, "table", lambda kind, year=2026, refresh=False: [
+        {"nazwa": "Apple", "ticker": "NASDAQ:AAPL", "cena bieżąca": "250"}])
+    r = logged_in.get("/gielda?tab=watchlist")
+    assert r.status_code == 200 and 'class="tvl"' in r.text and "tradingview.com" in r.text and ">Apple</a>" in r.text
