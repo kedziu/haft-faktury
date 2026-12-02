@@ -45,6 +45,6 @@
 <div class="lc-grid">{% for c in lc.charts %}<section class="card"><h2 class="lc-h">{{ c.title }}</h2>{{ c.svg | safe }}</section>{% endfor %}</div>
 {% endif %}
 {% endif %}
-<p class="muted">Dane czytane na żywo z arkusza vault-dom w Google (tylko odczyt, bufor 1 min). Edycja i dopisywanie nadal w Google / aplikacji vault.</p>
+<p class="muted">Dane czytane na żywo z arkusza vault-dom w Google (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu). Edycja i dopisywanie nadal w Google / aplikacji vault.</p>
 <script src="/static/chipfilter.js"></script>
 {% endblock %}

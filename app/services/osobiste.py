@@ -81,8 +81,9 @@ def _table(tab: str, refresh: bool = False, sheet_id: str = SHEET_ID, last: str 
     hit = _cache.get(key)
     if hit and not refresh and now - hit[0] < TTL:
         return hit[1]
-    shown = google.sheet_values(sheet_id, f"{tab}!A1:{last}")
-    forms = google.sheet_links(sheet_id, f"{tab}!A1:{last}") if links else shown
+    with google.fresh(refresh):
+        shown = google.sheet_values(sheet_id, f"{tab}!A1:{last}")
+        forms = google.sheet_links(sheet_id, f"{tab}!A1:{last}") if links else shown
     h = 0
     if head_first:
         h = next((i for i, r in enumerate(shown) if r and str(r[0]).strip() == head_first), 0)

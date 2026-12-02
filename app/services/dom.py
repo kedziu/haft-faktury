@@ -125,7 +125,8 @@ def _norm(x: str) -> str:
 def _write_cell(tab: str, row: int, names: tuple, check: tuple[str, str, str], value: str) -> None:
     """Wpisuje wartość w kolumnie `names` wiersza `row` — po sprawdzeniu świeżym odczytem, że w tym wierszu nadal
     stoi ta sama pozycja (check = (kolumna1, kolumna2, oczekiwana wartość)); arkusz mógł się przesunąć."""
-    rows = google.sheet_values(SHEET_ID, f"{tab}!A1:L2000")
+    with google.fresh():   # zapis tylko po świeżym odczycie
+        rows = google.sheet_values(SHEET_ID, f"{tab}!A1:L2000")
     if row < 2 or row > len(rows):
         raise ValueError("Wiersz poza zakresem — odśwież pulpit")
     head = [str(h).strip().lower() for h in rows[0]]
@@ -135,6 +136,7 @@ def _write_cell(tab: str, row: int, names: tuple, check: tuple[str, str, str], v
     col = _col_letter(rows[0], *names)
     google.sheet_update(SHEET_ID, f"{tab}!{col}{row}", [[value]], raw=False)
     _cache.pop((SHEET_ID, tab), None)
+    google.refresh_sheet(SHEET_ID)   # następny widok od razu pokazuje zmianę
 
 
 def mark_paid(row: int, number: str) -> None:

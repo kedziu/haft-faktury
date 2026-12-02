@@ -64,5 +64,5 @@
 {% for d in items %}<tr><td>{{ d.name }}</td><td>{{ d.valid_raw }}</td><td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ files(d.links, d.file, d.url) }}</td></tr>
 {% else %}<tr><td colspan="4" class="empty">Brak polis.</td></tr>{% endfor %}</tbody></table>
 {% endif %}
-<p class="muted">Dane czytane na żywo z Google (tylko odczyt, bufor 1 min): Logbook i POT SP-AOX to kopie w vault-new/03-samolot, CRS i Ubezpieczenie z vault-samolot. Dopisywanie lotów nadal w aplikacji Google (vault).</p>
+<p class="muted">Dane czytane na żywo z Google (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu): Logbook i POT SP-AOX to kopie w vault-new/03-samolot, CRS i Ubezpieczenie z vault-samolot. Dopisywanie lotów nadal w aplikacji Google (vault).</p>
 {% endblock %}

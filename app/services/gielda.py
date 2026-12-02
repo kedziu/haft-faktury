@@ -155,7 +155,8 @@ def pct(x: float | None) -> str:
 
 def rates(refresh: bool = False) -> dict[str, float]:
     """Kursy do PLN z zakładki „kursy”: waluty E/F; krypto = cena USD (blok „krypto”) × kurs USD."""
-    fx, rows = _kursy_block(google.sheet_values(SHEET_ID, "kursy!A1:G60"))
+    with google.fresh(refresh):
+        fx, rows = _kursy_block(google.sheet_values(SHEET_ID, "kursy!A1:G60"))
     if fx.get("USD"):
         for c in rows:
             fx.setdefault(c["sym"], c["usd_val"] * fx["USD"])

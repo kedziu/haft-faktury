@@ -15,6 +15,8 @@ from .templating import templates
 @asynccontextmanager
 async def lifespan(_app):
     from .services import ksef_sync
+    from .services import google
+    google.warm()  # tło: odśwież cache arkuszy z dysku (strony działają od razu)
     ksef_sync.start_worker()  # tło: ponawianie i rozliczanie kolejki KSeF (tylko gdy jest token)
     yield
     ksef_sync.stop_worker()

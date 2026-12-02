@@ -57,5 +57,5 @@
 {% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}{{ ' mono' if c in svc.SIGNED }}">{% if c == 'bank' and v %}{{ tag(v, r.get('bank_name')) }}{% elif c == 'ticker' %}<span class="muted mono">{{ v }}</span>{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
 {% else %}<tr><td colspan="{{ cols|length }}" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
 {% endif %}
-<p class="muted">Dane czytane na żywo z arkusza Giełda w Google (tylko odczyt, bufor 1 min; ceny liczy GOOGLEFINANCE w arkuszu). Kupno, zamykanie pozycji i wolne środki — w aplikacji vault (Google).</p>
+<p class="muted">Dane czytane na żywo z arkusza Giełda w Google (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu; ceny liczy GOOGLEFINANCE w arkuszu). Kupno, zamykanie pozycji i wolne środki — w aplikacji vault (Google).</p>
 {% endblock %}

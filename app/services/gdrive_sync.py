@@ -133,7 +133,8 @@ class Report:
 
 def _find_row(inv: Invoice) -> tuple[int | None, list[list], dict]:
     """(numer wiersza 1-based istniejącego wpisu | None, wszystkie wiersze, indeksy kolumn po nagłówkach)."""
-    g = google.sheet_values(FIRMA_SHEET, f"{TAB}!A1:L2000")
+    with google.fresh():
+        g = google.sheet_values(FIRMA_SHEET, f"{TAB}!A1:L2000")
     head = [str(h).strip().lower() for h in (g[0] if g else [])]
     col = {k: head.index(k) for k in ("data wystawienia", "kontrahent", "waluta", "numer", "plik") if k in head}
     col["przychód"] = next(i for i, h in enumerate(head) if h.startswith("przych"))
@@ -148,7 +149,8 @@ def _set_link(row: int, col_idx: int, url: str, name: str) -> None:
     cell = f"{TAB}!{chr(ord('A') + col_idx)}{row}"
     for sep in (",", ";"):
         google.sheet_update(FIRMA_SHEET, cell, [[f'=HYPERLINK("{url}"{sep}"{name}")']], raw=False)
-        shown = google.sheet_values(FIRMA_SHEET, cell)
+        with google.fresh():
+            shown = google.sheet_values(FIRMA_SHEET, cell)
         if shown and shown[0] and not str(shown[0][0]).startswith("#"):
             return
     raise google.GoogleError(f"Nie udało się zapisać linku w {cell} (#ERROR!)")
@@ -238,7 +240,8 @@ def sync_invoice(db: Session, inv: Invoice, dry_run: bool = False) -> Report:
             vals[col["numer"]] = sheet_number(inv)
             google.sheet_update(FIRMA_SHEET, f"{TAB}!A{row}:{chr(ord('A') + width - 1)}{row}", [vals], raw=True)
             _set_link(row, col["plik"], url, pdf_name)
-            back = google.sheet_values(FIRMA_SHEET, f"{TAB}!A{row}:{chr(ord('A') + width - 1)}{row}")[0]
+            with google.fresh():
+                back = google.sheet_values(FIRMA_SHEET, f"{TAB}!A{row}:{chr(ord('A') + width - 1)}{row}")[0]
             if str(back[col["numer"]]) != sheet_number(inv) or str(back[col["data wystawienia"]]) != inv.issue_date.isoformat():
                 raise google.GoogleError(f"Weryfikacja wiersza {row} w arkuszu nie powiodła się")
             rep.actions.append(f"dopisano wiersz {row} w arkuszu Faktury")

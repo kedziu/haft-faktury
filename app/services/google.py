@@ -5,7 +5,10 @@ Pliki w secrets/ (poza repozytorium): google_client.json (klient OAuth) i google
 moduł tylko czyta (zapis dodamy osobno, po zasadach vault).
 """
 import json
+import os
+import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -104,17 +107,136 @@ def sheet_titles(spreadsheet_id: str) -> list[str]:
     return [s["properties"]["title"] for s in d.get("sheets", [])]
 
 
+# --- cache odczytu (stale-while-revalidate, zapisywany na dysku) -----------------------------------
+# Strony ładują się z pamięci: świeże (<FRESH_S) zwracamy od razu, starsze też od razu, a odświeżamy w tle;
+# bez wpisu (pierwszy raz) czytamy z Google. Cache przeżywa restart (data/gcache.json) i jest odświeżany po starcie.
+# „↻ Odśwież” (fresh) i odczyty kontrolne po zapisie omijają cache.
+FRESH_S = 60
+MAX_AGE_S = 7 * 86400
+CACHE_FILE = BASE_DIR / "data" / "gcache.json"
+_lock = threading.Lock()
+_cmem: dict[str, dict] = {}
+_busy: set[str] = set()
+_local = threading.local()
+_last_save = 0.0
+
+
+def _load_cache() -> None:
+    try:
+        d = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+        if isinstance(d, dict):
+            _cmem.update({k: v for k, v in d.items() if isinstance(v, dict) and {"t", "v", "a"} <= v.keys()})
+    except (OSError, ValueError):
+        pass
+
+
+def _save_cache(force: bool = False) -> None:
+    global _last_save
+    now = time.time()
+    if not force and now - _last_save < 3:
+        return
+    _last_save = now
+    try:
+        with _lock:
+            blob = json.dumps(_cmem, ensure_ascii=False)
+        tmp = CACHE_FILE.with_suffix(".tmp")
+        tmp.write_text(blob, encoding="utf-8")
+        os.replace(tmp, CACHE_FILE)
+    except OSError:
+        pass   # np. brak katalogu data/ — cache działa tylko w pamięci
+
+
+@contextmanager
+def fresh(flag: bool = True):
+    """W tym bloku odczyty omijają cache (np. „↻ Odśwież” albo weryfikacja po zapisie)."""
+    prev = getattr(_local, "fresh", False)
+    _local.fresh = bool(flag) or prev
+    try:
+        yield
+    finally:
+        _local.fresh = prev
+
+
+def _fetch(args: list):
+    kind, sid, rng, formatted = args
+    if kind == "l":
+        return _get(f"https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/{rng}", valueRenderOption="FORMULA").get("values", [])
+    return _get(f"https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/{rng}",
+                valueRenderOption="FORMATTED_VALUE" if formatted else "UNFORMATTED_VALUE").get("values", [])
+
+
+def _put(key: str, args: list, value, force_save: bool = False) -> None:
+    with _lock:
+        _cmem[key] = {"t": time.time(), "v": value, "a": args}
+    _save_cache(force_save)
+
+
+def _bg_refresh(key: str, args: list) -> None:
+    with _lock:
+        if key in _busy:
+            return
+        _busy.add(key)
+
+    def run():
+        try:
+            _put(key, args, _fetch(args))
+        except Exception:   # chwilowy błąd Google: zostaje poprzednia wartość
+            pass
+        finally:
+            with _lock:
+                _busy.discard(key)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _cached(args: list):
+    key = "|".join(str(x) for x in args)
+    force = getattr(_local, "fresh", False)
+    with _lock:
+        e = _cmem.get(key)
+    if e and not force:
+        age = time.time() - e["t"]
+        if age < FRESH_S:
+            return e["v"]
+        if age < MAX_AGE_S:
+            _bg_refresh(key, args)
+            return e["v"]
+    v = _fetch(args)
+    _put(key, args, v)
+    return v
+
+
+def refresh_sheet(spreadsheet_id: str) -> None:
+    """Po zapisie: od razu odczytuje na nowo wszystko, co mamy w cache z tego arkusza (żeby kolejny widok był aktualny)."""
+    with _lock:
+        todo = [(k, v["a"]) for k, v in _cmem.items() if v["a"][1] == spreadsheet_id]
+    for k, a in todo:
+        try:
+            _put(k, a, _fetch(a))
+        except Exception:
+            with _lock:
+                _cmem.pop(k, None)   # lepiej odczytać na żywo przy następnym wejściu niż pokazać nieaktualne
+    _save_cache(True)
+
+
+def warm() -> None:
+    """Po starcie: w tle odśwież wszystkie wpisy z dysku (strony od razu działają ze starym stanem)."""
+    with _lock:
+        todo = [(k, v["a"]) for k, v in _cmem.items()]
+    for k, a in todo:
+        _bg_refresh(k, a)
+
+
+_load_cache()
+
+
 def sheet_values(spreadsheet_id: str, rng: str, formatted: bool = True) -> list[list]:
-    """Wartości zakresu; formatted=True daje teksty jak w arkuszu (daty, liczby po polsku)."""
-    d = _get(f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}/values/{rng}",
-             valueRenderOption="FORMATTED_VALUE" if formatted else "UNFORMATTED_VALUE")
-    return d.get("values", [])
+    """Wartości zakresu; formatted=True daje teksty jak w arkuszu (daty, liczby po polsku). Z cache (patrz wyżej)."""
+    return _cached(["v", spreadsheet_id, rng, bool(formatted)])
 
 
 def sheet_links(spreadsheet_id: str, rng: str) -> list[list]:
-    """Formuły (np. HYPERLINK) zakresu — do wyciągania linków do plików."""
-    d = _get(f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}/values/{rng}", valueRenderOption="FORMULA")
-    return d.get("values", [])
+    """Formuły (np. HYPERLINK) zakresu — do wyciągania linków do plików. Z cache."""
+    return _cached(["l", spreadsheet_id, rng, True])
 
 
 # --- zapis (Drive + Sheets) ---------------------------------------------------
