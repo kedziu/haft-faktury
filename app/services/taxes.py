@@ -45,9 +45,13 @@ class SheetTax:
 
 
 def _amount(raw: str) -> Decimal | None:
-    t = (raw or "").replace(" ", "").replace(" ", "").replace(",", ".")
+    """„2 618,87 zł”, „2618.87”, „-1 000,5” → Decimal (znaki walut, spacje i twarde spacje są ignorowane)."""
+    t = re.sub(r"[^0-9,.\-]", "", raw or "").replace(",", ".")
+    if t.count(".") > 1:
+        head, _, tail = t.rpartition(".")
+        t = head.replace(".", "") + "." + tail
     try:
-        return Decimal(t) if t else None
+        return Decimal(t) if t not in ("", "-", ".") else None
     except ArithmeticError:
         return None
 

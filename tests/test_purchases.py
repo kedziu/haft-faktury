@@ -94,7 +94,7 @@ def test_taxes_rows_and_pages(logged_in, db, company, buyer, monkeypatch):
 def test_taxes_sheet_parsing(monkeypatch):
     from app.services import osobiste, taxes as tx
     shown = {"Podatki": [["Okres", "ZUS (PLN)", "PIT-28 (PLN)", "VAT (PLN)", "Status", "Plik"],
-                         ["2026-10", "2 618,87", "2 367,00", "12 846,11", "zapłacone", ""],
+                         ["2026-10", "2\u00a0618,87 zł", "2 367,00 zł", "12 846,11 zł", "zapłacone", ""],
                          ["2026-09", "2 618,87", "6 738,00", "", "do zapłaty", ""],
                          ["", "1", "", "", "", ""]]}
     monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
