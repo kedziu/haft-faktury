@@ -9,7 +9,8 @@ def _fake(monkeypatch):
                     ["2025-06-01", "s", "Bayer", "VIE:BAYN", "EUR", "40,00", "42", "52,40", "520,80", "-0,6%"]],
         "obligacje": [["obligacja", "bank", "koszt PLN"], ["PEO1027", "a", "100 000,00 zł"], [], ["RAZEM", "", "300 000,00 zł"]],
         "alokacja": [[], ["", "", "waluta", "zainwestowane", "wolne srodki"], ["", "Alior", "pln", "1", "2"], ["", "Saxo", "usd", "3", "4"]],
-        "kursy": [["bank"], ["krypto", "USD", "PLN", "", "USD", "4,00"], ["BTC", "58 360", "239 430", "", "EUR", "4,30"], ["ETH", "1 633", "6 699"]],
+        "kursy": [["bank"], ["", "", "", "", "USD", "4,00"], ["", "", "", "", "EUR", "4,30"], [], ["", "", "", "", "krypto", "USD", "zmiana 24h"],
+                  ["", "", "", "", "BTC", "58 360", "-1,77%"], ["", "", "", "", "ETH", "1 633", ""]],
     }
     monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
     monkeypatch.setattr(osobiste.google, "sheet_links", lambda s, r: shown[r.split("!")[0]])
@@ -79,3 +80,13 @@ def test_bank_letters():
 
 def test_mny_rounds_like_vault():
     assert gielda.mny(1763849.01, "PLN") == "1 763 849 PLN" and gielda.mny(-892.36, "USD", True) == "-892,36 USD"
+
+
+def test_crypto_block_from_kursy(monkeypatch):
+    _fake(monkeypatch)
+    c = {x["sym"]: x for x in gielda.crypto()}
+    assert c["BTC"]["usd"] == "58 360,00" and c["BTC"]["chg_txt"] == "−1,77%" and c["BTC"]["chg_cls"] == "loss"
+    assert c["BTC"]["pln"].startswith("233 440")           # 58 360 × 4,00
+    assert c["ETH"]["chg_txt"] == "" and c["ETH"]["chg"] is None   # brak formuły → brak zmiany, nie 0
+    r = gielda.rates()
+    assert r["USD"] == 4.0 and r["EUR"] == 4.3 and r["BTC"] == 58360 * 4 and "krypto" not in r

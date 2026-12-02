@@ -5,12 +5,10 @@ zakupowe, należności) pochodzi z bazy tej aplikacji. Tylko odczyt.
 """
 from __future__ import annotations
 
-import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
 
-import requests
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -41,39 +39,6 @@ def nf(v: float) -> str:
     """Jak `nf`: od 1000 bez groszy, poniżej do 2 miejsc."""
     t = f"{abs(v):,.0f}" if abs(v) >= 1000 else f"{abs(v):.2f}".rstrip("0").rstrip(".")
     return ("−" if v < 0 else "") + t.replace(",", " ").replace(".", ",")
-_CG_IDS = {"BTC": "bitcoin", "ETH": "ethereum"}
-_cg_cache: dict = {"t": 0.0, "d": {}}
-
-
-def coingecko() -> dict[str, dict]:
-    """Kurs USD i zmiana 24 h krypto z CoinGecko (to samo źródło co aplikacja vault), cache 5 min; błąd → pusto."""
-    if time.time() - _cg_cache["t"] < 300:
-        return _cg_cache["d"]
-    try:
-        r = requests.get("https://api.coingecko.com/api/v3/coins/markets", timeout=4,
-                         params={"vs_currency": "usd", "ids": ",".join(_CG_IDS.values()), "price_change_percentage": "24h"})
-        r.raise_for_status()
-        back = {v: k for k, v in _CG_IDS.items()}
-        d = {back[c["id"]]: {"price": c.get("current_price"), "chg24": c.get("price_change_percentage_24h")}
-             for c in r.json() if c.get("id") in back}
-    except Exception:
-        d = _cg_cache["d"]            # zostaw poprzednie wartości, gdy API chwilowo nie odpowiada
-    _cg_cache.update(t=time.time(), d=d)
-    return d
-
-
-def crypto_rows() -> list[dict]:
-    live = coingecko()
-    out = []
-    for c in gielda.crypto():
-        l = live.get(c["sym"]) or {}
-        chg = l.get("chg24")
-        price = l.get("price")
-        out.append({**c, "usd": (f"{price:,.2f}".replace(",", " ").replace(".", ",") if price is not None else c["usd"]),
-                    "chg": pct2(chg / 100) if chg is not None else "", "cls": "gain" if (chg or 0) > 0 else "loss" if (chg or 0) < 0 else "muted"})
-    return out
-
-
 ALERT_PCT = 0.03   # „blisko alertu”: cena bliżej niż 3% od alert low/high
 
 
@@ -159,7 +124,7 @@ def stock() -> dict:
             alerts.append({"name": w["name"], "ticker": w["ticker"], "kind": kind, "level": nf(level),
                            "crossed": crossed, "dist": dist, "txt": "przekroczony" if crossed else pc(dist).lstrip("+−") + " od ceny"})
     alerts.sort(key=lambda a: a["dist"])
-    return {"rows": rows, "crypto": crypto_rows(), "gainers": gainers, "losers": losers, "alerts": alerts}
+    return {"rows": rows, "crypto": gielda.crypto(), "gainers": gainers, "losers": losers, "alerts": alerts}
 
 
 def firma(db: Session) -> dict:

@@ -77,14 +77,41 @@ def accounts() -> list[dict]:
     return [{"bank": b, "rows": rows} for b, rows in banks.items()]
 
 
+def _kursy_block(grid: list[list]) -> tuple[dict[str, float], list[dict]]:
+    """Zakładka „kursy”: waluty w E (waluta) i F (kurs PLN); pod nimi blok krypto — nagłówek „krypto” w E, potem wiersze
+    E ticker, F cena USD, G zmiana 24h (ułamek, formuła GOOGLEFINANCE). Zwraca (kursy walut do PLN, krypto z USD i zmianą)."""
+    fx: dict[str, float] = {"PLN": 1.0}
+    crypto: list[dict] = []
+    in_crypto = False
+    for r in grid[1:]:
+        r = list(r) + [""] * (7 - len(r))
+        e = str(r[4]).strip().upper()
+        if e == "KRYPTO":
+            in_crypto = True
+            continue
+        if not e:
+            continue
+        if in_crypto:
+            usd = amt(r[5])
+            if re.match(r"^[A-Z]{2,5}$", e) and usd and usd > 0:
+                chg = pct_frac(r[6]) if str(r[6]).strip() else None
+                crypto.append({"sym": e, "usd_val": usd, "chg": chg})
+        else:
+            v = amt(r[5])
+            if v:
+                fx[e] = v
+    return fx, crypto
+
+
 def crypto() -> list[dict]:
-    g = google.sheet_values(SHEET_ID, "kursy!A1:C40")
-    start = next((i for i, r in enumerate(g) if r and str(r[0]).strip().lower() == "krypto"), None)
+    """BTC/ETH z zakładki „kursy”: cena USD i PLN (USD × kurs USD) oraz zmiana 24h z arkusza (formatowane jak w vault)."""
+    fx, rows = _kursy_block(google.sheet_values(SHEET_ID, "kursy!A1:G60"))
     out = []
-    if start is not None:
-        for r in g[start + 1:]:
-            if r and str(r[0]).strip() in ("BTC", "ETH") and len(r) >= 3:
-                out.append({"sym": r[0], "usd": r[1], "pln": r[2]})
+    for c in rows:
+        chg = c["chg"]
+        out.append({"sym": c["sym"], "usd": money(c["usd_val"]), "pln": mny(c["usd_val"] * fx["USD"]) if fx.get("USD") else "",
+                    "chg": chg, "chg_txt": (("+" if chg > 0 else "−" if chg < 0 else "") + f"{abs(chg) * 100:.2f}".replace(".", ",") + "%") if chg is not None else "",
+                    "chg_cls": "gain" if (chg or 0) > 0 else "loss" if (chg or 0) < 0 else "muted"})
     return out
 
 
@@ -127,17 +154,12 @@ def pct(x: float | None) -> str:
 
 
 def rates(refresh: bool = False) -> dict[str, float]:
-    """Kursy do PLN z zakładki „kursy”: E waluta, F kurs; krypto A ticker, C cena PLN."""
-    out = {"PLN": 1.0}
-    for r in google.sheet_values(SHEET_ID, "kursy!A1:F60")[1:]:
-        r = list(r) + [""] * (6 - len(r))
-        cur, v = str(r[4]).strip().upper(), amt(r[5])
-        if cur and v:
-            out[cur] = v
-        tic, v = str(r[0]).strip().upper(), amt(r[2])
-        if re.match(r"^[A-Z]{2,5}$", tic) and v:
-            out.setdefault(tic, v)
-    return out
+    """Kursy do PLN z zakładki „kursy”: waluty E/F; krypto = cena USD (blok „krypto”) × kurs USD."""
+    fx, rows = _kursy_block(google.sheet_values(SHEET_ID, "kursy!A1:G60"))
+    if fx.get("USD"):
+        for c in rows:
+            fx.setdefault(c["sym"], c["usd_val"] * fx["USD"])
+    return fx
 
 
 def _alloc() -> list[dict]:

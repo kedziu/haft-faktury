@@ -21,13 +21,12 @@ def _sheets(monkeypatch):
                     ["2026-01-01", "s", "Bayer", "VIE:BAYN", "EUR", "38", "10", "52", "140", "2%"]],
         "watchlist": [["nazwa", "ticker", "waluta", "cena", "dziś %", "alert low", "alert high"],
                       ["Nvidia", "NASDAQ:NVDA", "USD", "100", "3%", "", "102"], ["Intel", "NASDAQ:INTC", "USD", "20", "-4%", "", ""]],
-        "kursy": [["x"], ["krypto"], ["BTC", "58 000", "238 000"], ["ETH", "1 620", "6 640"]],
+        "kursy": [["x"], ["", "", "", "", "USD", "4"], [], ["", "", "", "", "krypto", "USD", "zmiana 24h"], ["", "", "", "", "BTC", "59 560", "-0,07%"], ["", "", "", "", "ETH", "1 665", "0,18%"]],
     }
     monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
     monkeypatch.setattr(osobiste.google, "sheet_links", lambda s, r: shown[r.split("!")[0]])
     monkeypatch.setattr(gielda.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
     monkeypatch.setattr(samolot, "maintenance", lambda: None)
-    monkeypatch.setattr(dashboard, "coingecko", lambda: {"BTC": {"price": 59564.0, "chg24": -1.77}, "ETH": {"price": 1664.53, "chg24": 0.4}})
     osobiste._cache.clear()
 
 
@@ -96,18 +95,11 @@ def test_formats_like_vault():
     assert dashboard.nf(1763.4) == "1 763" and dashboard.nf(102) == "102" and dashboard.nf(0.5) == "0,5"
 
 
-def test_crypto_24h_from_coingecko(monkeypatch):
+def test_crypto_24h_from_sheet(monkeypatch):
     _sheets(monkeypatch)
     rows = {r["sym"]: r for r in dashboard.stock()["crypto"]}
-    assert rows["BTC"]["chg"] == "−1,77%" and rows["BTC"]["cls"] == "loss" and rows["BTC"]["usd"] == "59 564,00"
-    assert rows["ETH"]["chg"] == "+0,40%" and rows["ETH"]["cls"] == "gain"
-
-
-def test_coingecko_failure_keeps_sheet_price(monkeypatch):
-    _sheets(monkeypatch)
-    monkeypatch.setattr(dashboard, "coingecko", lambda: {})
-    r = dashboard.stock()["crypto"][0]
-    assert r["chg"] == "" and r["usd"] == "58 000"
+    assert rows["BTC"]["chg_txt"] == "−0,07%" and rows["BTC"]["chg_cls"] == "loss" and rows["BTC"]["usd"] == "59 560,00"
+    assert rows["ETH"]["chg_txt"] == "+0,18%" and rows["ETH"]["chg_cls"] == "gain"
 
 
 def test_currency_order_like_vault(monkeypatch):
