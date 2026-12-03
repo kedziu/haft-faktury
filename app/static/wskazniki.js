@@ -81,6 +81,37 @@ function draw(id){
 }
 function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
 function fmt(v){return Math.abs(v)>=1000?Math.round(v).toLocaleString('pl'):(+v.toFixed(2)).toString()}
-window.wskRefresh=wskRefresh;window.wskSetRange=wskSetRange;
-load();loadPanels();setInterval(load,600000);
+window.wskOpisRefresh=wskOpisRefresh;window.wskRefresh=wskRefresh;window.wskSetRange=wskSetRange;
+/* ---------- opis sytuacji rynkowej (plik .md od Groka z Dysku) ---------- */
+function inl(t){let s=esc(t);
+ s=s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>').replace(/~~([^~]+)~~/g,'<s>$1</s>');
+ s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+ return s.replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>')}
+function md(src){const L=src.replace(/\r/g,'').split('\n');let o='',stack=[],par=[],sec10=false;
+ const flush=()=>{if(par.length){o+='<p>'+par.map(inl).join('<br>')+'</p>';par=[]}};
+ const closeL=n=>{while(stack.length>n)o+='</'+stack.pop()+'>'};
+ for(const raw of L){
+  const h=/^(#{1,4})\s+(.*)$/.exec(raw),li=/^(\s*)([-*]|\d+[.)])\s+(.*)$/.exec(raw);
+  if(h){flush();closeL(0);const t=h[2];
+   if(!sec10&&/własna analiza/i.test(t)){sec10=true;o+='<div class="o10">'}
+   o+=`<h${h[1].length+2}>${inl(t)}</h${h[1].length+2}>`;continue}
+  const bold=/^\*\*(\d+\.?\s.*)\*\*\s*$/.exec(raw);
+  if(bold){flush();closeL(0);if(!sec10&&/własna analiza/i.test(bold[1])){sec10=true;o+='<div class="o10">'}o+=`<h4>${inl(bold[1])}</h4>`;continue}
+  if(li){flush();const d=Math.floor(li[1].replace(/\t/g,'    ').length/2)+1,tag=/\d/.test(li[2])?'ol':'ul';
+   while(stack.length<d){o+='<'+tag+'>';stack.push(tag)}closeL(d);o+='<li>'+inl(li[3])+'</li>';continue}
+  if(/^---+\s*$/.test(raw)){flush();closeL(0);o+='<hr>';continue}
+  if(!raw.trim()){flush();closeL(0);continue}
+  closeL(0);par.push(raw.trim())}
+ flush();closeL(0);if(sec10)o+='</div>';return o}
+async function loadOpis(fresh){
+ const el=document.getElementById('wsk-opis');if(!el)return;
+ let d;try{d=await fetch('/gielda/wskazniki/api/opis'+(fresh?'?fresh=1':'')).then(r=>r.json())}catch(e){d={error:String(e)}}
+ const btn='<button onclick="wskOpisRefresh()">Odśwież opis</button>';
+ if(d.error){el.innerHTML=`<div class="sub">Nie udało się wczytać opisu z Dysku: ${esc(d.error)} ${btn}</div>`;return}
+ if(d.empty){el.innerHTML=`<div class="sub">${esc(d.reason||'Brak opisu.')} Opis pojawi się po poleceniu dla Groka (plik ${esc(d.name||'gielda-wskazniki-opis.md')} w vault-new/99-system). ${btn}</div>`;return}
+ const age=d.modified?Math.round((Date.now()-Date.parse(d.modified))/36e5):null;
+ const meta=`Zapisano: ${esc(d.zapisano||'—')} · dane z: ${esc(d.dane_z||'—')}${age!=null?` · plik zmieniony ${age<1?'przed chwilą':age<48?age+' h temu':Math.round(age/24)+' dni temu'}`:''} ${btn}${d.url?` <a href="${esc(d.url)}" target="_blank" rel="noopener">Otwórz na Dysku</a>`:''}`;
+ el.innerHTML=`<div class="sub" style="margin-bottom:8px">${meta}</div><div class="opisb">${md(d.body)}</div><div class="sub" style="margin-top:8px">Opis napisał Grok na podstawie wskaźników (sekcje 1–9) i własnych źródeł (sekcja 10 — obramowana). To opis wskaźników, nie rekomendacja inwestycyjna.</div>`}
+async function wskOpisRefresh(){document.getElementById('wsk-opis').innerHTML='<div class="sub">Wczytuję…</div>';loadOpis(true)}
+load();loadPanels();loadOpis(false);setInterval(load,600000);setInterval(()=>loadOpis(false),600000);
 })();

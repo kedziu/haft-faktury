@@ -118,3 +118,22 @@ def test_state_bands():
     assert "krytyczna" in _state("credit_destr", d(85, extra=[{"n": "s", "last": 70, "m20": 70}]))[0]
     assert "odwrócona" in _state("curve", d(-0.1))[0]
     assert "unwind" in _state("carry", d(-36))[0]
+
+
+def test_opis_groka(monkeypatch, logged_in):
+    from app.services import google
+    raw = "---\ndane_z: 2026-12-03 19:20\nzapisano: 2026-12-04 07:05\n---\n\n# Giełda\n" + "tekst " * 100
+    meta, body = w._parse_opis(raw)
+    assert meta["dane_z"] == "2026-12-03 19:20" and body.startswith("# Giełda")
+    monkeypatch.setattr(google, "drive_newest", lambda p, parent: {"id": "x", "name": "gielda-wskazniki-opis.md", "modifiedTime": "2026-12-04T06:05:00Z", "webViewLink": "https://d/x"})
+    monkeypatch.setattr(google, "drive_text", lambda i: raw)
+    r = logged_in.get("/gielda/wskazniki/api/opis?fresh=1").json()
+    assert not r["empty"] and r["zapisano"] == "2026-12-04 07:05" and r["body"].startswith("# Giełda")
+    # szablon bez opisu (dane_z: brak) → pusty
+    monkeypatch.setattr(google, "drive_text", lambda i: "---\ndane_z: brak\n---\n# x\nkrótko")
+    assert logged_in.get("/gielda/wskazniki/api/opis?fresh=1").json()["empty"] is True
+    # błąd Google nie wywala strony
+    def boom(*a): raise google.GoogleError("brak tokenu")
+    monkeypatch.setattr(google, "drive_newest", boom)
+    assert "error" in logged_in.get("/gielda/wskazniki/api/opis?fresh=1").json()
+    w._opis_cache.update(t=0.0, v=None)

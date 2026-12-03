@@ -200,3 +200,47 @@ def snapshot(bars: int = 400) -> dict:
                       "m120": back([r[1] for r in rows[::-1]], 120)}
     c.close()
     return {"panels": panels, "raw": raw}
+
+
+# --- opis sytuacji rynkowej napisany przez Groka (plik .md na Dysku, vault-new/99-system) ---------
+OPIS_FOLDER = "1JzBJnvVCMyCh0aYiD9htTHrlJZ6Yw73k"
+OPIS_PREFIX = "gielda-wskazniki-opis"
+OPIS_TTL = 300
+_opis_cache: dict = {"t": 0.0, "v": None}
+
+
+def _parse_opis(raw: str) -> tuple[dict, str]:
+    """Rozdziela frontmatter (proste pary klucz: wartość) i treść."""
+    meta: dict = {}
+    body = raw.replace("\r\n", "\n").lstrip("\ufeff")
+    if body.startswith("---\n"):
+        end = body.find("\n---", 4)
+        if end > 0:
+            for line in body[4:end].split("\n"):
+                k, _, v = line.partition(":")
+                if k.strip() and _:
+                    meta[k.strip()] = v.strip()
+            body = body[end + 4:].lstrip("\n")
+    return meta, body.strip()
+
+
+def opis(fresh: bool = False) -> dict:
+    """Najnowszy plik gielda-wskazniki-opis*.md z Dysku. Nigdy nie rzuca: błąd wraca w polu `error`."""
+    import time
+    if not fresh and _opis_cache["v"] is not None and time.time() - _opis_cache["t"] < OPIS_TTL:
+        return _opis_cache["v"]
+    from .. import google
+    try:
+        f = google.drive_newest(OPIS_PREFIX, OPIS_FOLDER)
+        if not f:
+            res = {"empty": True, "reason": "Brak pliku z opisem na Dysku."}
+        else:
+            meta, body = _parse_opis(google.drive_text(f["id"]))
+            placeholder = meta.get("dane_z", "brak") in ("", "brak") or len(body) < 400
+            res = {"empty": placeholder, "name": f["name"], "modified": f.get("modifiedTime"), "url": f.get("webViewLink"),
+                   "dane_z": meta.get("dane_z"), "zapisano": meta.get("zapisano"), "body": "" if placeholder else body,
+                   "reason": "Grok jeszcze nie zapisał opisu." if placeholder else ""}
+    except Exception as e:   # brak tokenu, sieć, Google — karta pokazuje komunikat, reszta strony działa
+        return {"error": f"{type(e).__name__}: {e}"}
+    _opis_cache.update(t=time.time(), v=res)
+    return res

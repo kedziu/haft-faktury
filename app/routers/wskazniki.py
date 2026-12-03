@@ -25,3 +25,8 @@ def panel(pid: str, bars: int = 1300):
 @router.post("/refresh")
 def refresh():
     return svc.refresh_now()
+
+
+@router.get("/opis")
+def opis(fresh: bool = False):
+    return svc.opis(fresh)
