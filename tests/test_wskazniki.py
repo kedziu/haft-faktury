@@ -108,6 +108,7 @@ def test_state_bands():
     def d(last, name="x", lab=None, tab=None, extra=None):
         return {"series": [{"n": name, "last": last, "m20": last}] + (extra or []), "lab": lab, "tab": tab or []}
     assert "alarmująco" in _state("effr_iorb", d(1.0))[0]
+    assert "1,0 bp poniżej progu alarmowego 2 bp" in _state("effr_iorb", d(1.0))[1]
     assert "super" in _state("effr_iorb", d(9.0))[0]
     assert "kryzys" in _state("move", d(160))[0] and "okej" in _state("move", d(70))[0]
     assert "krytyczna" in _state("credit_destr", d(85, extra=[{"n": "s", "last": 70, "m20": 70}]))[0]

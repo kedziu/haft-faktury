@@ -49,6 +49,7 @@ RAW = {
     "Y:JPY=X": ("USDJPY", "dzienna", "JPY", 1, "pct", 5),
 }
 LAGS = (5, 20, 60, 120)
+TRENDING = {"M2SL", "PCEPILFE", "BOGMBASE"}   # poziomy rosnące z natury — percentyl nic nie mówi
 KEEP_SNAPS = 26
 
 
@@ -122,7 +123,7 @@ def _state(pid: str, d: dict) -> list[str]:
                                                                (2, "2–4 bp — wystarczająco, ale wąsko"), (0.0001, "< 2 bp — alarmująco"),
                                                                (None, "≤ 0 — krytyczne, stopy zrównane")]))
         if first is not None:
-            out.append(f"odległość do progu alarmowego 2 bp: {_sg(first - 2, 1, ' bp')}; do zrównania (0): {_sg(first, 1, ' bp')}")
+            out.append(f"{abs(first - 2):.1f} bp {'poniżej' if first < 2 else 'powyżej'} progu alarmowego 2 bp; {max(first, 0):.1f} bp od zrównania EFFR z IORB".replace(".", ","))
     elif pid == "effr_iorb_script":
         out.append("pasmo (skala skryptu 10/5/0 bp): " + _band(first, [(10, "≥ 10 bp — bezpieczny"), (5, "5–10 bp — pośredni"),
                                                                       (0.0001, "< 5 bp — alarmowy"), (None, "≤ 0 — zrównanie")]))
@@ -176,7 +177,8 @@ def _state(pid: str, d: dict) -> list[str]:
         idx, sig = d["series"][0]["last"], d["series"][1]["last"] if len(d["series"]) > 1 else None
         out.append("Indeks stresu: " + _band(idx, [(80, "≥ 80 — strefa krytyczna"), (20.0001, "20–80 — pośrednia"), (None, "≤ 20 — luz kredytowy")]))
         if idx is not None and sig is not None:
-            out.append(f"względem linii sygnałowej (EMA): indeks {'powyżej' if idx > sig else 'poniżej'} ({_sg(idx - sig, 1)}); odległość do 80: {_sg(80 - idx, 1)}")
+            out.append(f"względem linii sygnałowej (EMA): indeks {'powyżej' if idx > sig else 'poniżej'} o {abs(idx - sig):.1f}; "
+                       f"{abs(80 - idx):.1f} {'poniżej' if idx < 80 else 'powyżej'} progu 80 (strefa krytyczna); linia sygnałowa: {sig:.1f}".replace(".", ","))
     elif pid == "carry":
         out.append("Carry Index: " + _band(first, [(50, "> 50 — silny carry trade"), (30, "30–50 — carry aktywny"), (-30, "−30…30 — neutralny"),
                                                   (-50, "−50…−30 — unwind"), (None, "< −50 — ryzyko unwindu (głęboko)")]))
@@ -205,8 +207,9 @@ def _raw_rows(now: dt.datetime) -> tuple[list[str], list[dict], list[str]]:
                      f"{_f(min(vals))} – {_f(max(vals))} |")
         if age > stale:
             flags.append(f"{name} ({s}): ostatnia obserwacja z {rows[0][0]} ({age} dni temu) — dane nieświeże")
-        if pct >= 97 or pct <= 3:
-            flags.append(f"{name} ({s}): wartość {_f(last)} {unit} w skrajnym percentylu {pct:.0f} własnej historii — sprawdź, czy dane są poprawne")
+        if (pct >= 97 or pct <= 3) and s not in TRENDING:
+            flags.append(f"{name} ({s}): {_f(last)} {unit} — skrajna wartość względem własnej historii (percentyl {pct:.0f}); to informacja o skali, "
+                         f"nie zarzut błędu danych — warto ją odnotować w opisie")
         snap.append({"s": s, "last": last, "d": rows[0][0]})
     c.close()
     return lines, snap, flags
@@ -300,17 +303,17 @@ GLOSSARY = [
 ]
 
 LINKS = [
-    ("Płynność systemowa (cluster 1)",
+    ("Płynność systemowa (klaster 1)",
      "Panele: Skaner płynności Fed, EFFR vs IORB (dwie skale), SOFR vs EFFR, Wolumen SOFR / reżim repo. Pytanie: czy w systemie jest dość rezerw i gotówki? "
      "Najmocniejszy sygnał niedoboru rezerw to jednoczesne: EFFR blisko IORB (mała luka), SOFR powyżej EFFR i blisko sufitu SRF, wysoki wolumen SOFR, "
      "spadające rezerwy przy rosnącym TGA."),
-    ("Dolar i kredyt (cluster 2)",
+    ("Dolar i kredyt (klaster 2)",
      "Panele: Eurodollar Stress, Tempo niszczenia kredytu, plus DXY, spread HY i ETF-y HYG/LQD/IEF z danych surowych. Pytanie: czy dolar jest drogi i trudno dostępny? "
      "Rosnące DXY + rosnący spread HY + stres eurodolara powyżej 2 + indeks niszczenia kredytu blisko lub powyżej 80 = „głód dolarów”."),
-    ("Sentyment i cykl (cluster 3)",
+    ("Sentyment i cykl (klaster 3)",
      "Panele: Krzywa 10Y−2Y, Indeks Makro PRO, MOVE, GT Macro Engine, Carry Trade, plus VIX z danych surowych. Pytanie: jak rynek wycenia ryzyko i cykl? "
      "Spłaszczanie krzywej + mocny dolar (wysoki z-score DXY) obniżają Indeks Makro PRO; wysoki MOVE i VIX wskazują stres wyceny, spadek obu po szczycie to uspokojenie."),
-    ("Inflacja i pieniądz (cluster 4)",
+    ("Inflacja i pieniądz (klaster 4)",
      "Panele: HP Index, Mnożnik pieniężny, plus M2, baza monetarna i Core PCE z danych surowych. Dane miesięczne/tygodniowe, więc opóźnione. "
      "HP Index jest wskaźnikiem wyprzedzającym inflację (poniżej 0 = impuls inflacyjny słabnie)."),
     ("Jak łączyć klastry",
@@ -345,7 +348,7 @@ def build_knowledge() -> str:
         meta = [f"- **Skrypt / lekcja:** {info['script']}" if info.get("script") else "",
                 f"- **Interwał:** {info['tf']}" if info.get("tf") else "",
                 f"- **Dane:** {info['data']}" if info.get("data") else "",
-                f"- **Uwaga o lekcji:** {info['lesson']}" if info.get("lesson") else ""]
+                f"- **Parametry / źródło:** {info['lesson']}" if info.get("lesson") else ""]
         block += [m for m in meta if m]
         block.append(f"\n**Czym jest.** {ds.get('what', '')}\n\n**Znaczenie.** {ds.get('meaning', '')}\n\n**Jak pomaga w analizie.** {ds.get('use', '')}\n")
         if ds.get("effects"):
