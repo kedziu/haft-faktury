@@ -46,7 +46,7 @@
 </div>
 {% elif path.startswith('/gielda') %}
 <div class="subnav">
-  {% for k, label in [('podsumowanie', 'Podsumowanie'), ('otwarte', 'Otwarte'), ('watchlist', 'Watchlist'), ('zamkniete', 'Zamknięte'), ('obligacje', 'Obligacje')] %}<a href="/gielda?tab={{ k }}" class="{{ 'on' if (qtab or 'podsumowanie') == k }}">{{ label }}</a>{% endfor %}
+  {% for k, label in [('podsumowanie', 'Podsumowanie'), ('otwarte', 'Otwarte'), ('watchlist', 'Watchlist'), ('zamkniete', 'Zamknięte'), ('obligacje', 'Obligacje'), ('wskazniki', 'Wskaźniki')] %}<a href="/gielda?tab={{ k }}" class="{{ 'on' if (qtab or 'podsumowanie') == k }}">{{ label }}</a>{% endfor %}
 </div>
 {% endif %}
 <main>

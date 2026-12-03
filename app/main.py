@@ -8,7 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import __version__
 from .auth import LoginRequired, check_credentials, login_redirect
 from .config import settings
-from .routers import contractors, dashboard, dom, gielda, invoices, osobiste, purchases, samolot, taxes, settings as settings_router
+from .routers import contractors, dashboard, dom, gielda, invoices, osobiste, purchases, samolot, taxes, wskazniki, settings as settings_router
 from .routers.common import redirect
 from .templating import templates
 
@@ -17,9 +17,12 @@ async def lifespan(_app):
     from .services import ksef_sync
     from .services import google
     google.warm()  # tło: odśwież cache arkuszy z dysku (strony działają od razu)
+    from .services import wskazniki as wsk
+    wsk.start_worker()  # tło: dane do Giełda › Wskaźniki (FRED/Yahoo), tylko gdy jest klucz FRED
     ksef_sync.start_worker()  # tło: ponawianie i rozliczanie kolejki KSeF (tylko gdy jest token)
     yield
     ksef_sync.stop_worker()
+    wsk.stop_worker()
 
 
 app = FastAPI(title="Faktury — Haft", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
@@ -66,6 +69,7 @@ app.include_router(invoices.router)
 app.include_router(contractors.router)
 app.include_router(purchases.router)
 app.include_router(taxes.router)
+app.include_router(wskazniki.router)
 app.include_router(osobiste.router)
 app.include_router(dom.router)
 app.include_router(samolot.router)

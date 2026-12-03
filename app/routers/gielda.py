@@ -8,7 +8,7 @@ from .common import pop_flash
 
 router = APIRouter(prefix="/gielda", dependencies=[Depends(require_user)])
 TABS = [("podsumowanie", "Podsumowanie"), ("otwarte", "Otwarte"), ("watchlist", "Watchlist"),
-        ("zamkniete", "Zamknięte"), ("obligacje", "Obligacje")]
+        ("zamkniete", "Zamknięte"), ("obligacje", "Obligacje"), ("wskazniki", "Wskaźniki")]
 
 
 def _safe(fn):
@@ -28,6 +28,8 @@ def index(request: Request, tab: str = "podsumowanie", year: int = 2026, q: str 
     try:
         if tab == "podsumowanie":
             ctx.update(pf=svc.portfolio(r), crypto=_safe(svc.crypto) or [])
+        elif tab == "wskazniki":
+            pass   # dane ładuje JS z /gielda/wskazniki/api/*
         elif tab == "otwarte":
             ctx.update(groups=svc.open_groups(q, r))
         else:

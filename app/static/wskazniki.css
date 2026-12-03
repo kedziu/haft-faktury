@@ -1,0 +1,46 @@
+/* Giełda › Wskaźniki (port z repo gielda); wszystko w zakresie #wsk, żeby nie ruszać stylów reszty aplikacji */
+#wsk{--bg:#0f1318;--card:#1a2029;--tx:#e6e9ee;--mu:#8b95a5;--ok:#3fb27f;--watch:#d9b43b;--warn:#e08a3c;--alert:#e5484d;--info:#5b8def;--tv:#131722;--grid:#2a2e39}
+#wsk *{box-sizing:border-box}
+#wsk{font-size:14px}
+#wsk .card,#wsk .panel,#wsk button{color:var(--tx)}
+#wsk h1{font-size:20px;margin:0 0 4px}
+#wsk h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:26px 0 10px}
+#wsk .sub{color:var(--mu);font-size:12px}
+#wsk .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+#wsk .card{background:var(--card);border-radius:10px;padding:12px 14px;border-left:4px solid var(--info)}
+#wsk .card.ok{border-color:var(--ok)}
+#wsk .card.watch{border-color:var(--watch)}
+#wsk .card.warn{border-color:var(--warn)}
+#wsk .card.alert{border-color:var(--alert)}
+#wsk .name{color:var(--mu);font-size:12px}
+#wsk .val{font-size:24px;font-weight:600;margin:2px 0}
+#wsk .unit{font-size:12px;color:var(--mu);font-weight:400}
+#wsk .note{color:var(--mu);font-size:11.5px;margin-top:6px;min-height:28px}
+#wsk svg.sp{width:100%;height:42px;display:block;margin-top:6px}
+#wsk .banner{background:#3a2a14;border:1px solid var(--warn);padding:10px 14px;border-radius:8px;margin:14px 0;display:none}
+#wsk button{background:var(--card);color:var(--tx);border:1px solid #2c3644;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+#wsk button.on{background:#2b3a52;border-color:#5b8def}
+#wsk details{margin-top:6px;font-size:11.5px;color:var(--mu)}
+#wsk summary{cursor:pointer;color:var(--tx)}
+#wsk .lv{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+#wsk .lv div{padding:2px 6px;border-radius:4px;border-left:3px solid;opacity:.55}
+#wsk .lv div.cur{opacity:1;background:#232c38;color:var(--tx);font-weight:600}
+#wsk .lv .ok{border-color:var(--ok)}
+#wsk .lv .watch{border-color:var(--watch)}
+#wsk .lv .warn{border-color:var(--warn)}
+#wsk .lv .alert{border-color:var(--alert)}
+#wsk table.st{border-collapse:collapse;font-size:12px;margin-top:8px}
+#wsk table.st td{padding:3px 12px 3px 0;color:var(--mu)}
+#wsk .panel{background:var(--tv);border:1px solid var(--grid);border-radius:8px;margin:0 0 18px;position:relative}
+#wsk .ph{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--grid);flex-wrap:wrap}
+#wsk .ph b{font-size:14px}
+#wsk .ph .tf{color:var(--mu);font-size:11px;margin-right:auto}
+#wsk .cv{position:relative;height:400px}
+#wsk .cv svg{width:100%;height:100%;display:block}
+#wsk .tbl{position:absolute;top:8px;right:8px;background:rgba(19,23,34,.85);border:1px solid #334155;font-size:11px;border-collapse:collapse;max-width:560px}
+#wsk .tbl td{padding:3px 8px;border:1px solid #334155}
+#wsk .tip{position:absolute;pointer-events:none;background:rgba(19,23,34,.95);border:1px solid #434651;padding:6px 8px;font-size:11px;border-radius:4px;display:none;white-space:nowrap;z-index:5}
+#wsk .pi{padding:6px 12px 10px;font-size:11.5px;color:var(--mu);border-top:1px solid var(--grid)}
+#wsk h1,#wsk h2{background:none;border:0}
+#wsk .sub{margin:0}
+#wsk button{font-family:inherit}

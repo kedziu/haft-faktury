@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     # KSeF
     ksef_env: str = "test"  # test | demo | prod
     ksef_token: str = ""  # token KSeF z uprawnieniami: wystawianie faktur + dostęp do faktur
+    fred_api_key: str = ""  # klucz FRED (Giełda › Wskaźniki); bez niego zakładka pokazuje komunikat
     ksef_auto_send: bool = False  # true: faktura trafia do kolejki KSeF automatycznie po wystawieniu
 
 

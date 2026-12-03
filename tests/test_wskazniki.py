@@ -1,0 +1,71 @@
+"""Giełda › Wskaźniki: obliczenia na sztucznych danych (bez sieci), API i zakładka."""
+import datetime as dt
+import math
+
+import pytest
+
+from app.services import wskazniki as w
+
+
+@pytest.fixture
+def wdb(tmp_path, monkeypatch):
+    monkeypatch.setattr(w, "DB", str(tmp_path / "w.db"))
+    c = w.db()
+    start = dt.date(2023, 1, 2)
+    base = {"EFFR": 4.3, "IORB": 4.4, "SOFR": 4.31, "SRFTSYD": 4.5, "WALCL": 7e6, "WRESBAL": 3.2e6, "WTREGEN": 6e5,
+            "DGS2": 4.0, "DGS10": 4.2, "BAMLH0A0HYM2": 3.0, "M2SL": 21000, "BOGMBASE": 5.5e6, "PCEPILFE": 124,
+            "VIXCLS": 16, "NFCI": -0.4, "SOFRVOL": 1500, "WSHOMCB": 2.3e6}
+    ybase = {"^NDX": 15000, "^RUT": 1800, "DX-Y.NYB": 103, "^MOVE": 100, "HYG": 75, "IEF": 95, "LQD": 105, "^VIX": 16, "JPY=X": 140}
+    rows = []
+    for n in range(900):
+        d = start + dt.timedelta(days=n)
+        if d.weekday() >= 5:
+            continue
+        for s, b in base.items():
+            rows.append((s, d.isoformat(), b * (1 + 0.02 * math.sin(n / 40 + len(s))) + (0.001 * n if b < 100 else 0)))
+        for s, b in ybase.items():
+            rows.append(("Y:" + s, d.isoformat(), b * (1 + 0.05 * math.sin(n / 30 + len(s)))))
+    c.executemany("insert or replace into obs values(?,?,?)", rows)
+    c.commit(); c.close()
+    return tmp_path
+
+
+def test_indicators_and_all_panels_compute(wdb):
+    ind = w.build()
+    assert {"iorb_effr", "curve", "vix"} <= {i["id"] for i in ind}
+    for i in ind:
+        assert i["status"] in ("ok", "watch", "warn", "alert", "info") and i["hist"]
+    for p in w.panel_list():
+        d = w.panel(p["id"])
+        assert "error" not in d, (p["id"], d.get("error"))
+        assert d["dates"] and d["series"], p["id"]
+
+
+def test_status_and_missing_key(wdb, monkeypatch):
+    monkeypatch.setattr(w.settings, "fred_api_key", "")
+    assert w.status()["key_set"] is False and w.status()["observations"] > 0
+    def offline(c, s):
+        raise RuntimeError("offline")
+    monkeypatch.setattr(w, "fetch_yahoo", offline)
+    w.fetch_all()                       # bez klucza i bez sieci: błędy w meta, bez wyjątku
+    errs = {r["series"]: r["error"] for r in w.status()["series"]}
+    assert errs["EFFR"] == "brak FRED_API_KEY" and errs["Y:^NDX"] == "offline"
+
+
+def test_unknown_panel(wdb):
+    assert w.panel("nie-ma") == {"error": "nieznany panel"}
+
+
+def test_routes_and_tab(logged_in, wdb, monkeypatch):
+    assert logged_in.get("/gielda/wskazniki/api/panels").json()
+    assert logged_in.get("/gielda/wskazniki/api/indicators").json()
+    assert logged_in.get("/gielda/wskazniki/api/status").json()["key_set"] in (True, False)
+    r = logged_in.get("/gielda?tab=wskazniki")
+    assert r.status_code == 200 and 'id="wsk"' in r.text and "wskazniki.js" in r.text and "Wskaźniki" in r.text
+    assert logged_in.get("/static/wskazniki.js").status_code == 200
+    monkeypatch.setattr(w, "refresh_now", lambda: {"ok": True})
+    assert logged_in.post("/gielda/wskazniki/api/refresh").json() == {"ok": True}
+
+
+def test_api_requires_login(client):
+    assert client.get("/gielda/wskazniki/api/panels", follow_redirects=False).status_code in (302, 303, 307, 401)

@@ -3,14 +3,16 @@
 {% block title %}Giełda{% endblock %}
 {% block content %}
 <div class="row between"><h1>Giełda</h1><div class="row">{{ sheet_link("gielda:zamkniete:" ~ year if tab == "zamkniete" else "gielda:" ~ tab) }}<a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div></div>
-{% if tab != 'podsumowanie' %}
+{% if tab not in ('podsumowanie', 'wskazniki') %}
 <div class="row"><form method="get" class="row inline"><input type="hidden" name="tab" value="{{ tab }}">
   {% if tab == 'zamkniete' %}<select name="year" onchange="this.form.submit()"><option {{ 'selected' if year == 2026 }}>2026</option><option {{ 'selected' if year == 2025 }}>2025</option></select>{% endif %}
   <input name="q" value="{{ q }}" placeholder="szukaj…"></form></div>
 {% endif %}
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
-{% if tab == 'podsumowanie' and pf %}
+{% if tab == 'wskazniki' %}
+{% include 'gielda/wskazniki.html' %}
+{% elif tab == 'podsumowanie' and pf %}
 {% if pf.kpis %}<div class="kpis kpis-lg">{% for l, v, sub, c in pf.kpis %}<div class="kpi"><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b><small>{{ sub }}</small></div>{% endfor %}
 </div>{% endif %}
 {% if crypto %}<p class="crypto-line muted">{% for c in crypto %}<span><b>{{ c.sym }}</b> {{ c.usd }} USD <small>({{ c.pln }} PLN)</small></span>{% endfor %}</p>{% endif %}
