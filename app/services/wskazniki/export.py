@@ -101,7 +101,7 @@ def _prep(d: dict) -> dict:
     for s in d.get("series", []):
         v = s["vals"]
         nn = [x for x in v if x is not None]
-        ser.append({"n": s["name"], "last": nn[-1] if nn else None, **{f"m{n}": back(v, n) for n in LAGS}})
+        ser.append({"n": s["name"], "last": nn[-1] if nn else None, **{f"m{n}": back(v, n) for n in LAGS + (13,)}})
     return {"title": d.get("title"), "error": d.get("error"), "date": (d.get("dates") or [None])[-1], "series": ser,
             "lab": (d.get("label") or {}).get("text"),
             "tab": [[c[0] for c in r] for r in (d.get("table") or {}).get("rows", [])], "info": d.get("info") or {}}
@@ -118,6 +118,14 @@ def _state(pid: str, d: dict) -> list[str]:
     tab = {r[0]: r[1] for r in d.get("tab", []) if len(r) > 1}
     if pid in ("scanner", "scanner_v2"):
         out.append(f"scenariusz płynności: {lab}" if lab else "scenariusz: brak")
+        parts = []
+        for s_ in d.get("series", []):
+            nm = s_["n"].split(" (")[0]
+            if nm in ("Bilans Fed", "TGA", "Rezerwy") and s_["last"] is not None and s_.get("m13") is not None:
+                parts.append(f"{nm} {_sg(s_['last'] - s_['m13'], 1, ' mld')}")
+        if parts:
+            out.append("zmiana w oknie scenariusza (13 tygodni — z niej wynika etykieta; kolumny Δ 5/20/60/120 liczą inne okna): "
+                       + ", ".join(parts))
     elif pid == "effr_iorb":
         out.append("pasmo (skala 7/4/2/0 bp): " + _band(first, [(7, "≥ 7 bp — super"), (4, "4–7 bp — jeszcze okej"),
                                                                (2, "2–4 bp — wystarczająco, ale wąsko"), (0.0001, "< 2 bp — alarmująco"),
@@ -384,6 +392,8 @@ oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba
 6. **Nietypowe wartości** (sekcja „Uwagi o danych”, percentyl poniżej 3 lub powyżej 97) zasygnalizuj jako wymagające sprawdzenia, zamiast budować na nich pewne wnioski.
 7. **Scenariusze są dozwolone** (co mogłoby się wydarzyć, jeśli wskaźnik przekroczy próg), ale nie podawaj konkretnych poleceń kupna i sprzedaży. Napisz krótkie zastrzeżenie, że to opis wskaźników z kursu, a nie rekomendacja.
 8. **Porównuj w czasie:** używaj kolumn Δ 5 / Δ 20 / Δ 60 oraz sekcji „Zmiana względem poprzedniego tygodnia”, żeby pokazać, czy napięcie rośnie, czy schodzi po szczycie.
+9. **Niespójności zgłaszaj, nie przepisuj.** Jeśli etykieta stanu wydaje się przeczyć kolumnom Δ lub wartości skrajnej (np. trend „spadkowy” przy kursie blisko maksimum, scenariusz z okna 13 tygodni a zmiany 5/20 sesji), najpierw sprawdź wyjaśnienie w danych (wiersz „Składniki indeksu”, „zmiana w oknie scenariusza”), a jeśli go nie ma — napisz wprost, że to niespójność do sprawdzenia.
+10. **Nie pomijaj skrajnych percentyli** z danych surowych, także w ETF-ach (HYG, LQD, IEF) — jedno zdanie wystarczy.
 
 ## Struktura odpowiedzi
 

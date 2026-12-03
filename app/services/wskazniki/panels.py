@@ -609,6 +609,13 @@ def p_carry(c, bars, fast=20, slow=50, rl=14, vth=20):
         col.append(GREEN if x > 20 else RED if x < -20 else ORANGE)
         bg.append(rgba(RED, 85) if x < -50 else rgba(GREEN, 90) if x > 50 else "rgba(0,0,0,0)")
     x = idx[-1]
+    comp = "–"
+    if mf[-1] is not None and ms[-1] is not None and rc[-1] is not None and vix[-1] is not None:
+        t_ = 40 if mf[-1] > ms[-1] else -40
+        r2 = max(min(rc[-1] * 10.0, 40.0), -40.0)
+        v2 = 20 if vix[-1] < 15.0 else (-20 if vix[-1] > vth else 0)
+        comp = (f"trend {t_:+d} (tygodniowa SMA {fast} {mf[-1]:.1f} {'>' if t_ > 0 else '<'} SMA {slow} {ms[-1]:.1f}; "
+                f"średnie opóźniają się za ceną), pęd {r2:+.1f}, VIX {v2:+d}".replace(".", ","))
     up = mf[-1] is not None and ms[-1] is not None and mf[-1] > ms[-1]
     st = "–" if x is None else ("CARRY TRADE AKTYWNY" if x > 30 else "UNWIND (WYCOFYWANIE)" if x < -30 else "NEUTRALNY / KONSOLIDACJA")
     stc = GRAY if x is None else (GREEN if x > 30 else RED if x < -30 else ORANGE)
@@ -616,7 +623,8 @@ def p_carry(c, bars, fast=20, slow=50, rl=14, vth=20):
     BG = "rgba(0,0,0,0.8)"
     rows = [[["Stan Rynku:", BG, "#FFFFFF"], [st, BG, stc]],
             [["USDJPY Trend:", BG, "#FFFFFF"], ["Wzrostowy (Jen Słaby)" if up else "Spadkowy (Jen Silny)", BG, GREEN if up else RED]],
-            [["VIX Volatility:", BG, "#FFFFFF"], ["–" if vl is None else f"{vl:.1f}", BG, RED if (vl or 0) > vth else GREEN]]]
+            [["VIX Volatility:", BG, "#FFFFFF"], ["–" if vl is None else f"{vl:.1f}", BG, RED if (vl or 0) > vth else GREEN]],
+            [["Składniki indeksu:", BG, "#FFFFFF"], [comp, BG, "#FFFFFF"]]]
     return pack("carry", "Carry Trade & Unwind Monitor", cal,
                 [{"name": "Carry Index", "width": 2, "colors": col, "vals": idx}], bars,
                 hlines=[{"y": 50, "label": "Silny Carry Trade", "color": rgba(GREEN, 50)},
