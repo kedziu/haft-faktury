@@ -65,3 +65,11 @@ def test_routes_and_tab(logged_in, wdb, monkeypatch):
 
 def test_api_requires_login(client):
     assert client.get("/gielda/wskazniki/api/panels", follow_redirects=False).status_code in (302, 303, 307, 401)
+
+
+def test_panels_carry_detailed_description(wdb):
+    d = w.panel("carry")
+    desc = d["info"]["desc"]
+    assert desc and desc.get("what") and desc.get("meaning")
+    assert w.panel("curve")["info"]["desc"]
+    assert any(h["label"] == "30: status aktywny" for h in d["hlines"])

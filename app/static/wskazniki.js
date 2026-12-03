@@ -20,6 +20,11 @@ async function loadPanels(){
  document.getElementById('wsk-rng').textContent=RANGE;
  for(const p of list){fetch('/gielda/wskazniki/api/panel/'+p.id+'?bars=1300').then(r=>r.json()).then(d=>{CACHE[p.id]=d;draw(p.id)})}
 }
+function descHtml(d){if(!d)return'';
+ const sec=(h,x)=>x?`<h4>${h}</h4><p>${esc(x)}</p>`:'';
+ const li=a=>a&&a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'';
+ const lv=d.levels&&d.levels.length?'<h4>Poziomy i kolory</h4><ul class="lv">'+d.levels.map(l=>`<li><i style="background:${l.c||'#787B86'}"></i>${esc(l.t)}</li>`).join('')+'</ul>':'';
+ return `<details class="desc"><summary>Szczegółowy opis wskaźnika</summary>${sec('Czym jest',d.what)}${sec('Znaczenie',d.meaning)}${sec('Jak pomaga w analizie',d.use)}${d.effects&&d.effects.length?'<h4>Skutki dla gospodarki i rynków</h4>'+li(d.effects):''}${lv}${d.note?`<p class="nt"><b>Uwaga:</b> ${esc(d.note)}</p>`:''}</details>`}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 function draw(id){
  const D=CACHE[id],el=document.getElementById('p_'+id);if(!el)return;
@@ -27,9 +32,10 @@ function draw(id){
  const cut=new Date(Date.parse(D.dates[D.dates.length-1])-RANGES[RANGE]*864e5).toISOString().slice(0,10);
  let o=D.dates.findIndex(d=>d>=cut);if(o<0)o=0;if(D.dates.length-o<10)o=Math.max(0,D.dates.length-10);const N=D.dates.length-o;
  const sl=a=>a?a.slice(o):null,dates=sl(D.dates);
- const info=D.info||{};
+ const info=D.info||{};const wasOpen=!!(el.querySelector('details.desc')||{}).open;
  el.innerHTML=`<div class="ph"><b>${esc(D.title)}</b><span class="tf">${esc(info.tf||'')} · dane do ${dates[N-1]||'–'}</span>${D.table?`<button onclick="this.closest('.panel').querySelector('.tbl').style.display=this.classList.toggle('on')?'none':''">Ukryj tabelę</button>`:''}</div><div class="cv"></div>
- <div class="pi"><b>Skrypt:</b> ${esc(info.script||'')}<br><b>Dane:</b> ${esc(info.data||'')}<br><b>Z lekcji:</b> ${esc(info.lesson||'')}</div>`;
+ <div class="pi"><b>Skrypt:</b> ${esc(info.script||'')}<br><b>Dane:</b> ${esc(info.data||'')}<br><b>Z lekcji:</b> ${esc(info.lesson||'')}</div>${descHtml(info.desc)}`;
+ if(wasOpen){const dd=el.querySelector('details.desc');if(dd)dd.open=true}
  const cv=el.querySelector('.cv'),W=cv.clientWidth||900,H=400,mL=8,mR=150,mT=12,mB=22,lbl=D.label&&D.label.text?D.label.text.split('\n'):null,labW=lbl?Math.min(300,Math.max(...lbl.map(l=>l.length))*6.3+26):0,pw=W-mL-mR-labW,ph=H-mT-mB,fw=pw+labW;
  const S=D.series.map(s=>({...s,vals:sl(s.vals),colors:sl(s.colors)}));
  let mn=Infinity,mx=-Infinity;

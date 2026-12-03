@@ -1,4 +1,5 @@
 """Panele odwzorowujace skrypty Pine z lekcji (wzory, okna, kolory, poziomy)."""
+from .descr import DESC
 from .ta import sma, stdev, ema, shift, mom, ffill_onto, sub
 
 # Paleta stalych kolorow TradingView (Pine v5/v6)
@@ -37,8 +38,10 @@ def pack(pid, title, cal, series, bars, hlines=(), fills=(), bg=None, label=None
         ser.append({"name": q["name"], "kind": q.get("kind", "line"), "width": q.get("width", 1),
                     "color": q.get("color"), "colors": sl(q.get("colors")), "base": q.get("base"),
                     "vals": [R(v) for v in sl(q["vals"])]})
+    info = dict(info or {})
+    info["desc"] = DESC.get(pid)
     return {"id": pid, "title": title, "dates": cal[s:], "series": ser, "hlines": list(hlines),
-            "fills": list(fills), "bg": sl(bg), "label": label, "table": table, "info": info or {},
+            "fills": list(fills), "bg": sl(bg), "label": label, "table": table, "info": info,
             "ytitle": ytitle}
 
 
@@ -617,6 +620,8 @@ def p_carry(c, bars, fast=20, slow=50, rl=14, vth=20):
     return pack("carry", "Carry Trade & Unwind Monitor", cal,
                 [{"name": "Carry Index", "width": 2, "colors": col, "vals": idx}], bars,
                 hlines=[{"y": 50, "label": "Silny Carry Trade", "color": rgba(GREEN, 50)},
+                        {"y": 30, "label": "30: status aktywny", "color": rgba(GREEN, 75)},
+                        {"y": -30, "label": "-30: status unwind", "color": rgba(RED, 75)},
                         {"y": 0, "label": "Poziom Neutralny", "color": GRAY, "solid": True},
                         {"y": -50, "label": "Ryzyko Unwindu", "color": rgba(RED, 50)}],
                 bg=bg, table={"rows": rows},
