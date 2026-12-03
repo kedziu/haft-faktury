@@ -477,7 +477,10 @@ oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `
     - Przy każdej informacji z internetu podaj źródło i datę. Nie opieraj się na pamięci ani na starych artykułach; gdy nie znajdziesz świeżych danych, napisz to.
     - Nie zmieniaj liczb ani stanów z pliku danych. Jeśli źródła zewnętrzne im przeczą (np. inny odczyt VIX, nowsza obserwacja serii tygodniowej), pokaż obie wartości i zaznacz różnicę.
     - Oddziel fakty od wniosków: wnioski nazwij wnioskami i podaj, co by je obaliło. Scenariusze tak, polecenia kupna i sprzedaży nie.
-    - Długość: kilka punktów (do ok. 1/3 strony), tylko to, co zmienia obraz.
+    - **Sekcja 10 jest obowiązkowa** i zawsze trafia do pliku wyjściowego razem z sekcjami 1–9 — także gdy polecenie użytkownika wymienia tylko sekcje 1–9 albo mówi o samej rozmowie. Struktura i zapis z tej instrukcji mają pierwszeństwo, chyba że użytkownik wprost je zmieni.
+    - **Tu możesz pójść szerzej**: długość do ok. 1–2 stron, z podpunktami. Sugerowany układ: (a) **Co się wydarzyło** — najważniejsze wiadomości i dane z ostatnich dni; (b) **Co wyceniają rynki** — oczekiwania co do stóp Fed (np. CME FedWatch), ruchy na rentownościach, dolarze i jenie, o ile je znajdziesz; (c) **Zgodność z wskaźnikami** — co potwierdza obraz z plików, a co mu przeczy; (d) **Kalendarz** — najbliższe publikacje, posiedzenia i emisje, które mogą ruszyć progi z sekcji 8 (z datami); (e) **Scenariusze** — bazowy i ryzyka w obie strony, z tym, co by każdy potwierdziło lub obaliło; (f) **Źródła** — lista z adresami i datami publikacji.
+    - Preferuj źródła pierwotne (Fed, NY Fed, Skarb USA, BoJ, BLS, BEA, CME) przed komentarzami; przy komentarzach podaj, kto jest autorem.
+    - Do sekcji 10 nie przenoś obowiązków z sekcji 1–9: tam nadal liczby tylko z pliku danych.
 
 ## Zapis odpowiedzi
 
