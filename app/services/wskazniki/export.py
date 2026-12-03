@@ -450,7 +450,7 @@ oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `
 
 ## Zasady
 
-1. **Liczby w sekcjach odpowiedzi 1–9 tylko z pliku danych** (sekcja 10, „Własna analiza”, ma osobne reguły). Nie przeliczaj wskaźników, nie zgaduj brakujących wartości i nie dopisuj kursów z pamięci. Gdy czegoś brak, napisz „brak danych”.
+1. **Liczby w sekcjach odpowiedzi 1–9 tylko z pliku danych** (sekcja 10, „Własna analiza”, ma pełną swobodę i osobne reguły). Nie przeliczaj wskaźników, nie zgaduj brakujących wartości i nie dopisuj kursów z pamięci. Gdy czegoś brak, napisz „brak danych”.
 2. **Stan wg progów bierz z pliku danych** (sekcja „Stan wg progów” przy każdym panelu). Znaczenie i skutki bierz z pliku wiedzy.
 3. **Pisz po polsku, rzeczowo.** Długość: około jednej strony A4 (kilkanaście akapitów lub punktów), nie więcej; sekcja 10 odpowiedzi liczy się osobno.
 4. **Zawsze zaznacz opóźnienia danych.** Dane Fed (bilans, rezerwy, TGA, NFCI) są tygodniowe, M2/baza/Core PCE miesięczne — podaj datę ostatniej obserwacji, jeśli wnioskujesz z takiej serii. Uwagi o nieświeżych danych są w sekcji „Uwagi o danych”.
@@ -472,15 +472,23 @@ oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `
 7. **Jak to się układa w całość** — 3–4 punkty łączące klastry wg sekcji „Powiązania między wskaźnikami” w pliku wiedzy.
 8. **Czego pilnować** — konkretne progi z danych, których przekroczenie zmieniłoby obraz (np. SOFR powyżej sufitu SRF, EFFR zrównany z IORB, indeks niszczenia kredytu ≥ 80).
 9. **Ograniczenia** — opóźnienia danych, autorskie progi, ewentualne nietypowe wartości.
-10. **Własna analiza (poza plikami)** — dodatkowy, wyraźnie oddzielony punkt. Możesz tu wyjść poza pliki: sprawdzić w internecie świeże dane i ważne wiadomości (decyzje i wypowiedzi Fed i BoJ, publikacje makro — CPI, rynek pracy, PKB — wyniki dużych spółek, Skarb USA i emisje, wydarzenia geopolityczne) i powiązać je z obrazem ze wskaźników: co je potwierdza, co im przeczy, jakie wydarzenia w najbliższych dniach mogą ruszyć wskazane progi. Reguły tego punktu:
-    - Zacznij od nagłówka „Własna analiza — spoza plików”, żeby użytkownik widział granicę między plikami a Twoimi źródłami.
-    - Przy każdej informacji z internetu podaj źródło i datę. Nie opieraj się na pamięci ani na starych artykułach; gdy nie znajdziesz świeżych danych, napisz to.
-    - Nie zmieniaj liczb ani stanów z pliku danych. Jeśli źródła zewnętrzne im przeczą (np. inny odczyt VIX, nowsza obserwacja serii tygodniowej), pokaż obie wartości i zaznacz różnicę.
-    - Oddziel fakty od wniosków: wnioski nazwij wnioskami i podaj, co by je obaliło. Scenariusze tak, polecenia kupna i sprzedaży nie.
-    - **Sekcja 10 jest obowiązkowa** i zawsze trafia do pliku wyjściowego razem z sekcjami 1–9 — także gdy polecenie użytkownika wymienia tylko sekcje 1–9 albo mówi o samej rozmowie. Struktura i zapis z tej instrukcji mają pierwszeństwo, chyba że użytkownik wprost je zmieni.
-    - **Tu możesz pójść szerzej**: długość do ok. 1–2 stron, z podpunktami. Sugerowany układ: (a) **Co się wydarzyło** — najważniejsze wiadomości i dane z ostatnich dni; (b) **Co wyceniają rynki** — oczekiwania co do stóp Fed (np. CME FedWatch), ruchy na rentownościach, dolarze i jenie, o ile je znajdziesz; (c) **Zgodność z wskaźnikami** — co potwierdza obraz z plików, a co mu przeczy; (d) **Kalendarz** — najbliższe publikacje, posiedzenia i emisje, które mogą ruszyć progi z sekcji 8 (z datami); (e) **Scenariusze** — bazowy i ryzyka w obie strony, z tym, co by każdy potwierdziło lub obaliło; (f) **Źródła** — lista z adresami i datami publikacji.
-    - Preferuj źródła pierwotne (Fed, NY Fed, Skarb USA, BoJ, BLS, BEA, CME) przed komentarzami; przy komentarzach podaj, kto jest autorem.
-    - Do sekcji 10 nie przenoś obowiązków z sekcji 1–9: tam nadal liczby tylko z pliku danych.
+10. **Własna analiza (poza plikami)** — obowiązkowy, wyraźnie oddzielony punkt, w którym masz **pełną swobodę**. Sekcje 1–9 trzymają się plików; tu możesz z nich wyjść: zinterpretować wyniki z sekcji 1–9 po swojemu, zestawić je z aktualnymi danymi i wiadomościami z internetu, dodać własne wskaźniki i wydarzenia, które Twoim zdaniem są teraz ważne (nawet jeśli nie ma ich w plikach), i na końcu podsumować rynek własnymi przemyśleniami. Możesz się nie zgodzić z etykietą, progiem lub interpretacją z plików — napisz wtedy, dlaczego.
+
+    Co wolno i co warto zrobić:
+    - Zinterpretować wyniki z sekcji 1–9 inaczej niż w pliku wiedzy, wskazać, co wydaje Ci się niedoszacowane lub przeszacowane, i co z czym się nie zgadza.
+    - Skonfrontować je ze świeżymi danymi z internetu: decyzje i wypowiedzi Fed, BoJ, EBC, publikacje makro (CPI, PCE, rynek pracy, PKB, PMI), Skarb USA i emisje, wyniki dużych spółek, ceny surowców, kryptowaluty, geopolityka, wyceny kontraktów na stopy (np. CME FedWatch).
+    - Dodać własne wskaźniki i wydarzenia, jakich nie ma w plikach (np. rentowności realne, pozycjonowanie CFTC, przepływy do funduszy, szerokość rynku, kalendarz publikacji i posiedzeń z datami) i powiedzieć, dlaczego są ważne.
+    - Zbudować scenariusze (bazowy i ryzyka w obie strony) z tym, co by każdy potwierdziło lub obaliło, oraz wskazać, na co patrzeć w najbliższych dniach i tygodniach.
+    - Zakończyć **własnym podsumowaniem i przemyśleniami**: Twoja ocena sytuacji, najważniejsze ryzyka i okazje, poziom pewności i to, co mogłoby zmienić Twoje zdanie.
+
+    Czego się trzymać (to chroni wiarygodność, nie ogranicza swobody):
+    - Zacznij od nagłówka „Własna analiza — spoza plików”, żeby użytkownik widział granicę między plikami a Twoimi źródłami i opiniami.
+    - Przy informacjach z internetu podaj źródło (adres) i datę publikacji; nie opieraj się na pamięci ani na starych artykułach. Gdy nie znajdziesz świeżych danych, napisz to. Preferuj źródła pierwotne (Fed, NY Fed, Skarb USA, BoJ, BLS, BEA, CME) przed komentarzami.
+    - Nie zmieniaj liczb ani stanów z pliku danych. Jeśli źródła zewnętrzne dają inny odczyt, pokaż obie wartości i zaznacz różnicę.
+    - Oddzielaj fakty od wniosków i opinii: wnioski i opinie nazywaj tak, a przy ważnych podaj, co by je obaliło.
+    - Nie wydawaj konkretnych poleceń kupna i sprzedaży; możesz za to opisywać implikacje dla klas aktywów i scenariuszy.
+    - Sekcja 10 jest obowiązkowa i zawsze trafia do pliku wyjściowego razem z sekcjami 1–9 — także gdy polecenie użytkownika wymienia tylko sekcje 1–9 albo mówi o samej rozmowie. Struktura i zapis z tej instrukcji mają pierwszeństwo, chyba że użytkownik wprost je zmieni.
+    - Długość: swobodna, zwykle 1–3 strony; wystarczająco, żeby analiza była pełna, bez lania wody. Podpunkty i krótkie nagłówki są mile widziane.
 
 ## Zapis odpowiedzi
 
@@ -499,7 +507,7 @@ Po napisaniu odpowiedzi w rozmowie zapisz jej **pełny tekst** (sekcje 1–10, b
 
 - Każdą tezę poprzyj konkretną liczbą z pliku danych i datą, jeśli seria nie jest dzienna.
 - Pisz „wskaźnik wskazuje”, „wg skali wskaźnika”, a nie „rynek na pewno”.
-- Nie wymyślaj interpretacji, których nie ma w pliku wiedzy; gdy coś jest Twoim wnioskiem, nazwij to wnioskiem.
+- W sekcjach 1–9 nie wymyślaj interpretacji, których nie ma w pliku wiedzy; gdy coś jest Twoim wnioskiem, nazwij to wnioskiem. W sekcji 10 możesz interpretować po swojemu (też wbrew plikom), nazywając to opinią.
 """
 
 
