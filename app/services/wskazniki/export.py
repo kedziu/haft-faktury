@@ -1,10 +1,10 @@
-"""Pliki .md dla Groka: dane wskaźników (odświeżane), wiedza z lekcji (stała) i instrukcja pisania opisu.
+"""Pliki .md dla Groka: dane wskaźników (odświeżane), wiedza o wskaźnikach (stała) i instrukcja pisania opisu.
 
   gielda-wskazniki-dane.md       — liczby i stany policzone w kodzie (nie przez model), z datami ostatnich obserwacji
-  gielda-wskazniki-wiedza.md     — opis każdego wskaźnika z lekcji, poziomy i ich znaczenie, słownik, powiązania
+  gielda-wskazniki-wiedza.md     — opis każdego wskaźnika, poziomy i ich znaczenie, słownik, powiązania
   gielda-wskazniki-instrukcja.md — jak Grok ma napisać opis sytuacji rynkowej
 
-Stan względem progów („stan wg progów”) liczy `_state` na podstawie progów z lekcji (descr.py); model tylko opowiada.
+Stan względem progów („stan wg progów”) liczy `_state` na podstawie progów opisanych w descr.py; model tylko opowiada.
 Raz w tygodniu zapisujemy migawkę (tabela `snap` w wskazniki.db) — plik z danymi pokazuje zmianę względem poprzedniej.
 """
 from __future__ import annotations
@@ -107,10 +107,10 @@ def _prep(d: dict) -> dict:
             "tab": [[c[0] for c in r] for r in (d.get("table") or {}).get("rows", [])], "info": d.get("info") or {}}
 
 
-# ---------------------------------------------------------------- stany wg progów z lekcji
+# ---------------------------------------------------------------- stany wg progów
 
 def _state(pid: str, d: dict) -> list[str]:
-    """Lista krótkich zdań „stan wg progów” dla panelu — liczone w kodzie (progi z lekcji, patrz wiedza)."""
+    """Lista krótkich zdań „stan wg progów” dla panelu — liczone w kodzie (progi, patrz wiedza)."""
     ser = {s["n"]: s for s in d.get("series", [])}
     first = d["series"][0]["last"] if d.get("series") else None
     out: list[str] = []
@@ -269,11 +269,11 @@ def build_data(now: dt.datetime | None = None) -> str:
         extra = ""
         if d.get("tab"):
             extra = "\nTabela panelu: " + "; ".join(f"{r[0]}: {r[1]}" for r in d["tab"] if len(r) > 1) + "\n"
-        blocks.append(f"### {d['title']} (`{p['id']}`)\n\nOstatnia sesja: {d['date']}\n\n" + "\n".join(ser_lines) + "\n\n**Stan wg progów z lekcji:**\n" +
+        blocks.append(f"### {d['title']} (`{p['id']}`)\n\nOstatnia sesja: {d['date']}\n\n" + "\n".join(ser_lines) + "\n\n**Stan wg progów:**\n" +
                       "\n".join(f"- {x}" for x in stan) + "\n" + extra)
     head = (
         "---\n"
-        "description: Bieżące wartości wskaźników z kursu Giełda (FRED i Yahoo) z policzonym stanem wg progów z lekcji — dane do opisu sytuacji rynkowej\n"
+        "description: Bieżące wartości wskaźników z zakładki Giełda (FRED i Yahoo) z policzonym stanem wg progów — dane do opisu sytuacji rynkowej\n"
         "tags: [gielda, wskazniki, dane, grok]\n"
         f"generated: {now.isoformat(timespec='minutes')}\n"
         "---\n\n"
@@ -334,15 +334,15 @@ LINKS = [
 def build_knowledge() -> str:
     out = [
         "---\n"
-        "description: Opis wskaźników Giełda z lekcji kursu Architekt Kapitału — co mierzą, progi, kolory i ich znaczenie, słownik, powiązania\n"
+        "description: Opis wskaźników Giełda — co mierzą, progi, kolory i ich znaczenie, słownik, powiązania\n"
         "tags: [gielda, wskazniki, wiedza, grok]\n"
         "---\n\n"
-        "# Giełda — wskaźniki: wiedza z lekcji\n\n"
-        "Opis każdego panelu z aplikacji (zakładka Giełda › Wskaźniki). Treści pochodzą ze streszczenia lekcji kursu „Architekt Kapitału” i skryptów Pine, "
-        "z jawnymi uwagami tam, gdzie coś jest założeniem autora aplikacji. **Progi i skale są autorskie (prowadzącego kursu), nie są standardem rynkowym** "
+        "# Giełda — wskaźniki: wiedza\n\n"
+        "Opis każdego panelu z aplikacji (zakładka Giełda › Wskaźniki). Wzory, progi i kolory są przyjęte w aplikacji; uwagi zaznaczają, gdzie coś jest założeniem autora aplikacji. "
+        "**Progi i skale są autorskie, nie są standardem rynkowym** "
         "i nie są sygnałami inwestycyjnymi.\n",
         "## Słownik\n\n" + "\n".join(f"- **{k}** — {v}" for k, v in GLOSSARY) + "\n",
-        "## Powiązania między wskaźnikami\n\n_Ta sekcja to synteza autora aplikacji, nie dosłowny cytat z lekcji — traktuj jako wskazówkę, nie dogmat._\n\n" +
+        "## Powiązania między wskaźnikami\n\n_Ta sekcja to synteza autora aplikacji, autorska interpretacja — traktuj jako wskazówkę, nie dogmat._\n\n" +
         "\n\n".join(f"**{t}.** {x}" for t, x in LINKS) + "\n",
         "## Wskaźniki\n",
     ]
@@ -353,7 +353,7 @@ def build_knowledge() -> str:
     for pid, ds in DESC.items():
         title, info = infos.get(pid, (pid, {}))
         block = [f"### {title} (`{pid}`)\n"]
-        meta = [f"- **Skrypt / lekcja:** {info['script']}" if info.get("script") else "",
+        meta = [f"- **Wskaźnik:** {info['script']}" if info.get("script") else "",
                 f"- **Interwał:** {info['tf']}" if info.get("tf") else "",
                 f"- **Dane:** {info['data']}" if info.get("data") else "",
                 f"- **Parametry / źródło:** {info['lesson']}" if info.get("lesson") else ""]
@@ -367,6 +367,71 @@ def build_knowledge() -> str:
             block.append(f"**Uwaga:** {ds['note']}\n")
         out.append("\n".join(block))
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------- czyszczenie odwołań do materiałów źródłowych
+# Opisy w descr.py / panels.py pochodzą z notatek do lekcji; do plików dla Groka trafia tylko merytoryka.
+_SCRUB = [
+    (r" ?\(lekcja \d\)", ""),
+    (r"„duża strefa popytowa” z lekcji \d: wiemy", "„duża strefa popytowa”: wiemy"),
+    (r"[Kk]luczowe pytanie z lekcji \d:", "Kluczowe pytanie:"),
+    (r" Prowadzący pokazuje też, że trzeba zerknąć", " Trzeba też zerknąć"),
+    (r" prowadzący zwraca uwagę, że liczy się dynamika", " liczy się dynamika"),
+    (r"; prowadzący nazywa to najgorszym scenariuszem niedźwiedzim", "; to najgorszy scenariusz niedźwiedzi"),
+    (r" \(jak w czasie lekcji\)", ""),
+    (r"Wersja 1 odwzorowuje skrypt z lekcji 1: jeden próg", "Wersja 1: jeden próg"),
+    (r" Prowadzący użył go do sprzedaży Bitcoina w lipcu 2021 i do potwierdzenia dołków w 2020 r\.", ""),
+    (r"; w skrypcie „BEARISH”", "; „BEARISH”"),
+    (r"Poziomy 7/4/2/0 bp to skala prowadzącego z lekcji 7, nie standard rynkowy\. W transkrypcji luka 1–2 bp nie ma osobnej nazwy – zaliczyłem ją do alarmu\.",
+     "Poziomy 7/4/2/0 bp to skala autorska, nie standard rynkowy. Luka 1–2 bp nie ma osobnej nazwy – zaliczona do alarmu."),
+    (r"Dokładna kopia skryptu z lekcji 7: spread", "Wersja uproszczona: spread"),
+    (r"zamiast skali z wypowiedzi prowadzącego \(7/4/2/0\)", "zamiast skali 7/4/2/0 bp"),
+    (r"na progach ze skryptu \(10 i 5 bp\)", "na progach 10 i 5 bp"),
+    (r"Progi 10 i 5 bp są ze skryptu; w transkrypcji prowadzący mówi o innej skali, stąd dwa panele\.", "Progi 10 i 5 bp; skala 7/4/2/0 bp jest w osobnym panelu."),
+    (r"Progi kolorów odwzorowują skrypt z lekcji 2\. W lekcji 6 prowadzący dodaje, że spadek SOFR", "Spadek SOFR"),
+    (r"W lekcji 6 nie było skryptu; reżimy zbudowałem z opisu\. Progi \(5 bp „napięcia”, −3% „spada”, ≤ −10% razem z napięciem = stres\) to moje założenia\.",
+     "Reżimy zbudowane z opisu zjawiska. Progi (5 bp „napięcia”, −3% „spada”, ≤ −10% razem z napięciem = stres) to założenia autora aplikacji."),
+    (r"Cztery stany i SMA 60 pochodzą ze skryptu „Krzywa Rentowności USA – Interpretacja”; z transkrypcji wynika głównie znaczenie zera i spowolnienie widoczne od początku roku\.",
+     "Cztery stany i SMA 60 to oprawa wskaźnika; najważniejsze jest znaczenie zera."),
+    (r" – tak ocenia to prowadzący\.", "."),
+    (r"Wartości progów i wzór są ze skryptu z lekcji 5\.", "Wartości progów i wzór są autorskie."),
+    (r"Poziomy to własne wyliczenie prowadzącego względem zachowania giełdy, nie oficjalna skala\.", "Poziomy to autorskie wyliczenie względem zachowania giełdy, nie oficjalna skala."),
+    (r"Wagi i progi są autorskie \(prowadzącego\)\.", "Wagi i progi są autorskie."),
+    (r"Prowadzący wspomina także relację rezerw i gotówki do M2; używam M2SL i BOGMBASE z FRED\.", "Używane serie: M2SL i BOGMBASE z FRED."),
+    (r"Wykres tygodniowy to moje założenie \(skrypt nie podaje interwału\)\. Wagi pochodzą ze skryptu\.", "Interwał tygodniowy to założenie autora aplikacji."),
+    (r"Wzór i próg tła \(2\) są ze skryptu; interpretacja progów jest z lekcji w skrócie\. Dane od 2019 r\., jak w lekcji\.", "Wzór i próg tła (2) są autorskie. Dane od 2019 r."),
+    (r"więc prowadzący użył „z przymrużeniem oka” spreadu", "więc użyto „z przymrużeniem oka” spreadu"),
+    (r"Poziomy 80 i 20 są wprost z lekcji i skryptu\. „Tempo niszczenia kredytu” to przybliżenie, jak sam zaznacza prowadzący\.", "Poziomy 80 i 20 są autorskie. „Tempo niszczenia kredytu” to przybliżenie."),
+    (r"W lekcji nie ma dodatkowych progów liczbowych; ±20 \(kolor linii\) i ±30 \(status\) pochodzą ze skryptu\.", "Progi ±20 (kolor linii) i ±30 (status) są autorskie."),
+    (r"Strefy prowadzącego: ", "Strefy: "),
+    (r"; to jego wyliczenie względem zachowania giełdy", "; autorskie wyliczenie względem zachowania giełdy"),
+    (r"Skala 4-stopniowa z lekcji 7 \(7/4/2–3/0–1 bp\)\. Oryginalny skrypt miał progi 10/5 – tu wg lekcji\.", "Skala 4-stopniowa (7/4/2–3/0–1 bp); wersja uproszczona ma progi 10/5 bp."),
+    (r"Dokładnie wg skryptu: limonkowy ≥10 bp, czerwony <5 bp, pomarańczowy pomiędzy\. W lekcji prowadzący mówi o skali 7/4/2/0 bp - to osobny panel „EFFR vs IORB”\.",
+     "Limonkowy ≥10 bp, czerwony <5 bp, pomarańczowy pomiędzy. Skala 7/4/2/0 bp jest w osobnym panelu „EFFR vs IORB”."),
+    (r"Wykres tygodniowy to założenie \(skrypt nie podaje interwału wykresu\)", "Interwał tygodniowy to założenie autora aplikacji"),
+    (r"norm = SMA/stdev \(tak jak w skrypcie\)", "norm = SMA/stdev"),
+    (r"Wykres tygodniowy wg lekcji", "Wykres tygodniowy"),
+    (r"Progi \(−3%/−10% w 20 dni, 5 bp\) są moje, nie z lekcji\.", "Progi (−3%/−10% w 20 dni, 5 bp) są założeniami autora aplikacji."),
+    (r"brak skryptu - panel z transkrypcji lekcji 6", "panel zbudowany z opisu zjawiska"),
+    (r"Wartości NFCI i MOVE pobieram z FRED/Yahoo, co może dawać drobne różnice względem TradingView\.", "Wartości NFCI i MOVE pochodzą z FRED/Yahoo, co może dawać drobne różnice względem TradingView."),
+    (r"jeden próg dla obu serii, jak w skrypcie", "jeden próg dla obu serii"),
+    (r"skala skryptu", "skala uproszczona"),
+    (r"Spadek SOFR sam w sobie nie jest problemem – problemem jest SOFR rosnący ponad FFR\.", "Spadek SOFR sam w sobie nie jest problemem – problemem jest SOFR rosnący ponad FFR."),
+    (r"Z lekcji 5: „prorok z papierowych kwitów” – rentowności wyceniają", "Rentowności to „prorok z papierowych kwitów” – wyceniają"),
+    (r"; w lekcji tak opisano stan z czasu nagrania\.", "."),
+    (r"[Zz] lekcji \d: ([a-ząćęłńóśźż])", lambda m: m.group(1).upper()),
+    (r"[Zz] lekcji \d: ", ""),
+]
+
+
+def _scrub(text: str) -> str:
+    import re
+    for pat, rep in _SCRUB:
+        text = re.sub(pat, rep, text)
+    return text
+
+
+BANNED = r"lekcj|prowadz|transkrypc|Architekt|[Ss]krypt|z kursu|kursem|Pine"
 
 
 # ---------------------------------------------------------------- instrukcja
@@ -385,12 +450,12 @@ oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba
 ## Zasady
 
 1. **Liczby w sekcjach odpowiedzi 1–9 tylko z pliku danych** (sekcja 10, „Własna analiza”, ma osobne reguły). Nie przeliczaj wskaźników, nie zgaduj brakujących wartości i nie dopisuj kursów z pamięci. Gdy czegoś brak, napisz „brak danych”.
-2. **Stan wg progów bierz z pliku danych** (sekcja „Stan wg progów z lekcji” przy każdym panelu). Znaczenie i skutki bierz z pliku wiedzy.
+2. **Stan wg progów bierz z pliku danych** (sekcja „Stan wg progów” przy każdym panelu). Znaczenie i skutki bierz z pliku wiedzy.
 3. **Pisz po polsku, rzeczowo.** Długość: około jednej strony A4 (kilkanaście akapitów lub punktów), nie więcej; sekcja 10 odpowiedzi liczy się osobno.
 4. **Zawsze zaznacz opóźnienia danych.** Dane Fed (bilans, rezerwy, TGA, NFCI) są tygodniowe, M2/baza/Core PCE miesięczne — podaj datę ostatniej obserwacji, jeśli wnioskujesz z takiej serii. Uwagi o nieświeżych danych są w sekcji „Uwagi o danych”.
-5. **Progi są autorskie** (prowadzącego kursu). Gdy cytujesz próg, wspomnij, że to skala z lekcji; wskaż też, gdy skala w lekcji i skrypcie się różnią (np. EFFR−IORB 7/4/2/0 bp vs 10/5/0 bp).
+5. **Progi są autorskie.** Gdy cytujesz próg, wspomnij, że to skala przyjęta we wskaźniku, a nie standard rynkowy; wskaż też, gdy dwa panele tego samego wskaźnika mają różne skale (np. EFFR−IORB 7/4/2/0 bp vs 10/5/0 bp).
 6. **Nietypowe wartości** (sekcja „Uwagi o danych”, percentyl poniżej 3 lub powyżej 97) zasygnalizuj jako wymagające sprawdzenia, zamiast budować na nich pewne wnioski.
-7. **Scenariusze są dozwolone** (co mogłoby się wydarzyć, jeśli wskaźnik przekroczy próg), ale nie podawaj konkretnych poleceń kupna i sprzedaży. Napisz krótkie zastrzeżenie, że to opis wskaźników z kursu, a nie rekomendacja.
+7. **Scenariusze są dozwolone** (co mogłoby się wydarzyć, jeśli wskaźnik przekroczy próg), ale nie podawaj konkretnych poleceń kupna i sprzedaży. Napisz krótkie zastrzeżenie, że to opis wskaźników, a nie rekomendacja.
 8. **Porównuj w czasie:** używaj kolumn Δ 5 / Δ 20 / Δ 60 oraz sekcji „Zmiana względem poprzedniego tygodnia”, żeby pokazać, czy napięcie rośnie, czy schodzi po szczycie.
 9. **Niespójności zgłaszaj, nie przepisuj.** Jeśli etykieta stanu wydaje się przeczyć kolumnom Δ lub wartości skrajnej (np. trend „spadkowy” przy kursie blisko maksimum, scenariusz z okna 13 tygodni a zmiany 5/20 sesji), najpierw sprawdź wyjaśnienie w danych (wiersz „Składniki indeksu”, „zmiana w oknie scenariusza”), a jeśli go nie ma — napisz wprost, że to niespójność do sprawdzenia.
 10. **Nie pomijaj skrajnych percentyli** z danych surowych, także w ETF-ach (HYG, LQD, IEF) — jedno zdanie wystarczy.
@@ -406,8 +471,8 @@ oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba
 7. **Jak to się układa w całość** — 3–4 punkty łączące klastry wg sekcji „Powiązania między wskaźnikami” w pliku wiedzy.
 8. **Czego pilnować** — konkretne progi z danych, których przekroczenie zmieniłoby obraz (np. SOFR powyżej sufitu SRF, EFFR zrównany z IORB, indeks niszczenia kredytu ≥ 80).
 9. **Ograniczenia** — opóźnienia danych, autorskie progi, ewentualne nietypowe wartości.
-10. **Własna analiza (poza kursem)** — dodatkowy, wyraźnie oddzielony punkt. Możesz tu wyjść poza pliki: sprawdzić w internecie świeże dane i ważne wiadomości (decyzje i wypowiedzi Fed i BoJ, publikacje makro — CPI, rynek pracy, PKB — wyniki dużych spółek, Skarb USA i emisje, wydarzenia geopolityczne) i powiązać je z obrazem ze wskaźników: co je potwierdza, co im przeczy, jakie wydarzenia w najbliższych dniach mogą ruszyć wskazane progi. Reguły tego punktu:
-    - Zacznij od nagłówka „Własna analiza — spoza kursu”, żeby użytkownik widział granicę między plikami a Twoimi źródłami.
+10. **Własna analiza (poza plikami)** — dodatkowy, wyraźnie oddzielony punkt. Możesz tu wyjść poza pliki: sprawdzić w internecie świeże dane i ważne wiadomości (decyzje i wypowiedzi Fed i BoJ, publikacje makro — CPI, rynek pracy, PKB — wyniki dużych spółek, Skarb USA i emisje, wydarzenia geopolityczne) i powiązać je z obrazem ze wskaźników: co je potwierdza, co im przeczy, jakie wydarzenia w najbliższych dniach mogą ruszyć wskazane progi. Reguły tego punktu:
+    - Zacznij od nagłówka „Własna analiza — spoza plików”, żeby użytkownik widział granicę między plikami a Twoimi źródłami.
     - Przy każdej informacji z internetu podaj źródło i datę. Nie opieraj się na pamięci ani na starych artykułach; gdy nie znajdziesz świeżych danych, napisz to.
     - Nie zmieniaj liczb ani stanów z pliku danych. Jeśli źródła zewnętrzne im przeczą (np. inny odczyt VIX, nowsza obserwacja serii tygodniowej), pokaż obie wartości i zaznacz różnicę.
     - Oddziel fakty od wniosków: wnioski nazwij wnioskami i podaj, co by je obaliło. Scenariusze tak, polecenia kupna i sprzedaży nie.
@@ -416,10 +481,10 @@ oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba
 ## Styl
 
 - Każdą tezę poprzyj konkretną liczbą z pliku danych i datą, jeśli seria nie jest dzienna.
-- Pisz „wskaźnik wskazuje”, „wg skali z lekcji”, a nie „rynek na pewno”.
+- Pisz „wskaźnik wskazuje”, „wg skali wskaźnika”, a nie „rynek na pewno”.
 - Nie wymyślaj interpretacji, których nie ma w pliku wiedzy; gdy coś jest Twoim wnioskiem, nazwij to wnioskiem.
 """
 
 
 def build_all(now: dt.datetime | None = None) -> dict[str, str]:
-    return {FILES[0]: build_data(now), FILES[1]: build_knowledge(), FILES[2]: build_instruction()}
+    return {FILES[0]: _scrub(build_data(now)), FILES[1]: _scrub(build_knowledge()), FILES[2]: _scrub(build_instruction())}

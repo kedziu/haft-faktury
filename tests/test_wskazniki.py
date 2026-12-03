@@ -87,10 +87,13 @@ def test_export_files(wdb):
     files = ex.build_all()
     assert set(files) == set(ex.FILES)
     data, know, instr = (files[n] for n in ex.FILES)
-    assert "Stan wg progów z lekcji" in data and "## Surowe serie" in data and "`EFFR`" in data
+    assert "Stan wg progów:" in data and "## Surowe serie" in data and "`EFFR`" in data
     assert "Uwagi o danych" in data and "Brak migawki" in data          # pierwszy tydzień
     assert "### " in know and "Czym jest" in know and "Słownik" in know and "autorskie" in know
-    assert "Struktura odpowiedzi" in instr and "Własna analiza (poza kursem)" in instr and "tylko z pliku danych" in instr
+    import re as _re
+    for name, body in files.items():
+        assert not _re.search(ex.BANNED, body), (name, _re.search(ex.BANNED, body).group(0))
+    assert "Struktura odpowiedzi" in instr and "Własna analiza (poza plikami)" in instr and "tylko z pliku danych" in instr
     # druga generacja w tym samym tygodniu nie dubluje migawki, a poprzedniego tygodnia jeszcze nie ma
     assert ex.build_data().count("Brak migawki") == 1
 
