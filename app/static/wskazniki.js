@@ -12,7 +12,7 @@ async function load(){
  if(!st.key_set){b.style.display='block';b.textContent='Brak klucza FRED_API_KEY (plik .env) – aplikacja nie pobiera danych.'}
  else if(!ind.length){b.style.display='block';b.textContent='Brak danych – kliknij „Odśwież dane” lub sprawdź stan serii poniżej.'}else b.style.display='none';
  const secs={};ind.forEach(i=>(secs[i.section]=secs[i.section]||[]).push(i));
- document.getElementById('wsk-root').innerHTML=['Sentyment','Płynność systemowa','Sytuacja rynkowa'].filter(s=>secs[s]).map(s=>
+ document.getElementById('wsk-root').innerHTML=['Płynność systemowa','Sytuacja rynkowa'].filter(s=>secs[s]).map(s=>
   `<h2>${s}</h2><div class="grid">`+secs[s].map(i=>`<div class="card ${i.status}"><div class="name">${i.name}</div>
   <div class="val">${i.value??'–'} <span class="unit">${i.unit}</span></div><div class="sub">${i.date||''}</div>${spark(i.hist,i.status)}<div class="note">${i.note}</div>${lev(i)}</div>`).join('')+'</div>').join('');
  document.getElementById('wsk-st').innerHTML=`Obserwacji w bazie: ${st.observations}<table class="st">`+st.series.map(s=>`<tr><td>${s.series}</td><td>${s.fetched||'—'}</td><td>${s.error||''}</td></tr>`).join('')+'</table>';

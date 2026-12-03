@@ -157,13 +157,6 @@ def build():
         p = pctile(h)
         add("Płynność systemowa", "tga", "TGA (WTREGEN)", h, "warn" if p > 90 or p < 10 else "ok",
             f"Patrzymy na skrajności; percentyl w oknie: {p:.0f}", "mln USD")
-    h = diff(c, "DGS10", "DGS2")
-    if h:
-        v = h[-1][1]
-        add("Sentyment", "curve", "Krzywa 10Y − 2Y", h, "alert" if v < 0 else "ok", "Krytyczne zero: odwrócenie krzywej", "pp")
-    h = series(c, "DGS10")
-    if h:
-        add("Sentyment", "y10", "Rentowność 10Y", h, "info", f"Trend 20 obs.: {trend(h, 20):+.1f}%" if trend(h, 20) is not None else "", "%")
     h = series(c, "BAMLH0A0HYM2")
     if h:
         add("Sytuacja rynkowa", "hy", "Spread HY OAS", h, "info", "Rozszerzanie się spreadu = rosnąca awersja do ryzyka", "pp")

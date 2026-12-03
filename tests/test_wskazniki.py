@@ -32,7 +32,8 @@ def wdb(tmp_path, monkeypatch):
 
 def test_indicators_and_all_panels_compute(wdb):
     ind = w.build()
-    assert {"iorb_effr", "curve", "vix"} <= {i["id"] for i in ind}
+    assert {"iorb_effr", "vix"} <= {i["id"] for i in ind}
+    assert not [i for i in ind if i["section"] == "Sentyment"]   # sekcja usunięta z kart
     for i in ind:
         assert i["status"] in ("ok", "watch", "warn", "alert", "info") and i["hist"]
     for p in w.panel_list():
