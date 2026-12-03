@@ -119,7 +119,22 @@ def main(argv=None):
     ss.add_argument("year", type=int)
     ss.add_argument("last_seq", type=int)
     sub.add_parser("wskazniki-snapshot", help="wypisz (JSON, tylko odczyt) bieżące wartości paneli Giełda › Wskaźniki")
+    we = sub.add_parser("wskazniki-export", help="wygeneruj pliki .md dla Groka (dane, wiedza, instrukcja) do katalogu")
+    we.add_argument("--out", required=True)
+    we.add_argument("--only", choices=["dane", "wiedza", "instrukcja"], help="tylko jeden plik")
     args = p.parse_args(argv)
+
+    if args.cmd == "wskazniki-export":
+        from pathlib import Path
+        from .services.wskazniki import export
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        for name, text in export.build_all().items():
+            if args.only and args.only not in name:
+                continue
+            (out / name).write_text(text, encoding="utf-8")
+            print(f"{out / name}  ({len(text)} znaków)")
+        return 0
 
     if args.cmd == "wskazniki-snapshot":
         import json

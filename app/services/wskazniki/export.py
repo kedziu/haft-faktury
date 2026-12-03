@@ -1,0 +1,406 @@
+"""Pliki .md dla Groka: dane wskaźników (odświeżane), wiedza z lekcji (stała) i instrukcja pisania opisu.
+
+  gielda-wskazniki-dane.md       — liczby i stany policzone w kodzie (nie przez model), z datami ostatnich obserwacji
+  gielda-wskazniki-wiedza.md     — opis każdego wskaźnika z lekcji, poziomy i ich znaczenie, słownik, powiązania
+  gielda-wskazniki-instrukcja.md — jak Grok ma napisać opis sytuacji rynkowej
+
+Stan względem progów („stan wg progów”) liczy `_state` na podstawie progów z lekcji (descr.py); model tylko opowiada.
+Raz w tygodniu zapisujemy migawkę (tabela `snap` w wskazniki.db) — plik z danymi pokazuje zmianę względem poprzedniej.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+from zoneinfo import ZoneInfo
+
+from . import db, panel, panel_list
+from .descr import DESC
+
+TZ = ZoneInfo("Europe/Warsaw")
+FILES = ("gielda-wskazniki-dane.md", "gielda-wskazniki-wiedza.md", "gielda-wskazniki-instrukcja.md")
+
+# seria -> (opis, częstotliwość, jednostka po przeliczeniu, dzielnik, rodzaj zmiany: abs | pct, próg „nieświeże” w dniach)
+RAW = {
+    "EFFR": ("Efektywna stopa Fed Funds", "dzienna", "%", 1, "abs", 5),
+    "IORB": ("Oprocentowanie rezerw (IORB)", "dzienna", "%", 1, "abs", 5),
+    "SOFR": ("SOFR (repo zabezpieczone)", "dzienna", "%", 1, "abs", 5),
+    "SRFTSYD": ("Stawka Standing Repo Facility (sufit SRF)", "dzienna", "%", 1, "abs", 5),
+    "SOFRVOL": ("Wolumen SOFR", "dzienna", "mld USD", 1, "pct", 5),
+    "DGS2": ("Rentowność 2Y", "dzienna", "%", 1, "abs", 5),
+    "DGS10": ("Rentowność 10Y", "dzienna", "%", 1, "abs", 5),
+    "BAMLH0A0HYM2": ("Spread HY OAS", "dzienna", "pp", 1, "abs", 5),
+    "VIXCLS": ("VIX (FRED)", "dzienna", "pkt", 1, "abs", 5),
+    "NFCI": ("NFCI — warunki finansowe (ujemny = luźne)", "tygodniowa", "pkt", 1, "abs", 12),
+    "WALCL": ("Bilans Fed (WALCL)", "tygodniowa", "mld USD", 1000, "pct", 12),
+    "WRESBAL": ("Rezerwy banków (WRESBAL)", "tygodniowa", "mld USD", 1000, "pct", 12),
+    "WTREGEN": ("Konto rządu w Fed (TGA)", "tygodniowa", "mld USD", 1000, "pct", 12),
+    "WSHOMCB": ("MBS w bilansie Fed", "tygodniowa", "mld USD", 1000, "pct", 12),
+    "M2SL": ("Podaż pieniądza M2", "miesięczna", "mld USD", 1, "pct", 50),
+    "BOGMBASE": ("Baza monetarna", "miesięczna", "mld USD", 1, "pct", 50),
+    "PCEPILFE": ("Core PCE (indeks)", "miesięczna", "pkt", 1, "pct", 50),
+    "Y:^NDX": ("Nasdaq-100", "dzienna", "pkt", 1, "pct", 5),
+    "Y:^RUT": ("Russell 2000", "dzienna", "pkt", 1, "pct", 5),
+    "Y:DX-Y.NYB": ("Indeks dolara DXY", "dzienna", "pkt", 1, "pct", 5),
+    "Y:^MOVE": ("MOVE (zmienność obligacji)", "dzienna", "pkt", 1, "abs", 5),
+    "Y:^VIX": ("VIX (Yahoo)", "dzienna", "pkt", 1, "abs", 5),
+    "Y:HYG": ("HYG — obligacje korporacyjne high yield (ETF)", "dzienna", "USD", 1, "pct", 5),
+    "Y:LQD": ("LQD — obligacje korporacyjne investment grade (ETF)", "dzienna", "USD", 1, "pct", 5),
+    "Y:IEF": ("IEF — obligacje skarbowe 7–10 lat (ETF)", "dzienna", "USD", 1, "pct", 5),
+    "Y:JPY=X": ("USDJPY", "dzienna", "JPY", 1, "pct", 5),
+}
+LAGS = (5, 20, 60, 120)
+KEEP_SNAPS = 26
+
+
+# ---------------------------------------------------------------- pomocnicze
+
+def _f(x, nd=2):
+    if x is None:
+        return "—"
+    if abs(x) >= 1000:
+        return f"{x:,.0f}".replace(",", " ")
+    return f"{x:.{nd}f}".replace(".", ",")
+
+
+def _sg(x, nd=2, suffix=""):
+    return "—" if x is None else f"{x:+.{nd}f}".replace(".", ",") + suffix
+
+
+def _chg(now, then, kind):
+    if now is None or then is None:
+        return "—"
+    if kind == "pct":
+        return "—" if not then else _sg((now / then - 1) * 100, 1, "%")
+    return _sg(now - then, 2)
+
+
+def _band(v, bands, default="—"):
+    """bands: lista (dolna_granica_włącznie, opis) od najwyższej do najniższej; pierwszy pasujący."""
+    if v is None:
+        return default
+    for lo, txt in bands:
+        if lo is None or v >= lo:
+            return txt
+    return default
+
+
+def _dir(now, then, eps=0.0):
+    if now is None or then is None:
+        return "brak danych"
+    d = now - then
+    return "rośnie" if d > eps else "spada" if d < -eps else "bez zmian"
+
+
+def _prep(d: dict) -> dict:
+    """Wynik panel() -> prosty słownik: seria {n, last, m5, m20, m60, m120}, etykieta, tabela, data."""
+    def back(v, n):
+        return v[-1 - n] if len(v) > n else None
+
+    ser = []
+    for s in d.get("series", []):
+        v = s["vals"]
+        nn = [x for x in v if x is not None]
+        ser.append({"n": s["name"], "last": nn[-1] if nn else None, **{f"m{n}": back(v, n) for n in LAGS}})
+    return {"title": d.get("title"), "error": d.get("error"), "date": (d.get("dates") or [None])[-1], "series": ser,
+            "lab": (d.get("label") or {}).get("text"),
+            "tab": [[c[0] for c in r] for r in (d.get("table") or {}).get("rows", [])], "info": d.get("info") or {}}
+
+
+# ---------------------------------------------------------------- stany wg progów z lekcji
+
+def _state(pid: str, d: dict) -> list[str]:
+    """Lista krótkich zdań „stan wg progów” dla panelu — liczone w kodzie (progi z lekcji, patrz wiedza)."""
+    ser = {s["n"]: s for s in d.get("series", [])}
+    first = d["series"][0]["last"] if d.get("series") else None
+    out: list[str] = []
+    lab = (d.get("lab") or "").replace("\n", " — ")
+    tab = {r[0]: r[1] for r in d.get("tab", []) if len(r) > 1}
+    if pid in ("scanner", "scanner_v2"):
+        out.append(f"scenariusz płynności: {lab}" if lab else "scenariusz: brak")
+    elif pid == "effr_iorb":
+        out.append("pasmo (skala 7/4/2/0 bp): " + _band(first, [(7, "≥ 7 bp — super"), (4, "4–7 bp — jeszcze okej"),
+                                                               (2, "2–4 bp — wystarczająco, ale wąsko"), (0.0001, "< 2 bp — alarmująco"),
+                                                               (None, "≤ 0 — krytyczne, stopy zrównane")]))
+        if first is not None:
+            out.append(f"odległość do progu alarmowego 2 bp: {_sg(first - 2, 1, ' bp')}; do zrównania (0): {_sg(first, 1, ' bp')}")
+    elif pid == "effr_iorb_script":
+        out.append("pasmo (skala skryptu 10/5/0 bp): " + _band(first, [(10, "≥ 10 bp — bezpieczny"), (5, "5–10 bp — pośredni"),
+                                                                      (0.0001, "< 5 bp — alarmowy"), (None, "≤ 0 — zrównanie")]))
+    elif pid == "sofr_effr":
+        sp = ser.get("Spread SOFR - EFFR", d["series"][0])["last"]
+        out.append("SOFR − EFFR (pp): " + _band(sp, [(0.0001, "> 0 — SOFR powyżej EFFR (czerwony, brak gotówki)"),
+                                                     (-0.05, "−0,05…0 — SOFR zbliża się do EFFR (pomarańczowy)"),
+                                                     (None, "< −0,05 — luz (zielony)")]))
+        dist = ser.get("Odległość do Sufitu SRF")
+        if dist and dist["last"] is not None:
+            v = dist["last"]
+            out.append(f"odległość SOFR do sufitu SRF: {_f(v)} pp — " + ("SOFR powyżej sufitu, Fed interweniuje" if v < 0 else
+                                                                         "SOFR tuż pod sufitem" if v <= 0.02 else "zapas do sufitu"))
+    elif pid == "repo_regime":
+        out.append(f"reżim repo: {lab}" if lab else "reżim: brak")
+    elif pid == "curve":
+        out.append("krzywa 10Y−2Y: " + _band(first, [(0, "≥ 0 — normalna"), (None, "< 0 — odwrócona (krytyczne)")]) +
+                   (f"; etykieta panelu: {lab}" if lab else ""))
+    elif pid == "macro_pro":
+        out.append("Indeks Makro PRO: " + _band(first, [(2, "≥ 2 — silny wzrost"), (1, "1…2 — wzrost wspierany płynnością"),
+                                                       (-1, "−1…1 — faza przejściowa"), (-2, "−2…−1 — zacieśnianie finansowe"),
+                                                       (None, "< −2 — ryzyko recesji")]))
+        if tab:
+            out.append("składniki z-score: " + ", ".join(f"{k} {v}" for k, v in tab.items() if k != "Stan"))
+    elif pid == "move":
+        out.append("MOVE: " + _band(first, [(150, "> 150 — kryzys"), (118, "118–150 — panika"), (100, "100–118 — wyraźny niepokój"),
+                                          (79, "79–100 — strefa pośrednia (powyżej 79)"), (None, "< 79 — wszystko okej")]))
+    elif pid == "gt_macro":
+        sc = ser.get("GT Macro Score")
+        if sc:
+            v = sc["last"]
+            out.append("GT Macro Score: " + _band(v, [(80, "80–100 — wysoka presja"), (60, "60–80 — podwyższona"), (40, "40–60 — umiarkowana"),
+                                                    (20, "20–40 — niska"), (None, "0–20 — luźne warunki")]) +
+                       f"; kierunek (20 sesji): {_dir(v, sc['m20'], 1)}; próg 50 (presja rośnie): {'powyżej' if v and v > 50 else 'poniżej'}")
+        for k in ("Obecna faza cyklu makroekonomicznego wyliczoną na podstawie poziomu presji i jej przyspieszenia.", "Trend System"):
+            if k in tab:
+                out.append(f"{k.split(' wyliczoną')[0]}: {tab[k]}")
+        for k, v in tab.items():
+            if k.startswith("Prawdopodobieństwo"):
+                out.append(f"prawdopodobieństwo wymuszonego cięcia/dostarczenia płynności: {v}")
+    elif pid == "multiplier":
+        out.append("tempo zmian mnożnika (YoY): " + _band(first, [(0.0001, "> 0 — akceleracja transmisji kredytu"), (None, "≤ 0 — spowolnienie")]))
+    elif pid == "hp_index":
+        a, b = d["series"][0]["last"], d["series"][1]["last"] if len(d["series"]) > 1 else None
+        out.append("HP Index (0 = neutral): wygładzony " + _band(b, [(0.0001, "powyżej 0"), (None, "poniżej 0")]) +
+                   "; czuły " + ("powyżej" if a is not None and b is not None and a > b else "poniżej") + " wygładzonego")
+    elif pid == "eurodollar":
+        out.append("Eurodollar Stress: " + _band(first, [(2, "> 2 — alarm"), (0, "0…2 — podwyższony (powyżej linii neutralnej)"),
+                                                       (None, "< 0 — płynność dolara dostępna")]))
+    elif pid == "credit_destr":
+        idx, sig = d["series"][0]["last"], d["series"][1]["last"] if len(d["series"]) > 1 else None
+        out.append("Indeks stresu: " + _band(idx, [(80, "≥ 80 — strefa krytyczna"), (20.0001, "20–80 — pośrednia"), (None, "≤ 20 — luz kredytowy")]))
+        if idx is not None and sig is not None:
+            out.append(f"względem linii sygnałowej (EMA): indeks {'powyżej' if idx > sig else 'poniżej'} ({_sg(idx - sig, 1)}); odległość do 80: {_sg(80 - idx, 1)}")
+    elif pid == "carry":
+        out.append("Carry Index: " + _band(first, [(50, "> 50 — silny carry trade"), (30, "30–50 — carry aktywny"), (-30, "−30…30 — neutralny"),
+                                                  (-50, "−50…−30 — unwind"), (None, "< −50 — ryzyko unwindu (głęboko)")]))
+        for k, v in tab.items():
+            out.append(f"{k.strip(':')}: {v}")
+    return out
+
+
+# ---------------------------------------------------------------- dane
+
+def _raw_rows(now: dt.datetime) -> tuple[list[str], list[dict], list[str]]:
+    c = db()
+    lines, flags, snap = [], [], []
+    for s, (name, freq, unit, div, kind, stale) in RAW.items():
+        rows = c.execute("select d,v from obs where s=? order by d desc", (s,)).fetchall()
+        if not rows:
+            lines.append(f"| `{s}` | {name} | {freq} | brak danych | | | | | | | |")
+            flags.append(f"{name} ({s}): brak danych")
+            continue
+        vals = [r[1] / div for r in rows]
+        last = vals[0]
+        age = (now.date() - dt.date.fromisoformat(rows[0][0])).days
+        ch = {n: _chg(last, vals[n] if len(vals) > n else None, kind) for n in LAGS}
+        pct = sum(1 for v in vals if v <= last) / len(vals) * 100
+        lines.append(f"| `{s}` | {name} | {freq} | {rows[0][0]} ({age} d) | {_f(last)} {unit} | {ch[5]} | {ch[20]} | {ch[60]} | {ch[120]} | {pct:.0f} | "
+                     f"{_f(min(vals))} – {_f(max(vals))} |")
+        if age > stale:
+            flags.append(f"{name} ({s}): ostatnia obserwacja z {rows[0][0]} ({age} dni temu) — dane nieświeże")
+        if pct >= 97 or pct <= 3:
+            flags.append(f"{name} ({s}): wartość {_f(last)} {unit} w skrajnym percentylu {pct:.0f} własnej historii — sprawdź, czy dane są poprawne")
+        snap.append({"s": s, "last": last, "d": rows[0][0]})
+    c.close()
+    return lines, snap, flags
+
+
+def _snapshot(now: dt.datetime, panels: dict) -> str:
+    """Zapisuje migawkę tygodnia (jeśli jej nie ma) i zwraca sekcję „zmiana względem poprzedniego tygodnia”."""
+    c = db()
+    c.execute("create table if not exists snap(wk text primary key, taken text, js text)")
+    wk = f"{now.isocalendar().year}-W{now.isocalendar().week:02d}"
+    cur = {pid: {"stan": p["stan"], "last": p["last"]} for pid, p in panels.items()}
+    if not c.execute("select 1 from snap where wk=?", (wk,)).fetchone():
+        c.execute("insert into snap values(?,?,?)", (wk, now.isoformat(timespec="minutes"), json.dumps(cur, ensure_ascii=False)))
+        c.execute("delete from snap where wk not in (select wk from snap order by wk desc limit ?)", (KEEP_SNAPS,))
+        c.commit()
+    prev = c.execute("select wk, taken, js from snap where wk < ? order by wk desc limit 1", (wk,)).fetchone()
+    c.close()
+    if not prev:
+        return ("## Zmiana względem poprzedniego tygodnia\n\nBrak migawki z poprzedniego tygodnia (pierwszy tydzień działania). "
+                f"Bieżąca migawka ({wk}) została zapisana — porównanie będzie dostępne od następnego tygodnia.\n")
+    old = json.loads(prev[2])
+    out = [f"## Zmiana względem poprzedniego tygodnia\n\nPorównanie z migawką {prev[0]} (zapisana {prev[1]}).\n",
+           "| Panel | Główna wartość teraz | Wtedy | Stan zmienił się? |", "|---|---|---|---|"]
+    for pid, p in panels.items():
+        o = old.get(pid)
+        if not o:
+            continue
+        chg = "tak" if o["stan"] != p["stan"] else "nie"
+        out.append(f"| {p['title']} | {_f(p['last'])} | {_f(o['last'])} | {chg}" + (f" (było: {o['stan'][:90]})" if chg == "tak" else "") + " |")
+    return "\n".join(out) + "\n"
+
+
+def build_data(now: dt.datetime | None = None) -> str:
+    now = now or dt.datetime.now(TZ)
+    raw_lines, _, flags = _raw_rows(now)
+    panels: dict[str, dict] = {}
+    blocks = []
+    for p in panel_list():
+        d = _prep(panel(p["id"], 400))
+        if d.get("error") or not d.get("series"):
+            blocks.append(f"### {p['id']}\n\nBłąd obliczeń: {d.get('error', 'brak danych')}\n")
+            continue
+        main = d["series"][0]
+        ser_lines = ["| Seria | Teraz | Δ 5 | Δ 20 | Δ 60 | Δ 120 |", "|---|---|---|---|---|---|"]
+        for s in d["series"]:
+            ser_lines.append(f"| {s['n']} | {_f(s['last'])} | " + " | ".join(_chg(s["last"], s[f"m{n}"], "abs") for n in LAGS) + " |")
+        stan = _state(p["id"], d)
+        panels[p["id"]] = {"title": d["title"], "stan": " | ".join(stan), "last": main["last"]}
+        extra = ""
+        if d.get("tab"):
+            extra = "\nTabela panelu: " + "; ".join(f"{r[0]}: {r[1]}" for r in d["tab"] if len(r) > 1) + "\n"
+        blocks.append(f"### {d['title']} (`{p['id']}`)\n\nOstatnia sesja: {d['date']}\n\n" + "\n".join(ser_lines) + "\n\n**Stan wg progów z lekcji:**\n" +
+                      "\n".join(f"- {x}" for x in stan) + "\n" + extra)
+    head = (
+        "---\n"
+        "description: Bieżące wartości wskaźników z kursu Giełda (FRED i Yahoo) z policzonym stanem wg progów z lekcji — dane do opisu sytuacji rynkowej\n"
+        "tags: [gielda, wskazniki, dane, grok]\n"
+        f"generated: {now.isoformat(timespec='minutes')}\n"
+        "---\n\n"
+        "# Giełda — wskaźniki: dane bieżące\n\n"
+        f"Wygenerowano: **{now.strftime('%Y-%m-%d %H:%M')}** (czas warszawski). Odświeżanie danych: 7:00 i 19:00. "
+        "Źródła: FRED (stopy, płynność, rentowności, spready) i Yahoo Finance (Nasdaq-100, Russell 2000, DXY, MOVE, VIX, ETF-y, USDJPY).\n\n"
+        "**Jak czytać:** liczby i „stan wg progów” są policzone w kodzie — nie przeliczaj ich ponownie. Znaczenie wskaźników i progów jest w pliku "
+        "`gielda-wskazniki-wiedza.md`, a sposób pisania opisu w `gielda-wskazniki-instrukcja.md`. Zmiany Δ: dla serii dziennych w sesjach, "
+        "tygodniowych w tygodniach, miesięcznych w miesiącach (liczba obserwacji wstecz); procentowa dla poziomów (ceny, bilans), "
+        "bezwzględna dla stóp i wskaźników.\n"
+    )
+    flags_md = "## Uwagi o danych\n\n" + ("\n".join(f"- {f}" for f in flags) if flags else "- brak flag") + "\n"
+    raw_md = ("## Surowe serie\n\n| Seria | Opis | Częstotliwość | Ostatnia obserwacja (wiek) | Wartość | Δ 5 | Δ 20 | Δ 60 | Δ 120 | "
+              "Percentyl w historii (%) | Zakres w historii |\n|---|---|---|---|---|---|---|---|---|---|---|\n" + "\n".join(raw_lines) + "\n")
+    snap_md = _snapshot(now, panels)
+    return head + "\n" + flags_md + "\n" + raw_md + "\n## Panele — wartości i stan wg progów\n\n" + "\n".join(blocks) + "\n" + snap_md
+
+
+# ---------------------------------------------------------------- wiedza
+
+GLOSSARY = [
+    ("EFFR", "Effective Federal Funds Rate — efektywna stopa pożyczek międzybankowych overnight w USA."),
+    ("IORB", "Interest on Reserve Balances — oprocentowanie rezerw banków w Fed; praktyczny „sufit” dla EFFR."),
+    ("SOFR", "Secured Overnight Financing Rate — koszt overnight na rynku repo zabezpieczonym obligacjami skarbowymi."),
+    ("SRF", "Standing Repo Facility — stała linia repo Fed; jej stawka to sufit dla SOFR. SOFR przy suficie = rynek repo pod presją."),
+    ("WALCL", "Całkowity bilans Fed. Rośnie = Fed dodaje płynność, spada = zacieśnia."),
+    ("WRESBAL", "Rezerwy banków komercyjnych w Fed — „paliwo” systemu bankowego."),
+    ("TGA", "Treasury General Account — konto rządu USA w Fed. Rośnie = rząd wysysa gotówkę z systemu, spada = wpuszcza ją do gospodarki."),
+    ("HY OAS", "Spread obligacji korporacyjnych high yield nad skarbowymi; rośnie wraz z awersją do ryzyka."),
+    ("MOVE", "Indeks zmienności rynku obligacji skarbowych (odpowiednik VIX dla obligacji)."),
+    ("NFCI", "National Financial Conditions Index (Chicago Fed); ujemny = warunki finansowe luźniejsze niż średnia, dodatni = zacieśnione."),
+    ("DXY", "Indeks dolara amerykańskiego wobec koszyka walut."),
+    ("Carry trade", "Pożyczanie w walucie o niskim oprocentowaniu (jen) i inwestowanie w aktywa o wyższej stopie; unwind = gwałtowne zamykanie tych pozycji."),
+    ("ROC", "Rate of change — tempo zmiany w oknie. EMA — wykładnicza średnia krocząca. Z-score — odchylenie od średniej w jednostkach odchylenia standardowego."),
+]
+
+LINKS = [
+    ("Płynność systemowa (cluster 1)",
+     "Panele: Skaner płynności Fed, EFFR vs IORB (dwie skale), SOFR vs EFFR, Wolumen SOFR / reżim repo. Pytanie: czy w systemie jest dość rezerw i gotówki? "
+     "Najmocniejszy sygnał niedoboru rezerw to jednoczesne: EFFR blisko IORB (mała luka), SOFR powyżej EFFR i blisko sufitu SRF, wysoki wolumen SOFR, "
+     "spadające rezerwy przy rosnącym TGA."),
+    ("Dolar i kredyt (cluster 2)",
+     "Panele: Eurodollar Stress, Tempo niszczenia kredytu, plus DXY, spread HY i ETF-y HYG/LQD/IEF z danych surowych. Pytanie: czy dolar jest drogi i trudno dostępny? "
+     "Rosnące DXY + rosnący spread HY + stres eurodolara powyżej 2 + indeks niszczenia kredytu blisko lub powyżej 80 = „głód dolarów”."),
+    ("Sentyment i cykl (cluster 3)",
+     "Panele: Krzywa 10Y−2Y, Indeks Makro PRO, MOVE, GT Macro Engine, Carry Trade, plus VIX z danych surowych. Pytanie: jak rynek wycenia ryzyko i cykl? "
+     "Spłaszczanie krzywej + mocny dolar (wysoki z-score DXY) obniżają Indeks Makro PRO; wysoki MOVE i VIX wskazują stres wyceny, spadek obu po szczycie to uspokojenie."),
+    ("Inflacja i pieniądz (cluster 4)",
+     "Panele: HP Index, Mnożnik pieniężny, plus M2, baza monetarna i Core PCE z danych surowych. Dane miesięczne/tygodniowe, więc opóźnione. "
+     "HP Index jest wskaźnikiem wyprzedzającym inflację (poniżej 0 = impuls inflacyjny słabnie)."),
+    ("Jak łączyć klastry",
+     "1) Zacznij od płynności i dolara — to „tło”. 2) Sprawdź, czy rynek (akcje, MOVE, VIX, spread HY) już na to zareagował. "
+     "3) Oceń, czy napięcie rośnie czy schodzi (porównaj Δ 5 i Δ 20 oraz zmianę względem poprzedniego tygodnia). "
+     "4) GT Macro Score, Indeks Makro PRO i Carry traktuj jako podsumowanie, nie jako osobny dowód."),
+]
+
+
+def build_knowledge() -> str:
+    out = [
+        "---\n"
+        "description: Opis wskaźników Giełda z lekcji kursu Architekt Kapitału — co mierzą, progi, kolory i ich znaczenie, słownik, powiązania\n"
+        "tags: [gielda, wskazniki, wiedza, grok]\n"
+        "---\n\n"
+        "# Giełda — wskaźniki: wiedza z lekcji\n\n"
+        "Opis każdego panelu z aplikacji (zakładka Giełda › Wskaźniki). Treści pochodzą ze streszczenia lekcji kursu „Architekt Kapitału” i skryptów Pine, "
+        "z jawnymi uwagami tam, gdzie coś jest założeniem autora aplikacji. **Progi i skale są autorskie (prowadzącego kursu), nie są standardem rynkowym** "
+        "i nie są sygnałami inwestycyjnymi.\n",
+        "## Słownik\n\n" + "\n".join(f"- **{k}** — {v}" for k, v in GLOSSARY) + "\n",
+        "## Powiązania między wskaźnikami\n\n_Ta sekcja to synteza autora aplikacji, nie dosłowny cytat z lekcji — traktuj jako wskazówkę, nie dogmat._\n\n" +
+        "\n\n".join(f"**{t}.** {x}" for t, x in LINKS) + "\n",
+        "## Wskaźniki\n",
+    ]
+    infos = {}
+    for p in panel_list():
+        d = panel(p["id"], 120)
+        infos[p["id"]] = (d.get("title") or p["id"], d.get("info") or {})
+    for pid, ds in DESC.items():
+        title, info = infos.get(pid, (pid, {}))
+        block = [f"### {title} (`{pid}`)\n"]
+        meta = [f"- **Skrypt / lekcja:** {info['script']}" if info.get("script") else "",
+                f"- **Interwał:** {info['tf']}" if info.get("tf") else "",
+                f"- **Dane:** {info['data']}" if info.get("data") else "",
+                f"- **Uwaga o lekcji:** {info['lesson']}" if info.get("lesson") else ""]
+        block += [m for m in meta if m]
+        block.append(f"\n**Czym jest.** {ds.get('what', '')}\n\n**Znaczenie.** {ds.get('meaning', '')}\n\n**Jak pomaga w analizie.** {ds.get('use', '')}\n")
+        if ds.get("effects"):
+            block.append("**Skutki dla gospodarki i rynków:**\n" + "\n".join(f"- {e}" for e in ds["effects"]) + "\n")
+        if ds.get("levels"):
+            block.append("**Poziomy i ich znaczenie:**\n" + "\n".join(f"- {l['t']}" for l in ds["levels"]) + "\n")
+        if ds.get("note"):
+            block.append(f"**Uwaga:** {ds['note']}\n")
+        out.append("\n".join(block))
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------- instrukcja
+
+def build_instruction() -> str:
+    return """---
+description: Instrukcja dla Groka — jak z plików danych i wiedzy napisać opis sytuacji rynkowej (wskaźniki Giełda)
+tags: [gielda, wskazniki, instrukcja, grok]
+---
+
+# Giełda — wskaźniki: instrukcja opisu sytuacji rynkowej
+
+Użytkownik prosi o stan rynku. Przeczytaj **trzy pliki**: `gielda-wskazniki-dane.md` (liczby i stany), `gielda-wskazniki-wiedza.md` (znaczenie wskaźników i progów)
+oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba że użytkownik o to poprosi.
+
+## Zasady
+
+1. **Liczby tylko z pliku danych.** Nie przeliczaj wskaźników, nie zgaduj brakujących wartości i nie dopisuj kursów z pamięci. Gdy czegoś brak, napisz „brak danych”.
+2. **Stan wg progów bierz z pliku danych** (sekcja „Stan wg progów z lekcji” przy każdym panelu). Znaczenie i skutki bierz z pliku wiedzy.
+3. **Pisz po polsku, rzeczowo.** Długość: około jednej strony A4 (kilkanaście akapitów lub punktów), nie więcej.
+4. **Zawsze zaznacz opóźnienia danych.** Dane Fed (bilans, rezerwy, TGA, NFCI) są tygodniowe, M2/baza/Core PCE miesięczne — podaj datę ostatniej obserwacji, jeśli wnioskujesz z takiej serii. Uwagi o nieświeżych danych są w sekcji „Uwagi o danych”.
+5. **Progi są autorskie** (prowadzącego kursu). Gdy cytujesz próg, wspomnij, że to skala z lekcji; wskaż też, gdy skala w lekcji i skrypcie się różnią (np. EFFR−IORB 7/4/2/0 bp vs 10/5/0 bp).
+6. **Nietypowe wartości** (sekcja „Uwagi o danych”, percentyl poniżej 3 lub powyżej 97) zasygnalizuj jako wymagające sprawdzenia, zamiast budować na nich pewne wnioski.
+7. **Scenariusze są dozwolone** (co mogłoby się wydarzyć, jeśli wskaźnik przekroczy próg), ale nie podawaj konkretnych poleceń kupna i sprzedaży. Napisz krótkie zastrzeżenie, że to opis wskaźników z kursu, a nie rekomendacja.
+8. **Porównuj w czasie:** używaj kolumn Δ 5 / Δ 20 / Δ 60 oraz sekcji „Zmiana względem poprzedniego tygodnia”, żeby pokazać, czy napięcie rośnie, czy schodzi po szczycie.
+
+## Struktura odpowiedzi
+
+1. **W skrócie** — 3–5 zdań: główny obraz, czy napięcie rośnie czy maleje, co najmocniej odbiega od normy.
+2. **Płynność i rynek pieniężny** — EFFR−IORB, SOFR−EFFR i odległość do sufitu SRF, wolumen SOFR, rezerwy, TGA, scenariusz skanera.
+3. **Dolar i kredyt** — DXY, Eurodollar Stress, Indeks niszczenia kredytu, spread HY, HYG/LQD/IEF.
+4. **Rentowności i krzywa** — 2Y, 10Y, 10Y−2Y, etykieta krzywej.
+5. **Akcje i zmienność** — Nasdaq-100, Russell 2000, VIX, MOVE (oraz Carry/USDJPY, gdy jest sygnał).
+6. **Wskaźniki zbiorcze** — Indeks Makro PRO, GT Macro (wynik, faza, prawdopodobieństwo), Carry, HP Index, mnożnik pieniężny.
+7. **Jak to się układa w całość** — 3–4 punkty łączące klastry wg sekcji „Powiązania między wskaźnikami” w pliku wiedzy.
+8. **Czego pilnować** — konkretne progi z danych, których przekroczenie zmieniłoby obraz (np. SOFR powyżej sufitu SRF, EFFR zrównany z IORB, indeks niszczenia kredytu ≥ 80).
+9. **Ograniczenia** — opóźnienia danych, autorskie progi, ewentualne nietypowe wartości.
+
+## Styl
+
+- Każdą tezę poprzyj konkretną liczbą z pliku danych i datą, jeśli seria nie jest dzienna.
+- Pisz „wskaźnik wskazuje”, „wg skali z lekcji”, a nie „rynek na pewno”.
+- Nie wymyślaj interpretacji, których nie ma w pliku wiedzy; gdy coś jest Twoim wnioskiem, nazwij to wnioskiem.
+"""
+
+
+def build_all(now: dt.datetime | None = None) -> dict[str, str]:
+    return {FILES[0]: build_data(now), FILES[1]: build_knowledge(), FILES[2]: build_instruction()}

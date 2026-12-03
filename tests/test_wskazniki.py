@@ -80,3 +80,36 @@ def test_snapshot(wdb):
     assert set(snap["panels"]) == {p["id"] for p in w.panel_list()}
     assert snap["raw"]["EFFR"]["last"] and snap["raw"]["Y:^VIX"]["m20"]
     assert all(not p["err"] for p in snap["panels"].values())
+
+
+def test_export_files(wdb):
+    from app.services.wskazniki import export as ex
+    files = ex.build_all()
+    assert set(files) == set(ex.FILES)
+    data, know, instr = (files[n] for n in ex.FILES)
+    assert "Stan wg progów z lekcji" in data and "## Surowe serie" in data and "`EFFR`" in data
+    assert "Uwagi o danych" in data and "Brak migawki" in data          # pierwszy tydzień
+    assert "### " in know and "Czym jest" in know and "Słownik" in know and "autorskie" in know
+    assert "Struktura odpowiedzi" in instr and "Liczby tylko z pliku danych" in instr
+    # druga generacja w tym samym tygodniu nie dubluje migawki, a poprzedniego tygodnia jeszcze nie ma
+    assert ex.build_data().count("Brak migawki") == 1
+
+
+def test_export_compares_with_previous_week(wdb):
+    import datetime as dt
+    from app.services.wskazniki import export as ex
+    ex.build_data(dt.datetime(2026, 11, 26, 8, 0, tzinfo=ex.TZ))        # migawka tygodnia W48
+    md = ex.build_data(dt.datetime(2026, 12, 3, 8, 0, tzinfo=ex.TZ))    # tydzień W49 — porównanie z W48
+    assert "Porównanie z migawką 2026-W48" in md and "Stan zmienił się?" in md
+
+
+def test_state_bands():
+    from app.services.wskazniki.export import _state
+    def d(last, name="x", lab=None, tab=None, extra=None):
+        return {"series": [{"n": name, "last": last, "m20": last}] + (extra or []), "lab": lab, "tab": tab or []}
+    assert "alarmująco" in _state("effr_iorb", d(1.0))[0]
+    assert "super" in _state("effr_iorb", d(9.0))[0]
+    assert "kryzys" in _state("move", d(160))[0] and "okej" in _state("move", d(70))[0]
+    assert "krytyczna" in _state("credit_destr", d(85, extra=[{"n": "s", "last": 70, "m20": 70}]))[0]
+    assert "odwrócona" in _state("curve", d(-0.1))[0]
+    assert "unwind" in _state("carry", d(-36))[0]
