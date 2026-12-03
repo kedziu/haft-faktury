@@ -118,7 +118,14 @@ def main(argv=None):
     ss = sub.add_parser("set-series")
     ss.add_argument("year", type=int)
     ss.add_argument("last_seq", type=int)
+    sub.add_parser("wskazniki-snapshot", help="wypisz (JSON, tylko odczyt) bieżące wartości paneli Giełda › Wskaźniki")
     args = p.parse_args(argv)
+
+    if args.cmd == "wskazniki-snapshot":
+        import json
+        from .services import wskazniki as w
+        print(json.dumps(w.snapshot(), ensure_ascii=False))
+        return 0
 
     if args.cmd == "hash-password":
         pw = getpass.getpass("Hasło: ")

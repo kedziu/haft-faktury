@@ -170,3 +170,33 @@ def start_worker() -> None:
 
 def stop_worker() -> None:
     _stop.set()
+
+
+def snapshot(bars: int = 400) -> dict:
+    """Bieżące wartości paneli (ostatnia, sprzed 5/20/60/120 sesji) i surowych serii — do opisu sytuacji rynkowej."""
+    def back(v, n):
+        return v[-1 - n] if len(v) > n else None
+
+    panels = {}
+    for p in panel_list():
+        d = panel(p["id"], bars)
+        ser = []
+        for s in d.get("series", []):
+            v = s["vals"]
+            nn = [x for x in v if x is not None]
+            ser.append({"n": s["name"], "last": nn[-1] if nn else None, "m5": back(v, 5), "m20": back(v, 20),
+                        "m60": back(v, 60), "m120": back(v, 120)})
+        panels[p["id"]] = {"t": d.get("title"), "err": d.get("error"), "date": (d.get("dates") or [None])[-1], "s": ser,
+                           "lab": (d.get("label") or {}).get("text"),
+                           "tab": [[c[0] for c in r] for r in (d.get("table") or {}).get("rows", [])],
+                           "hl": [(h["y"], h["label"]) for h in d.get("hlines", [])]}
+    raw = {}
+    c = db()
+    for (s,) in c.execute("select distinct s from obs order by s").fetchall():
+        rows = c.execute("select d,v from obs where s=? order by d desc limit 130", (s,)).fetchall()
+        if rows:
+            raw[s] = {"d": rows[0][0], "last": rows[0][1], "m5": back([r[1] for r in rows[::-1]], 5),
+                      "m20": back([r[1] for r in rows[::-1]], 20), "m60": back([r[1] for r in rows[::-1]], 60),
+                      "m120": back([r[1] for r in rows[::-1]], 120)}
+    c.close()
+    return {"panels": panels, "raw": raw}

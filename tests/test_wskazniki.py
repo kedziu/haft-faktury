@@ -73,3 +73,10 @@ def test_panels_carry_detailed_description(wdb):
     assert desc and desc.get("what") and desc.get("meaning")
     assert w.panel("curve")["info"]["desc"]
     assert any(h["label"] == "30: status aktywny" for h in d["hlines"])
+
+
+def test_snapshot(wdb):
+    snap = w.snapshot()
+    assert set(snap["panels"]) == {p["id"] for p in w.panel_list()}
+    assert snap["raw"]["EFFR"]["last"] and snap["raw"]["Y:^VIX"]["m20"]
+    assert all(not p["err"] for p in snap["panels"].values())
