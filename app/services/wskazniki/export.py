@@ -446,7 +446,7 @@ tags: [gielda, wskazniki, instrukcja, grok]
 # Giełda — wskaźniki: instrukcja opisu sytuacji rynkowej
 
 Użytkownik prosi o stan rynku. Przeczytaj **trzy pliki**: `gielda-wskazniki-dane.md` (liczby i stany), `gielda-wskazniki-wiedza.md` (znaczenie wskaźników i progów)
-oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba że użytkownik o to poprosi.
+oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `gielda-wskazniki-opis.md` (sekcja „Zapis odpowiedzi” na końcu). Poza tym plikiem niczego w vaultu nie zapisuj ani nie zmieniaj.
 
 ## Zasady
 
@@ -478,6 +478,19 @@ oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba
     - Nie zmieniaj liczb ani stanów z pliku danych. Jeśli źródła zewnętrzne im przeczą (np. inny odczyt VIX, nowsza obserwacja serii tygodniowej), pokaż obie wartości i zaznacz różnicę.
     - Oddziel fakty od wniosków: wnioski nazwij wnioskami i podaj, co by je obaliło. Scenariusze tak, polecenia kupna i sprzedaży nie.
     - Długość: kilka punktów (do ok. 1/3 strony), tylko to, co zmienia obraz.
+
+## Zapis odpowiedzi
+
+Po napisaniu odpowiedzi w rozmowie zapisz jej **pełny tekst** (sekcje 1–10, bez skracania i bez zmian liczb) do pliku wyjściowego `gielda-wskazniki-opis.md` w tym samym folderze co pozostałe pliki (vault-new/99-system).
+
+1. **Nadpisz zawartość** istniejącego pliku `gielda-wskazniki-opis.md` (nie twórz kolejnej kopii o tej samej nazwie). Jeśli pliku nie ma albo nie możesz go nadpisać, utwórz nowy o nazwie `gielda-wskazniki-opis_RRRR-MM-DD_GGMM.md` (data i godzina zapisu) i napisz o tym w rozmowie.
+2. **Format pliku** (Markdown):
+   - na początku frontmatter: `description: Opis sytuacji rynkowej na podstawie wskaźników Giełda`, `tags: [gielda, wskazniki, opis, grok]`, `dane_z:` (czas z linii „Wygenerowano” w pliku danych), `zapisano:` (data i godzina zapisu);
+   - nagłówek `# Giełda — opis sytuacji rynkowej`;
+   - pod nim odpowiedź z sekcjami 1–10, z nagłówkami sekcji w tej kolejności; sekcja 10 zaczyna się od „Własna analiza — spoza plików”;
+   - na końcu jedna linia z zastrzeżeniem, że to opis wskaźników, a nie rekomendacja.
+3. Nie zmieniaj, nie usuwaj ani nie przenoś pozostałych plików (`gielda-wskazniki-dane.md`, `-wiedza.md`, `-instrukcja.md`).
+4. W rozmowie potwierdź zapis jednym zdaniem (nazwa pliku i godzina). Jeśli zapis się nie udał, napisz to wprost i podaj pełny tekst w rozmowie.
 
 ## Styl
 
