@@ -118,6 +118,7 @@ def main(argv=None):
     ss = sub.add_parser("set-series")
     ss.add_argument("year", type=int)
     ss.add_argument("last_seq", type=int)
+    sub.add_parser("wskazniki-opis", help="sprawdź odczyt opisu Groka z Dysku (bez treści)")
     sub.add_parser("wskazniki-snapshot", help="wypisz (JSON, tylko odczyt) bieżące wartości paneli Giełda › Wskaźniki")
     we = sub.add_parser("wskazniki-export", help="wygeneruj pliki .md dla Groka (dane, wiedza, instrukcja) do katalogu")
     we.add_argument("--out", required=True)
@@ -134,6 +135,12 @@ def main(argv=None):
                 continue
             (out / name).write_text(text, encoding="utf-8")
             print(f"{out / name}  ({len(text)} znaków)")
+        return 0
+
+    if args.cmd == "wskazniki-opis":
+        from .services import wskazniki as w
+        r = w.opis(True)
+        print({k: (len(v) if k == "body" else v) for k, v in r.items()})
         return 0
 
     if args.cmd == "wskazniki-snapshot":
