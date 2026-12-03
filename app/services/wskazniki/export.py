@@ -384,9 +384,9 @@ oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba
 
 ## Zasady
 
-1. **Liczby tylko z pliku danych.** Nie przeliczaj wskaźników, nie zgaduj brakujących wartości i nie dopisuj kursów z pamięci. Gdy czegoś brak, napisz „brak danych”.
+1. **Liczby w punktach 1–9 tylko z pliku danych** (punkt 10 ma osobne reguły). Nie przeliczaj wskaźników, nie zgaduj brakujących wartości i nie dopisuj kursów z pamięci. Gdy czegoś brak, napisz „brak danych”.
 2. **Stan wg progów bierz z pliku danych** (sekcja „Stan wg progów z lekcji” przy każdym panelu). Znaczenie i skutki bierz z pliku wiedzy.
-3. **Pisz po polsku, rzeczowo.** Długość: około jednej strony A4 (kilkanaście akapitów lub punktów), nie więcej.
+3. **Pisz po polsku, rzeczowo.** Długość: około jednej strony A4 (kilkanaście akapitów lub punktów), nie więcej; punkt 10 liczy się osobno.
 4. **Zawsze zaznacz opóźnienia danych.** Dane Fed (bilans, rezerwy, TGA, NFCI) są tygodniowe, M2/baza/Core PCE miesięczne — podaj datę ostatniej obserwacji, jeśli wnioskujesz z takiej serii. Uwagi o nieświeżych danych są w sekcji „Uwagi o danych”.
 5. **Progi są autorskie** (prowadzącego kursu). Gdy cytujesz próg, wspomnij, że to skala z lekcji; wskaż też, gdy skala w lekcji i skrypcie się różnią (np. EFFR−IORB 7/4/2/0 bp vs 10/5/0 bp).
 6. **Nietypowe wartości** (sekcja „Uwagi o danych”, percentyl poniżej 3 lub powyżej 97) zasygnalizuj jako wymagające sprawdzenia, zamiast budować na nich pewne wnioski.
@@ -406,6 +406,12 @@ oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba
 7. **Jak to się układa w całość** — 3–4 punkty łączące klastry wg sekcji „Powiązania między wskaźnikami” w pliku wiedzy.
 8. **Czego pilnować** — konkretne progi z danych, których przekroczenie zmieniłoby obraz (np. SOFR powyżej sufitu SRF, EFFR zrównany z IORB, indeks niszczenia kredytu ≥ 80).
 9. **Ograniczenia** — opóźnienia danych, autorskie progi, ewentualne nietypowe wartości.
+10. **Własna analiza (poza kursem)** — dodatkowy, wyraźnie oddzielony punkt. Możesz tu wyjść poza pliki: sprawdzić w internecie świeże dane i ważne wiadomości (decyzje i wypowiedzi Fed i BoJ, publikacje makro — CPI, rynek pracy, PKB — wyniki dużych spółek, Skarb USA i emisje, wydarzenia geopolityczne) i powiązać je z obrazem ze wskaźników: co je potwierdza, co im przeczy, jakie wydarzenia w najbliższych dniach mogą ruszyć wskazane progi. Reguły tego punktu:
+    - Zacznij od nagłówka „Własna analiza — spoza kursu”, żeby użytkownik widział granicę między plikami a Twoimi źródłami.
+    - Przy każdej informacji z internetu podaj źródło i datę. Nie opieraj się na pamięci ani na starych artykułach; gdy nie znajdziesz świeżych danych, napisz to.
+    - Nie zmieniaj liczb ani stanów z pliku danych. Jeśli źródła zewnętrzne im przeczą (np. inny odczyt VIX, nowsza obserwacja serii tygodniowej), pokaż obie wartości i zaznacz różnicę.
+    - Oddziel fakty od wniosków: wnioski nazwij wnioskami i podaj, co by je obaliło. Scenariusze tak, polecenia kupna i sprzedaży nie.
+    - Długość: kilka punktów (do ok. 1/3 strony), tylko to, co zmienia obraz.
 
 ## Styl
 

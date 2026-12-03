@@ -90,7 +90,7 @@ def test_export_files(wdb):
     assert "Stan wg progów z lekcji" in data and "## Surowe serie" in data and "`EFFR`" in data
     assert "Uwagi o danych" in data and "Brak migawki" in data          # pierwszy tydzień
     assert "### " in know and "Czym jest" in know and "Słownik" in know and "autorskie" in know
-    assert "Struktura odpowiedzi" in instr and "Liczby tylko z pliku danych" in instr
+    assert "Struktura odpowiedzi" in instr and "Własna analiza (poza kursem)" in instr and "tylko z pliku danych" in instr
     # druga generacja w tym samym tygodniu nie dubluje migawki, a poprzedniego tygodnia jeszcze nie ma
     assert ex.build_data().count("Brak migawki") == 1
 
