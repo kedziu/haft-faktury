@@ -342,7 +342,7 @@ def build_knowledge() -> str:
         "**Progi i skale są autorskie, nie są standardem rynkowym** "
         "i nie są sygnałami inwestycyjnymi.\n",
         "## Słownik\n\n" + "\n".join(f"- **{k}** — {v}" for k, v in GLOSSARY) + "\n",
-        "## Powiązania między wskaźnikami\n\n_Ta sekcja to synteza autora aplikacji, autorska interpretacja — traktuj jako wskazówkę, nie dogmat._\n\n" +
+        "## Powiązania między wskaźnikami\n\n_Ta sekcja to autorska synteza autora aplikacji — traktuj jako wskazówkę, nie dogmat._\n\n" +
         "\n\n".join(f"**{t}.** {x}" for t, x in LINKS) + "\n",
         "## Wskaźniki\n",
     ]
@@ -405,6 +405,7 @@ _SCRUB = [
     (r"W lekcji nie ma dodatkowych progów liczbowych; ±20 \(kolor linii\) i ±30 \(status\) pochodzą ze skryptu\.", "Progi ±20 (kolor linii) i ±30 (status) są autorskie."),
     (r"Strefy prowadzącego: ", "Strefy: "),
     (r"; to jego wyliczenie względem zachowania giełdy", "; autorskie wyliczenie względem zachowania giełdy"),
+    (r"Lekcja 5; krytyczne zero = odwrócenie krzywej", "Krytyczne zero = odwrócenie krzywej"),
     (r"Skala 4-stopniowa z lekcji 7 \(7/4/2–3/0–1 bp\)\. Oryginalny skrypt miał progi 10/5 – tu wg lekcji\.", "Skala 4-stopniowa (7/4/2–3/0–1 bp); wersja uproszczona ma progi 10/5 bp."),
     (r"Dokładnie wg skryptu: limonkowy ≥10 bp, czerwony <5 bp, pomarańczowy pomiędzy\. W lekcji prowadzący mówi o skali 7/4/2/0 bp - to osobny panel „EFFR vs IORB”\.",
      "Limonkowy ≥10 bp, czerwony <5 bp, pomarańczowy pomiędzy. Skala 7/4/2/0 bp jest w osobnym panelu „EFFR vs IORB”."),
@@ -431,7 +432,7 @@ def _scrub(text: str) -> str:
     return text
 
 
-BANNED = r"lekcj|prowadz|transkrypc|Architekt|[Ss]krypt|z kursu|kursem|Pine"
+BANNED = r"(?i)lekcj|prowadz|transkrypc|Architekt|skrypt|z kursu|kursem|pine"
 
 
 # ---------------------------------------------------------------- instrukcja
