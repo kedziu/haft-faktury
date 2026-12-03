@@ -384,9 +384,9 @@ oraz ten plik. Opis przekaż w rozmowie — niczego nie zapisuj do vaultu, chyba
 
 ## Zasady
 
-1. **Liczby w punktach 1–9 tylko z pliku danych** (punkt 10 ma osobne reguły). Nie przeliczaj wskaźników, nie zgaduj brakujących wartości i nie dopisuj kursów z pamięci. Gdy czegoś brak, napisz „brak danych”.
+1. **Liczby w sekcjach odpowiedzi 1–9 tylko z pliku danych** (sekcja 10, „Własna analiza”, ma osobne reguły). Nie przeliczaj wskaźników, nie zgaduj brakujących wartości i nie dopisuj kursów z pamięci. Gdy czegoś brak, napisz „brak danych”.
 2. **Stan wg progów bierz z pliku danych** (sekcja „Stan wg progów z lekcji” przy każdym panelu). Znaczenie i skutki bierz z pliku wiedzy.
-3. **Pisz po polsku, rzeczowo.** Długość: około jednej strony A4 (kilkanaście akapitów lub punktów), nie więcej; punkt 10 liczy się osobno.
+3. **Pisz po polsku, rzeczowo.** Długość: około jednej strony A4 (kilkanaście akapitów lub punktów), nie więcej; sekcja 10 odpowiedzi liczy się osobno.
 4. **Zawsze zaznacz opóźnienia danych.** Dane Fed (bilans, rezerwy, TGA, NFCI) są tygodniowe, M2/baza/Core PCE miesięczne — podaj datę ostatniej obserwacji, jeśli wnioskujesz z takiej serii. Uwagi o nieświeżych danych są w sekcji „Uwagi o danych”.
 5. **Progi są autorskie** (prowadzącego kursu). Gdy cytujesz próg, wspomnij, że to skala z lekcji; wskaż też, gdy skala w lekcji i skrypcie się różnią (np. EFFR−IORB 7/4/2/0 bp vs 10/5/0 bp).
 6. **Nietypowe wartości** (sekcja „Uwagi o danych”, percentyl poniżej 3 lub powyżej 97) zasygnalizuj jako wymagające sprawdzenia, zamiast budować na nich pewne wnioski.
