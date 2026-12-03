@@ -7,11 +7,6 @@ from ..services import wskazniki as svc
 router = APIRouter(prefix="/gielda/wskazniki/api", dependencies=[Depends(require_user)])
 
 
-@router.get("/indicators")
-def indicators():
-    return svc.build()
-
-
 @router.get("/status")
 def status():
     return svc.status()

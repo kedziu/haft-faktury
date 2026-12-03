@@ -1,20 +1,11 @@
 (function(){
 const COL={ok:'#3fb27f',watch:'#d9b43b',warn:'#e08a3c',alert:'#e5484d',info:'#5b8def'};
 const RANGES={'3M':92,'6M':183,'1Y':365,'2Y':730,'5Y':1826};let RANGE='1Y',CACHE={};
-function spark(h,st){if(!h||h.length<2)return'';const mn=Math.min(...h),mx=Math.max(...h),r=(mx-mn)||1;
-const p=h.map((v,i)=>(i/(h.length-1)*200).toFixed(1)+','+(38-(v-mn)/r*34).toFixed(1)).join(' ');
-return `<svg class="sp" viewBox="0 0 200 40" preserveAspectRatio="none"><polyline fill="none" stroke="${COL[st]}" stroke-width="1.6" points="${p}"/></svg>`}
-function lev(i){const L=(i.levels||[]).map(l=>{const cur=i.value!=null&&(l.lo==null||i.value>=l.lo)&&(l.hi==null||i.value<l.hi);return `<div class="${l.s}${cur?' cur':''}">${l.t}</div>`}).join('');
- return `<details><summary>Poziomy z lekcji${i.src?' ('+i.src+')':''}</summary>${L?`<div class="lv">${L}</div>`:'<div>Brak progu liczbowego w lekcji.</div>'}<div>${i.rule}</div></details>`}
 async function load(){
- const [ind,st]=await Promise.all([fetch('/gielda/wskazniki/api/indicators').then(r=>r.json()),fetch('/gielda/wskazniki/api/status').then(r=>r.json())]);
+ const st=await fetch('/gielda/wskazniki/api/status').then(r=>r.json());
  const b=document.getElementById('wsk-banner');
- if(!st.key_set){b.style.display='block';b.textContent='Brak klucza FRED_API_KEY (plik .env) – aplikacja nie pobiera danych.'}
- else if(!ind.length){b.style.display='block';b.textContent='Brak danych – kliknij „Odśwież dane” lub sprawdź stan serii poniżej.'}else b.style.display='none';
- const secs={};ind.forEach(i=>(secs[i.section]=secs[i.section]||[]).push(i));
- document.getElementById('wsk-root').innerHTML=['Płynność systemowa','Sytuacja rynkowa'].filter(s=>secs[s]).map(s=>
-  `<h2>${s}</h2><div class="grid">`+secs[s].map(i=>`<div class="card ${i.status}"><div class="name">${i.name}</div>
-  <div class="val">${i.value??'–'} <span class="unit">${i.unit}</span></div><div class="sub">${i.date||''}</div>${spark(i.hist,i.status)}<div class="note">${i.note}</div>${lev(i)}</div>`).join('')+'</div>').join('');
+ if(!st.key_set){b.style.display='block';b.textContent='Brak klucza FRED (INVOICE_FRED_API_KEY w pliku .env) – aplikacja nie pobiera danych.'}
+ else if(!st.observations){b.style.display='block';b.textContent='Brak danych – kliknij „Odśwież dane” lub sprawdź stan serii poniżej.'}else b.style.display='none';
  document.getElementById('wsk-st').innerHTML=`Obserwacji w bazie: ${st.observations}<table class="st">`+st.series.map(s=>`<tr><td>${s.series}</td><td>${s.fetched||'—'}</td><td>${s.error||''}</td></tr>`).join('')+'</table>';
 }
 async function wskRefresh(){await fetch('/gielda/wskazniki/api/refresh',{method:'POST'});CACHE={};load();loadPanels()}

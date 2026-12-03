@@ -30,26 +30,6 @@ SERIES = {
     "BAMLH0A0HYM2": "Spread HY OAS", "M2SL": "M2 (mld USD)", "BOGMBASE": "Baza monetarna (mln USD)", "PCEPILFE": "Core PCE (indeks)", "VIXCLS": "VIX", "NFCI": "NFCI",
     "SOFRVOL": "Wolumen SOFR (mld USD)", "WSHOMCB": "MBS w bilansie Fed (mln USD)",
 }
-# progi z lekcji 7 (EFFR vs IORB, w bp) - wartosci prowadzacego, nie standard rynkowy
-T_IORB = (7, 4, 2)
-
-# Poziomy i reguly z lekcji. lo/hi = zakres wartosci (lo wlacznie, hi wylacznie). Skale sa autorskie (prowadzacego).
-META = {
- "iorb_effr": {"src": "Lekcja 7", "rule": "Gdy brakuje rezerw, EFFR rosnie ku IORB i roznica maleje; 0 = zrownanie, stan krytyczny. Skala czterostopniowa wg prowadzacego (2–3 bp i 0–1 bp; luka 1–2 bp zaliczona do alarmu).",
-   "levels": [{"t": "≥ 7 bp: super", "s": "ok", "lo": 7}, {"t": "4–7 bp: jeszcze okej", "s": "watch", "lo": 4, "hi": 7},
-              {"t": "2–4 bp: wystarczająco", "s": "warn", "lo": 2, "hi": 4}, {"t": "< 2 bp: alarmująco (≤ 0 krytyczne)", "s": "alert", "hi": 2}]},
- "sofr_effr": {"src": "Lekcja 6", "rule": "Spadek SOFR sam w sobie nie jest problemem. Problem, gdy SOFR rosnie i przekracza FFR: finansowanie zabezpieczen drozeje, shadow banking ma klopot. Brak progu w bp.",
-   "levels": [{"t": "≤ 0: SOFR nie przekracza FFR", "s": "ok", "hi": 0.0001}, {"t": "> 0: SOFR powyżej FFR, napięcie", "s": "warn", "lo": 0.0001}]},
- "curve": {"src": "Lekcja 5", "rule": "Krytyczne zero: krotkoterminowe obligacje maja wyzsze oczekiwania niz 10-latki (odwrocenie krzywej). Wyzej = spowolnienie, ale jeszcze daleko od zera.",
-   "levels": [{"t": "≥ 0: krzywa normalna", "s": "ok", "lo": 0}, {"t": "< 0: odwrócona, krytyczne", "s": "alert", "hi": 0}]},
- "wresbal": {"src": "Lekcja dodatkowa", "rule": "Liczy sie kierunek i dynamika, nie poziom (wartosc nie mowi, jak daleko do dna). Brak progu liczbowego.", "levels": []},
- "walcl": {"src": "Lekcja dodatkowa", "rule": "Liczy sie intencja Fed: bilans rosnie = luzuje, spada = zacieśnia. Ilosc nie ma znaczenia. Brak progu liczbowego.", "levels": []},
- "tga": {"src": "Lekcje 1 i dodatkowa", "rule": "Patrzymy na skrajnosci oraz na uklad z WALCL (warianty z lekcji 1). Prog liczbowy nie padl; status 'skrajnosc' to moje przyblizenie (percentyl 10/90 w oknie).", "levels": []},
- "y10": {"src": "Lekcja dodatkowa", "rule": "Sentyment z macierzy rentownosci i akcji: oba w gore = silny wzrost, pozytywny; rentownosci w gore i akcje w dol = strach przed stopami; oba w dol = obawa recesji; rentownosci w dol i akcje w gore = oczekiwanie obnizek. Wymaga danych o akcjach (etap Yahoo).", "levels": []},
- "hy": {"src": "Lekcja 7", "rule": "Spread kredytowy pokazuje zaufanie do gospodarki: im nizej, tym lepiej. Brak progu liczbowego.", "levels": []},
- "vix": {"src": "—", "rule": "W transkrypcjach brak progow dla VIX; w GT Macro Engine to tylko skladowa z-score (waga 10%).", "levels": []},
- "nfci": {"src": "—", "rule": "W lekcjach brak progow; w GT Macro Engine skladowa z-score (waga 20%). Zero jako granica to konwencja NFCI, nie z lekcji.", "levels": []},
-}
 
 
 def db():
@@ -99,75 +79,6 @@ def fetch_all():
         except Exception as e:
             c.execute("insert or replace into meta values(?,?,?)", (k, None, str(e)[:200]))
     c.commit(); c.close()
-
-
-def series(c, s, n=250):
-    rows = c.execute("select d,v from obs where s=? order by d desc limit ?", (s, n)).fetchall()
-    return rows[::-1]
-
-
-def diff(c, a, b, mult=1.0):
-    A, B = dict(series(c, a, 600)), dict(series(c, b, 600))
-    return [(d, (A[d] - B[d]) * mult) for d in sorted(A) if d in B]
-
-
-def trend(h, k):
-    """zmiana % z k obserwacji"""
-    if len(h) <= k or not h[-1 - k][1]:
-        return None
-    return (h[-1][1] / h[-1 - k][1] - 1) * 100
-
-
-def pctile(h):
-    v = [x for _, x in h]
-    return sum(1 for x in v if x <= v[-1]) / len(v) * 100 if v else None
-
-
-def build():
-    c = db(); out = []
-
-    def add(sec, id_, name, h, status, note, unit=""):
-        out.append({"section": sec, "id": id_, "name": name, "unit": unit, "status": status, "note": note,
-                    "value": round(h[-1][1], 3) if h else None, "date": h[-1][0] if h else None,
-                    "hist": [round(v, 3) for _, v in h[-180:]],
-                    "rule": META.get(id_, {}).get("rule", ""), "src": META.get(id_, {}).get("src", ""),
-                    "levels": META.get(id_, {}).get("levels", [])})
-
-    h = diff(c, "IORB", "EFFR", 100)
-    if h:
-        v = h[-1][1]
-        st = "ok" if v >= T_IORB[0] else "watch" if v >= T_IORB[1] else "warn" if v >= T_IORB[2] else "alert"
-        add("Płynność systemowa", "iorb_effr", "IORB − EFFR", h, st, "Progi z lekcji 7: 7 / 4 / 2–3 / 0–1 bp; im mniej, tym większe napięcie", "bp")
-    h = diff(c, "SOFR", "EFFR", 100)
-    if h:
-        add("Płynność systemowa", "sofr_effr", "SOFR − EFFR", h, "warn" if h[-1][1] > 0 else "ok", "Rynek repo; skoki w górę = stres (lekcja 6)", "bp")
-    h = series(c, "WRESBAL")
-    if h:
-        t = trend(h, 4)
-        add("Płynność systemowa", "wresbal", "Rezerwy (WRESBAL)", h,
-            "info" if t is None else "ok" if t > 0 else "warn",
-            f"Liczy się kierunek i dynamika; zmiana 4 obs.: {t:+.1f}%" if t is not None else "za mało danych", "mln USD")
-    h = series(c, "WALCL")
-    if h:
-        t = trend(h, 4)
-        add("Płynność systemowa", "walcl", "Bilans Fed (WALCL)", h, "info",
-            ("Fed luzuje" if t and t > 0 else "Fed zacieśnia") + (f"; zmiana 4 obs.: {t:+.2f}%" if t is not None else ""), "mln USD")
-    h = series(c, "WTREGEN")
-    if h:
-        p = pctile(h)
-        add("Płynność systemowa", "tga", "TGA (WTREGEN)", h, "warn" if p > 90 or p < 10 else "ok",
-            f"Patrzymy na skrajności; percentyl w oknie: {p:.0f}", "mln USD")
-    h = series(c, "BAMLH0A0HYM2")
-    if h:
-        add("Sytuacja rynkowa", "hy", "Spread HY OAS", h, "info", "Rozszerzanie się spreadu = rosnąca awersja do ryzyka", "pp")
-    h = series(c, "VIXCLS")
-    if h:
-        add("Sytuacja rynkowa", "vix", "VIX", h, "info", "", "")
-    h = series(c, "NFCI")
-    if h:
-        add("Sytuacja rynkowa", "nfci", "NFCI", h, "ok" if h[-1][1] < 0 else "warn", "Powyżej 0 = warunki zacieśnione", "")
-    c.close()
-    return out
 
 
 def key() -> str:

@@ -30,12 +30,7 @@ def wdb(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_indicators_and_all_panels_compute(wdb):
-    ind = w.build()
-    assert {"iorb_effr", "vix"} <= {i["id"] for i in ind}
-    assert not [i for i in ind if i["section"] == "Sentyment"]   # sekcja usunięta z kart
-    for i in ind:
-        assert i["status"] in ("ok", "watch", "warn", "alert", "info") and i["hist"]
+def test_all_panels_compute(wdb):
     for p in w.panel_list():
         d = w.panel(p["id"])
         assert "error" not in d, (p["id"], d.get("error"))
@@ -59,7 +54,7 @@ def test_unknown_panel(wdb):
 
 def test_routes_and_tab(logged_in, wdb, monkeypatch):
     assert logged_in.get("/gielda/wskazniki/api/panels").json()
-    assert logged_in.get("/gielda/wskazniki/api/indicators").json()
+    assert logged_in.get("/gielda/wskazniki/api/indicators").status_code == 404   # karty usunięte
     assert logged_in.get("/gielda/wskazniki/api/status").json()["key_set"] in (True, False)
     r = logged_in.get("/gielda?tab=wskazniki")
     assert r.status_code == 200 and 'id="wsk"' in r.text and "wskazniki.js" in r.text and "Wskaźniki" in r.text
