@@ -614,8 +614,9 @@ def p_carry(c, bars, fast=20, slow=50, rl=14, vth=20):
         t_ = 40 if mf[-1] > ms[-1] else -40
         r2 = max(min(rc[-1] * 10.0, 40.0), -40.0)
         v2 = 20 if vix[-1] < 15.0 else (-20 if vix[-1] > vth else 0)
+        gr = "; różnica poniżej 0,5% — trend na granicy, znak łatwo się zmienia" if abs(mf[-1] - ms[-1]) < 0.005 * abs(ms[-1]) else ""
         comp = (f"trend {t_:+d} (tygodniowa SMA {fast} {mf[-1]:.1f} {'>' if t_ > 0 else '<'} SMA {slow} {ms[-1]:.1f}; "
-                f"średnie opóźniają się za ceną), pęd {r2:+.1f}, VIX {v2:+d}".replace(".", ","))
+                f"średnie opóźniają się za ceną{gr}), pęd {r2:+.1f}, VIX {v2:+d}".replace(".", ","))
     up = mf[-1] is not None and ms[-1] is not None and mf[-1] > ms[-1]
     st = "–" if x is None else ("CARRY TRADE AKTYWNY" if x > 30 else "UNWIND (WYCOFYWANIE)" if x < -30 else "NEUTRALNY / KONSOLIDACJA")
     stc = GRAY if x is None else (GREEN if x > 30 else RED if x < -30 else ORANGE)
