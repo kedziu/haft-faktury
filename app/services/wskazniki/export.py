@@ -446,7 +446,7 @@ tags: [gielda, wskazniki, instrukcja, ai]
 # Giełda — wskaźniki: instrukcja opisu sytuacji rynkowej
 
 Użytkownik prosi o stan rynku. Przeczytaj **trzy pliki**: `gielda-wskazniki-dane.md` (liczby i stany), `gielda-wskazniki-wiedza.md` (znaczenie wskaźników i progów)
-oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `gielda-wskazniki-opis.md` (sekcja „Zapis odpowiedzi” na końcu). Poza tym plikiem niczego w vaultu nie zapisuj ani nie zmieniaj.
+oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do wyjściowego Dokumentu Google `gielda-wskazniki-opis` (sekcja „Zapis odpowiedzi” na końcu). Poza tym plikiem niczego w vaultu nie zapisuj ani nie zmieniaj.
 
 ## Zasady
 
@@ -492,18 +492,19 @@ oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `
 
 ## Zapis odpowiedzi
 
-**Oszczędzaj wywołania narzędzi** (masz ich ograniczoną liczbę na jedno uruchomienie): odczytaj trzy pliki po jednym wywołaniu, na internet przeznacz tylko kilka wyszukiwań o największej wartości, a plik wyjściowy zapisz **jednym** wywołaniem na końcu. Jeśli zapis się nie uda, nie ponawiaj go w kółkę: podaj pełny tekst opisu w rozmowie (raz, bez powtarzania go drugi raz w innym formacie) i napisz, co zawiodło.
+**Oszczędzaj wywołania narzędzi** (masz ich ograniczoną liczbę na jedno uruchomienie): odczytaj trzy pliki po jednym wywołaniu, na internet przeznacz tylko kilka wyszukiwań o największej wartości, a dokument wyjściowy zaktualizuj **jednym** wywołaniem na końcu. Jeśli zapis się nie uda, nie ponawiaj go w kółkę: podaj pełny tekst opisu w rozmowie (raz, bez powtarzania go drugi raz w innym formacie) i napisz, co zawiodło.
 
-Po napisaniu odpowiedzi w rozmowie zapisz jej **pełny tekst** (sekcje 1–10, bez skracania i bez zmian liczb) do pliku wyjściowego `gielda-wskazniki-opis.md` w tym samym folderze co pozostałe pliki (vault-new/99-system).
+Po napisaniu odpowiedzi w rozmowie zapisz jej **pełny tekst** (sekcje 1–10, bez skracania i bez zmian liczb) do wyjściowego Dokumentu Google `gielda-wskazniki-opis` w tym samym folderze co pozostałe pliki (vault-new/99-system).
 
-1. **Nadpisz zawartość** istniejącego pliku `gielda-wskazniki-opis.md` (nie twórz kolejnej kopii o tej samej nazwie). Jeśli pliku nie ma albo nie możesz go nadpisać, utwórz nowy o nazwie `gielda-wskazniki-opis_RRRR-MM-DD_GGMM.md` (data i godzina zapisu) i napisz o tym w rozmowie. Jeśli nie możesz zapisać zwykłego pliku `.md` (np. potrafisz tworzyć tylko Dokumenty Google), utwórz lub zaktualizuj **Dokument Google** o nazwie `gielda-wskazniki-opis` w tym samym folderze — z tym samym układem treści (nagłówki Markdown mogą zostać jako nagłówki dokumentu).
-2. **Format pliku** (Markdown):
+1. **Cel zapisu — stały Dokument Google `gielda-wskazniki-opis`** w tym samym folderze (istnieje już, jest Twoim głównym plikiem wyjściowym). **Edytuj go w miejscu**: zamień całą jego dotychczasową treść na nowy opis (nie twórz drugiego dokumentu o tej nazwie, nie usuwaj go i nie zmieniaj jego nazwy). Dokument ma zachować to samo ID i link.
+   - Awaryjnie, gdy nie możesz edytować Dokumentu: zapisz plik `gielda-wskazniki-opis_RRRR-MM-DD_GGMM.md` (data i godzina zapisu) i napisz o tym w rozmowie. Nie nadpisuj ani nie kasuj innych plików o nazwie `gielda-wskazniki-opis`.
+2. **Format treści** (Markdown; w Dokumencie Google nagłówki `#` i listy zamień na nagłówki i listy dokumentu):
    - na początku frontmatter: `description: Opis sytuacji rynkowej na podstawie wskaźników Giełda`, `tags: [gielda, wskazniki, opis, ai]`, `dane_z:` (czas z linii „Wygenerowano” w pliku danych), `zapisano:` (data i godzina zapisu);
    - nagłówek `# Giełda — opis sytuacji rynkowej`;
    - pod nim odpowiedź z sekcjami 1–10, z nagłówkami sekcji w tej kolejności; sekcja 10 zaczyna się od „Własna analiza — spoza plików”;
    - na końcu jedna linia z zastrzeżeniem, że to opis wskaźników, a nie rekomendacja.
 3. Nie zmieniaj, nie usuwaj ani nie przenoś pozostałych plików (`gielda-wskazniki-dane.md`, `-wiedza.md`, `-instrukcja.md`).
-4. W rozmowie potwierdź zapis jednym zdaniem (nazwa pliku i godzina). Jeśli zapis się nie udał, napisz to wprost i podaj pełny tekst w rozmowie.
+4. W rozmowie potwierdź zapis jednym zdaniem (nazwa dokumentu i godzina). Jeśli zapis się nie udał, napisz to wprost i podaj pełny tekst w rozmowie.
 
 ## Styl
 

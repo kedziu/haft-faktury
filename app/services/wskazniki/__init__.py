@@ -231,15 +231,22 @@ def opis(fresh: bool = False) -> dict:
         return _opis_cache["v"]
     from .. import google
     try:
-        f = google.drive_newest(OPIS_PREFIX, OPIS_FOLDER)
-        if not f:
+        files = google.drive_newest(OPIS_PREFIX, OPIS_FOLDER, limit=5)
+        if not files:
             res = {"empty": True, "reason": "Brak pliku z opisem na Dysku."}
         else:
-            meta, body = _parse_opis(google.drive_text(f["id"], f.get("mimeType", "")))
-            placeholder = meta.get("dane_z") == "brak" or len(body) < 400   # szablon albo pusty plik; brak frontmatteru (np. Dokument Google) to nie szablon
-            res = {"empty": placeholder, "name": f["name"], "modified": f.get("modifiedTime"), "url": f.get("webViewLink"),
-                   "dane_z": meta.get("dane_z"), "zapisano": meta.get("zapisano"), "body": "" if placeholder else body,
-                   "reason": "Asystent AI jeszcze nie zapisał opisu." if placeholder else ""}
+            res = None
+            for f in files:   # od najnowszego; szablon/pusty plik pomijamy i bierzemy następny
+                meta, body = _parse_opis(google.drive_text(f["id"], f.get("mimeType", "")))
+                placeholder = meta.get("dane_z") == "brak" or len(body) < 400   # szablon albo pusty; brak frontmatteru (np. Dokument Google) to nie szablon
+                if not placeholder:
+                    res = {"empty": False, "name": f["name"], "modified": f.get("modifiedTime"), "url": f.get("webViewLink"),
+                           "dane_z": meta.get("dane_z"), "zapisano": meta.get("zapisano"), "body": body, "reason": ""}
+                    break
+            if res is None:
+                f = files[0]
+                res = {"empty": True, "name": f["name"], "modified": f.get("modifiedTime"), "url": f.get("webViewLink"),
+                       "body": "", "reason": "Asystent AI jeszcze nie zapisał opisu."}
     except Exception as e:   # brak tokenu, sieć, Google — karta pokazuje komunikat, reszta strony działa
         return {"error": f"{type(e).__name__}: {e}"}
     _opis_cache.update(t=time.time(), v=res)

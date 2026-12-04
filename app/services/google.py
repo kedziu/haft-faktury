@@ -301,14 +301,17 @@ def drive_update(file_id: str, data: bytes, mime: str) -> dict:
                 data=data, headers={"Content-Type": mime})
 
 
-def drive_newest(prefix: str, parent: str) -> dict | None:
-    """Najnowszy (wg modifiedTime) plik z folderu, którego nazwa zaczyna się od prefix (poza koszem i folderami)."""
+def drive_newest(prefix: str, parent: str, limit: int = 1):
+    """Pliki z folderu, których nazwa zaczyna się od prefix (poza koszem i folderami), od najnowszego wg modifiedTime.
+    limit=1 zwraca najnowszy plik (dict) albo None; limit>1 — listę."""
     q = "name contains '%s' and '%s' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'" % (
         prefix.replace("'", "\\'"), parent)
     files = _get("https://www.googleapis.com/drive/v3/files", q=q, orderBy="modifiedTime desc",
                  fields="files(id,name,mimeType,modifiedTime,webViewLink)").get("files", [])
     files = [f for f in files if f["name"].startswith(prefix)]
-    return files[0] if files else None
+    if limit == 1:
+        return files[0] if files else None
+    return files[:limit]
 
 
 def drive_text(file_id: str, mime: str = "") -> str:
