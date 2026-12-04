@@ -126,11 +126,11 @@ def test_opis_groka(monkeypatch, logged_in):
     meta, body = w._parse_opis(raw)
     assert meta["dane_z"] == "2026-12-03 19:20" and body.startswith("# Giełda")
     monkeypatch.setattr(google, "drive_newest", lambda p, parent: {"id": "x", "name": "gielda-wskazniki-opis.md", "modifiedTime": "2026-12-04T06:05:00Z", "webViewLink": "https://d/x"})
-    monkeypatch.setattr(google, "drive_text", lambda i: raw)
+    monkeypatch.setattr(google, "drive_text", lambda i, m="": raw)
     r = logged_in.get("/gielda/wskazniki/api/opis?fresh=1").json()
     assert not r["empty"] and r["zapisano"] == "2026-12-04 07:05" and r["body"].startswith("# Giełda")
     # szablon bez opisu (dane_z: brak) → pusty
-    monkeypatch.setattr(google, "drive_text", lambda i: "---\ndane_z: brak\n---\n# x\nkrótko")
+    monkeypatch.setattr(google, "drive_text", lambda i, m="": "---\ndane_z: brak\n---\n# x\nkrótko")
     assert logged_in.get("/gielda/wskazniki/api/opis?fresh=1").json()["empty"] is True
     # błąd Google nie wywala strony
     def boom(*a): raise google.GoogleError("brak tokenu")

@@ -306,15 +306,18 @@ def drive_newest(prefix: str, parent: str) -> dict | None:
     q = "name contains '%s' and '%s' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'" % (
         prefix.replace("'", "\\'"), parent)
     files = _get("https://www.googleapis.com/drive/v3/files", q=q, orderBy="modifiedTime desc",
-                 fields="files(id,name,modifiedTime,webViewLink)").get("files", [])
+                 fields="files(id,name,mimeType,modifiedTime,webViewLink)").get("files", [])
     files = [f for f in files if f["name"].startswith(prefix)]
     return files[0] if files else None
 
 
-def drive_text(file_id: str) -> str:
-    """Zawartość pliku tekstowego z Dysku (UTF-8)."""
-    r = requests.get(f"https://www.googleapis.com/drive/v3/files/{file_id}", params={"alt": "media"},
-                     headers={"Authorization": f"Bearer {access_token()}"}, timeout=TIMEOUT)
+def drive_text(file_id: str, mime: str = "") -> str:
+    """Zawartość pliku tekstowego z Dysku (UTF-8). Dokument Google jest eksportowany do Markdown."""
+    if mime == "application/vnd.google-apps.document":
+        url, params = f"https://www.googleapis.com/drive/v3/files/{file_id}/export", {"mimeType": "text/markdown"}
+    else:
+        url, params = f"https://www.googleapis.com/drive/v3/files/{file_id}", {"alt": "media"}
+    r = requests.get(url, params=params, headers={"Authorization": f"Bearer {access_token()}"}, timeout=TIMEOUT)
     if r.status_code != 200:
         raise GoogleError(f"Google API {r.status_code}: {r.text[:300]}")
     return r.content.decode("utf-8", errors="replace")

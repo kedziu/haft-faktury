@@ -1,8 +1,8 @@
-"""Pliki .md dla Groka: dane wskaźników (odświeżane), wiedza o wskaźnikach (stała) i instrukcja pisania opisu.
+"""Pliki .md dla asystenta AI (Gemini, Grok): dane wskaźników (odświeżane), wiedza o wskaźnikach (stała) i instrukcja pisania opisu.
 
   gielda-wskazniki-dane.md       — liczby i stany policzone w kodzie (nie przez model), z datami ostatnich obserwacji
   gielda-wskazniki-wiedza.md     — opis każdego wskaźnika, poziomy i ich znaczenie, słownik, powiązania
-  gielda-wskazniki-instrukcja.md — jak Grok ma napisać opis sytuacji rynkowej
+  gielda-wskazniki-instrukcja.md — jak asystent AI ma napisać opis sytuacji rynkowej
 
 Stan względem progów („stan wg progów”) liczy `_state` na podstawie progów opisanych w descr.py; model tylko opowiada.
 Raz w tygodniu zapisujemy migawkę (tabela `snap` w wskazniki.db) — plik z danymi pokazuje zmianę względem poprzedniej.
@@ -439,8 +439,8 @@ BANNED = r"(?i)lekcj|prowadz|transkrypc|Architekt|skrypt|z kursu|kursem|pine"
 
 def build_instruction() -> str:
     return """---
-description: Instrukcja dla Groka — jak z plików danych i wiedzy napisać opis sytuacji rynkowej (wskaźniki Giełda)
-tags: [gielda, wskazniki, instrukcja, grok]
+description: Instrukcja dla asystenta AI (Gemini, Grok) — jak z plików danych i wiedzy napisać opis sytuacji rynkowej (wskaźniki Giełda)
+tags: [gielda, wskazniki, instrukcja, ai]
 ---
 
 # Giełda — wskaźniki: instrukcja opisu sytuacji rynkowej
@@ -494,7 +494,7 @@ oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `
 
 Po napisaniu odpowiedzi w rozmowie zapisz jej **pełny tekst** (sekcje 1–10, bez skracania i bez zmian liczb) do pliku wyjściowego `gielda-wskazniki-opis.md` w tym samym folderze co pozostałe pliki (vault-new/99-system).
 
-1. **Nadpisz zawartość** istniejącego pliku `gielda-wskazniki-opis.md` (nie twórz kolejnej kopii o tej samej nazwie). Jeśli pliku nie ma albo nie możesz go nadpisać, utwórz nowy o nazwie `gielda-wskazniki-opis_RRRR-MM-DD_GGMM.md` (data i godzina zapisu) i napisz o tym w rozmowie.
+1. **Nadpisz zawartość** istniejącego pliku `gielda-wskazniki-opis.md` (nie twórz kolejnej kopii o tej samej nazwie). Jeśli pliku nie ma albo nie możesz go nadpisać, utwórz nowy o nazwie `gielda-wskazniki-opis_RRRR-MM-DD_GGMM.md` (data i godzina zapisu) i napisz o tym w rozmowie. Jeśli nie możesz zapisać zwykłego pliku `.md` (np. potrafisz tworzyć tylko Dokumenty Google), utwórz lub zaktualizuj **Dokument Google** o nazwie `gielda-wskazniki-opis` w tym samym folderze — z tym samym układem treści (nagłówki Markdown mogą zostać jako nagłówki dokumentu).
 2. **Format pliku** (Markdown):
    - na początku frontmatter: `description: Opis sytuacji rynkowej na podstawie wskaźników Giełda`, `tags: [gielda, wskazniki, opis, grok]`, `dane_z:` (czas z linii „Wygenerowano” w pliku danych), `zapisano:` (data i godzina zapisu);
    - nagłówek `# Giełda — opis sytuacji rynkowej`;

@@ -202,7 +202,7 @@ def snapshot(bars: int = 400) -> dict:
     return {"panels": panels, "raw": raw}
 
 
-# --- opis sytuacji rynkowej napisany przez Groka (plik .md na Dysku, vault-new/99-system) ---------
+# --- opis sytuacji rynkowej napisany przez asystenta AI — Gemini/Grok (plik .md lub Dokument Google na Dysku, vault-new/99-system) ---------
 OPIS_FOLDER = "1JzBJnvVCMyCh0aYiD9htTHrlJZ6Yw73k"
 OPIS_PREFIX = "gielda-wskazniki-opis"
 OPIS_TTL = 300
@@ -235,11 +235,11 @@ def opis(fresh: bool = False) -> dict:
         if not f:
             res = {"empty": True, "reason": "Brak pliku z opisem na Dysku."}
         else:
-            meta, body = _parse_opis(google.drive_text(f["id"]))
-            placeholder = meta.get("dane_z", "brak") in ("", "brak") or len(body) < 400
+            meta, body = _parse_opis(google.drive_text(f["id"], f.get("mimeType", "")))
+            placeholder = meta.get("dane_z") == "brak" or len(body) < 400   # szablon albo pusty plik; brak frontmatteru (np. Dokument Google) to nie szablon
             res = {"empty": placeholder, "name": f["name"], "modified": f.get("modifiedTime"), "url": f.get("webViewLink"),
                    "dane_z": meta.get("dane_z"), "zapisano": meta.get("zapisano"), "body": "" if placeholder else body,
-                   "reason": "Grok jeszcze nie zapisał opisu." if placeholder else ""}
+                   "reason": "Asystent AI jeszcze nie zapisał opisu." if placeholder else ""}
     except Exception as e:   # brak tokenu, sieć, Google — karta pokazuje komunikat, reszta strony działa
         return {"error": f"{type(e).__name__}: {e}"}
     _opis_cache.update(t=time.time(), v=res)
