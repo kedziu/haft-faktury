@@ -457,7 +457,7 @@ oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `
 5. **Progi są autorskie.** Gdy cytujesz próg, wspomnij, że to skala przyjęta we wskaźniku, a nie standard rynkowy; wskaż też, gdy dwa panele tego samego wskaźnika mają różne skale (np. EFFR−IORB 7/4/2/0 bp vs 10/5/0 bp).
 6. **Nietypowe wartości** (sekcja „Uwagi o danych”, percentyl poniżej 3 lub powyżej 97) zasygnalizuj jako wymagające sprawdzenia, zamiast budować na nich pewne wnioski.
 7. **Scenariusze są dozwolone** (co mogłoby się wydarzyć, jeśli wskaźnik przekroczy próg), ale nie podawaj konkretnych poleceń kupna i sprzedaży. Napisz krótkie zastrzeżenie, że to opis wskaźników, a nie rekomendacja.
-8. **Porównuj w czasie:** używaj kolumn Δ 5 / Δ 20 / Δ 60 oraz sekcji „Zmiana względem poprzedniego tygodnia”, żeby pokazać, czy napięcie rośnie, czy schodzi po szczycie.
+8. **Porównuj w czasie:** używaj kolumn Δ 5 / Δ 20 / Δ 60 oraz sekcji „Zmiana względem poprzedniego tygodnia”, żeby pokazać, czy napięcie rośnie, czy schodzi po szczycie. Uwaga: dla serii tygodniowych i paneli tygodniowych (skanery, HP Index, Carry) Δ 5/20/60/120 to **tygodnie**, więc Δ 20 (20 tygodni) obejmuje DŁUŻSZY okres niż 13-tygodniowe okno skanera, a nie krótszy.
 9. **Niespójności zgłaszaj, nie przepisuj.** Jeśli etykieta stanu wydaje się przeczyć kolumnom Δ lub wartości skrajnej (np. trend „spadkowy” przy kursie blisko maksimum, scenariusz z okna 13 tygodni a zmiany 5/20 sesji), najpierw sprawdź wyjaśnienie w danych (wiersz „Składniki indeksu”, „zmiana w oknie scenariusza”), a jeśli go nie ma — napisz wprost, że to niespójność do sprawdzenia.
 10. **Nie pomijaj skrajnych percentyli** z danych surowych, także w ETF-ach (HYG, LQD, IEF) — jedno zdanie wystarczy.
 
@@ -492,11 +492,13 @@ oraz ten plik. Opis napisz w rozmowie, a potem zapisz go do pliku wyjściowego `
 
 ## Zapis odpowiedzi
 
+**Oszczędzaj wywołania narzędzi** (masz ich ograniczoną liczbę na jedno uruchomienie): odczytaj trzy pliki po jednym wywołaniu, na internet przeznacz tylko kilka wyszukiwań o największej wartości, a plik wyjściowy zapisz **jednym** wywołaniem na końcu. Jeśli zapis się nie uda, nie ponawiaj go w kółkę: podaj pełny tekst opisu w rozmowie (raz, bez powtarzania go drugi raz w innym formacie) i napisz, co zawiodło.
+
 Po napisaniu odpowiedzi w rozmowie zapisz jej **pełny tekst** (sekcje 1–10, bez skracania i bez zmian liczb) do pliku wyjściowego `gielda-wskazniki-opis.md` w tym samym folderze co pozostałe pliki (vault-new/99-system).
 
 1. **Nadpisz zawartość** istniejącego pliku `gielda-wskazniki-opis.md` (nie twórz kolejnej kopii o tej samej nazwie). Jeśli pliku nie ma albo nie możesz go nadpisać, utwórz nowy o nazwie `gielda-wskazniki-opis_RRRR-MM-DD_GGMM.md` (data i godzina zapisu) i napisz o tym w rozmowie. Jeśli nie możesz zapisać zwykłego pliku `.md` (np. potrafisz tworzyć tylko Dokumenty Google), utwórz lub zaktualizuj **Dokument Google** o nazwie `gielda-wskazniki-opis` w tym samym folderze — z tym samym układem treści (nagłówki Markdown mogą zostać jako nagłówki dokumentu).
 2. **Format pliku** (Markdown):
-   - na początku frontmatter: `description: Opis sytuacji rynkowej na podstawie wskaźników Giełda`, `tags: [gielda, wskazniki, opis, grok]`, `dane_z:` (czas z linii „Wygenerowano” w pliku danych), `zapisano:` (data i godzina zapisu);
+   - na początku frontmatter: `description: Opis sytuacji rynkowej na podstawie wskaźników Giełda`, `tags: [gielda, wskazniki, opis, ai]`, `dane_z:` (czas z linii „Wygenerowano” w pliku danych), `zapisano:` (data i godzina zapisu);
    - nagłówek `# Giełda — opis sytuacji rynkowej`;
    - pod nim odpowiedź z sekcjami 1–10, z nagłówkami sekcji w tej kolejności; sekcja 10 zaczyna się od „Własna analiza — spoza plików”;
    - na końcu jedna linia z zastrzeżeniem, że to opis wskaźników, a nie rekomendacja.
