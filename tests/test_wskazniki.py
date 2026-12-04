@@ -94,7 +94,7 @@ def test_export_files(wdb):
     for name, body in files.items():
         assert not _re.search(ex.BANNED, body), (name, _re.search(ex.BANNED, body).group(0))
     assert "Struktura odpowiedzi" in instr and "Własna analiza (poza plikami)" in instr and "tylko z pliku danych" in instr
-    assert "gielda-wskazniki-opis.md" in instr and "Zapis odpowiedzi" in instr
+    assert "gielda-wskazniki-opis" in instr and "Zapis odpowiedzi" in instr and "Dokumentu Google" in instr
     # druga generacja w tym samym tygodniu nie dubluje migawki, a poprzedniego tygodnia jeszcze nie ma
     assert ex.build_data().count("Brak migawki") == 1
 
