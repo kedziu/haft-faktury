@@ -53,7 +53,7 @@
 <td class="r {{ l.pl_cls }}">{{ l.pl_txt }}</td><td class="r {{ l.plp_cls }}">{{ l.plp_txt }}</td><td class="r">{{ l.val_txt }}</td></tr>{% endfor %}{% endif %}
 {% endfor %}{% else %}<tr><td colspan="8" class="empty">Brak otwartych pozycji.</td></tr>{% endfor %}</tbody></table>
 <p class="muted">Kliknij kółko banku przy pozycji z kilkoma transzami, by je rozwinąć; strzałka przy grupie zwija całą grupę.</p>
-<script src="/static/openfold.js"></script>
+<script src="/static/openfold.js?v={{ static_v }}"></script>
 {% else %}
 <table class="list"><thead><tr>{% for c in cols %}<th>{{ svc.label(c) }}</th>{% endfor %}</tr></thead><tbody>
 {% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}{{ ' mono' if c in svc.SIGNED }}">{% if c == 'bank' and v %}{{ tag(v, r.get('bank_name')) }}{% elif c == 'ticker' %}<span class="muted mono">{{ v }}</span>{% elif c == 'nazwa' and r.get('ticker') %}<a class="tvl" href="{{ r.get('ticker')|tvurl }}" target="_blank" rel="noopener" title="{{ r.get('ticker') }} — wykres w TradingView">{{ v }}</a>{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
