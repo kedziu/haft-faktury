@@ -26,7 +26,7 @@ def _qty(v):
     return s.rstrip("0").rstrip(".") if "." in s else s
 
 
-_TAG_FIXED = {"osobiste": 0, "firma": 1, "samolot": 2, "dom": 3, "auto": 4, "inne": 7}
+_TAG_FIXED = {"osobiste": 0, "firma": 1, "samolot": 2, "dom": 3, "auto": 4, "inne": 7, "alior": 4, "alior obligacje": 4}
 
 
 def _tagn(text) -> int:
