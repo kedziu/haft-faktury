@@ -14,7 +14,7 @@ from . import google, osobiste
 from .gielda import SHEET_ID, amt
 
 BANKS = ("s", "a", "x")   # Exante (e) usunięte z nowych transakcji
-CASH_BANK = {"a": "alior", "s": "saxo"}   # kod banku → nazwa w „alokacja” (e/x nie mają salda)
+CASH_BANK = {"a": "alior", "s": "saxo", "x": "okx"}   # kod banku → nazwa w „alokacja”
 TABS = {"open": "otwarte", "watch": "watchlist", "closed": "zamkniete2026", "alloc": "alokacja"}
 _lock = threading.Lock()
 _TICKER = re.compile(r"^[A-Z][A-Z0-9_]{0,19}:[A-Z0-9][A-Z0-9.^_-]{0,39}$")

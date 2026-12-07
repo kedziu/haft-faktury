@@ -103,7 +103,7 @@ def test_add_position_without_cash_and_unknown_bank(fk):
     r = wr.add_position({**BUY, "cash": False})
     assert r["cash"] is None and fk.grid["alokacja"][3][4] == 47000.0
     r = wr.add_position({**BUY, "bank": "x", "ticker": "CURRENCY:BTCUSD", "name": "Bitcoin", "cur": "USD", "buy": "1", "qty": "1"})
-    assert not r["cash"]["applied"] and "nie prowadzimy" in r["cash"]["reason"]
+    assert not r["cash"]["applied"] and "brak wiersza" in r["cash"]["reason"]
     assert fk.grid["otwarte"][4][7] == "=IFERROR(GOOGLEFINANCE(D5))"   # para walutowa dostaje własny kurs
 
 
