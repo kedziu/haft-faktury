@@ -334,3 +334,13 @@ a.tvl:hover { color: var(--accent); border-bottom-color: var(--accent); }
 /* jedna linia; za długi tekst kończy się wielokropkiem (pełna nazwa w dymku) */
 table.list td.ellip { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 860px) { table.list td.ellip { max-width: 11rem; } }
+
+/* Giełda: formularze zapisu */
+.addbox { margin: .6rem 0 1rem; }
+.addbox > summary { display: inline-block; list-style: none; }
+.addform { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: end; padding: .8rem 0; }
+.addform label { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); }
+.addform label.chk { flex-direction: row; align-items: center; gap: .4rem; color: var(--ink); }
+.addform input:not([type=checkbox]), .addform select { font: inherit; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+dialog .addform { flex-direction: column; align-items: stretch; min-width: 18rem; }
+form.inline { display: inline; }

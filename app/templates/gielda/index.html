@@ -2,6 +2,9 @@
 {% from "_macros.html" import tag %}
 {% block title %}Giełda{% endblock %}
 {% block content %}
+{% macro cash_box(label) %}<label class="chk"><input type="checkbox" name="cash" value="1" checked> {{ label }}</label>{% endmacro %}
+{% set today = svc.today() %}
+{% macro close_btn(p, l) %}<button type="button" class="mini close-btn" data-row="{{ l.row }}" data-ticker="{{ p.ticker }}" data-name="{{ p.name }}" data-cur="{{ p.cur }}" data-qty="{{ l.qty }}" data-bank="{{ l.bank_name }}">Zamknij</button>{% endmacro %}
 <div class="row between"><h1>Giełda</h1><div class="row">{{ sheet_link("gielda:zamkniete:" ~ year if tab == "zamkniete" else "gielda:" ~ tab) }}<a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div></div>
 {% if tab not in ('podsumowanie', 'wskazniki') %}
 <div class="row"><form method="get" class="row inline"><input type="hidden" name="tab" value="{{ tab }}">
@@ -42,22 +45,59 @@
     <div><div class="k">Wartość</div><div class="v">{{ pf.bond.val_txt }}</div><div class="d">Zainwestowane {{ pf.bond.cost_txt }}</div></div></div></article>{% endif %}
 </div>
 {% elif tab == 'otwarte' %}
-<table class="list open"><thead><tr><th>Spółka</th><th class="r">Ilość</th><th class="r">Śr. cena kupna</th><th class="r">Cena</th><th class="r">Dziś</th><th class="r">P/L</th><th class="r">P/L %</th><th class="r">Wartość</th></tr></thead><tbody id="openbody">
+<details class="addbox"><summary class="btn">＋ Nowa pozycja</summary>
+<form method="post" action="/gielda/otwarte/add" class="addform">
+  <label>Data kupna<input type="date" name="date" value="{{ today }}" required></label>
+  <label>Bank<select name="bank"><option value="s">Saxo</option><option value="a">Alior</option><option value="x">OKX</option><option value="e">Exante</option></select></label>
+  <label>Nazwa<input name="name" required maxlength="120" placeholder="np. Strategy Inc"></label>
+  <label>Ticker<input name="ticker" required placeholder="NASDAQ:MSTR" pattern="[A-Za-z0-9_]+:[A-Za-z0-9.^_\-]+" title="GIEŁDA:SYMBOL, np. WSE:CDR lub CURRENCY:BTCUSD"></label>
+  <label>Waluta<input name="cur" list="cur-list" required maxlength="3" size="4" placeholder="USD"></label>
+  <label>Cena kupna<input name="buy" inputmode="decimal" required placeholder="64,74"></label>
+  <label>Ilość<input name="qty" inputmode="decimal" required placeholder="200"></label>
+  <label>Stop-loss<input name="stop" inputmode="decimal" placeholder="opcjonalnie"></label>
+  <label>Cel<input name="target" inputmode="decimal" placeholder="opcjonalnie"></label>
+  <label>Grupa<input name="group" list="grp-list" maxlength="60" placeholder="opcjonalnie"></label>
+  {{ cash_box("Pomniejsz wolne środki banku o cena × ilość") }}
+  <button class="primary">Zapisz pozycję</button>
+</form></details>
+<datalist id="cur-list"><option>PLN</option><option>USD</option><option>EUR</option><option>CAD</option><option>GBP</option><option>CHF</option></datalist>
+<datalist id="grp-list">{% for g in groups %}{% if g.label != 'Bez grupy' %}<option value="{{ g.label }}">{% endif %}{% endfor %}</datalist>
+<table class="list open"><thead><tr><th>Spółka</th><th class="r">Ilość</th><th class="r">Śr. cena kupna</th><th class="r">Cena</th><th class="r">Dziś</th><th class="r">P/L</th><th class="r">P/L %</th><th class="r">Wartość</th><th></th></tr></thead><tbody id="openbody">
 {% for g in groups %}
-<tr class="gsep"><th colspan="8"><button type="button" class="tog" data-grp="{{ loop.index }}" aria-expanded="true" aria-label="Zwiń grupę {{ g.label }}">▶</button>{{ g.label }}<span class="n">{{ g.count }}</span></th></tr>
+<tr class="gsep"><th colspan="9"><button type="button" class="tog" data-grp="{{ loop.index }}" aria-expanded="true" aria-label="Zwiń grupę {{ g.label }}">▶</button>{{ g.label }}<span class="n">{{ g.count }}</span></th></tr>
 {% for p in g['items'] %}
 <tr class="grp" data-g="{{ loop.index0 and 0 }}{{ loop.index }}" data-group="{{ g.label | e }}" data-k="{{ p.key }}"><td>{% set seen = [] %}{% if p.multi %}<button type="button" class="tagtog" data-key="{{ p.key }}" aria-expanded="false" title="Kliknij, by pokazać transze" aria-label="Pokaż transze {{ p.name }}">{% endif %}{% for l in p.lots %}{% if l.bank and l.bank not in seen %}{% set _ = seen.append(l.bank) %}{{ tag(l.bank, l.bank_name) }}{% endif %}{% endfor %}{% if p.multi %}</button>{% endif %}{% if seen %} {% endif %}<span class="nm" title="Dwuklik: wykres w TradingView" data-tv="{{ p.ticker }}">{{ p.name }}</span> <span class="muted">{{ p.ticker }}</span>{% if p.multi %}<span class="muted"> • {{ p.lots|length }} transze</span>{% endif %}</td>
 <td class="r">{{ p.qty_txt }}</td><td class="r">{{ p.avg_txt }}</td><td class="r">{% if p.price_txt %}{{ p.price_txt }} <span class="muted">{{ p.cur }}</span>{% else %}<span class="warn-note">brak ceny</span>{% endif %}</td>
-<td class="r {{ p.day_cls }}">{{ p.day_txt }}</td><td class="r {{ p.pl_cls }}">{{ p.pl_txt }}</td><td class="r {{ p.plp_cls }}">{{ p.plp_txt }}</td><td class="r">{{ p.val_txt }}</td></tr>
+<td class="r {{ p.day_cls }}">{{ p.day_txt }}</td><td class="r {{ p.pl_cls }}">{{ p.pl_txt }}</td><td class="r {{ p.plp_cls }}">{{ p.plp_txt }}</td><td class="r">{{ p.val_txt }}</td><td class="r">{% if not p.multi %}{{ close_btn(p, p.lots[0]) }}{% endif %}</td></tr>
 {% if p.multi %}{% for l in p.lots %}<tr class="lot" data-parent="{{ p.key }}" data-group="{{ g.label | e }}" hidden><td class="lotc">{{ l.date or 'bez daty' }} {{ tag(l.bank, l.bank_name) }}</td><td class="r">{{ l.qty_txt }}</td><td class="r">{{ l.buy_txt }}</td><td></td><td></td>
-<td class="r {{ l.pl_cls }}">{{ l.pl_txt }}</td><td class="r {{ l.plp_cls }}">{{ l.plp_txt }}</td><td class="r">{{ l.val_txt }}</td></tr>{% endfor %}{% endif %}
-{% endfor %}{% else %}<tr><td colspan="8" class="empty">Brak otwartych pozycji.</td></tr>{% endfor %}</tbody></table>
-<p class="muted">Kliknij kółko banku przy pozycji z kilkoma transzami, by je rozwinąć; strzałka przy grupie zwija całą grupę.</p>
+<td class="r {{ l.pl_cls }}">{{ l.pl_txt }}</td><td class="r {{ l.plp_cls }}">{{ l.plp_txt }}</td><td class="r">{{ l.val_txt }}</td><td class="r">{{ close_btn(p, l) }}</td></tr>{% endfor %}{% endif %}
+{% endfor %}{% else %}<tr><td colspan="9" class="empty">Brak otwartych pozycji.</td></tr>{% endfor %}</tbody></table>
+<p class="muted">Kliknij kółko banku przy pozycji z kilkoma transzami, by je rozwinąć; strzałka przy grupie zwija całą grupę. „Zamknij” zapisuje sprzedaż (pełną lub częściową) w zamkniętych i zwiększa wolne środki.</p>
 <script src="/static/openfold.js?v={{ static_v }}"></script>
+<dialog id="close-dlg">
+  <form method="post" action="/gielda/otwarte/close" class="addform">
+    <h3 id="close-title">Zamknij pozycję</h3>
+    <input type="hidden" name="row"><input type="hidden" name="ticker">
+    <label>Ilość sprzedana<input name="qty" inputmode="decimal" required></label>
+    <label>Cena sprzedaży<input name="price" inputmode="decimal" required></label>
+    <label>Data sprzedaży<input type="date" name="date" value="{{ today }}" required></label>
+    <label>Uwagi<input name="note" maxlength="200" placeholder="opcjonalnie"></label>
+    {{ cash_box("Zwiększ wolne środki banku o cena × ilość") }}
+    <div class="row actions"><button class="primary">Zapisz sprzedaż</button><button type="button" class="btn" id="close-cancel">Anuluj</button></div>
+  </form>
+</dialog>
+<script src="/static/gieldaedit.js?v={{ static_v }}"></script>
 {% else %}
-<table class="list"><thead><tr>{% for c in cols %}<th>{{ svc.label(c) }}</th>{% endfor %}</tr></thead><tbody>
-{% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}{{ ' mono' if c in svc.SIGNED }}">{% if c == 'bank' and v %}{{ tag(v, r.get('bank_name')) }}{% elif c == 'ticker' %}<span class="muted mono">{{ v }}</span>{% elif c == 'nazwa' and r.get('ticker') %}<a class="tvl" href="{{ r.get('ticker')|tvurl }}" target="_blank" rel="noopener" title="{{ r.get('ticker') }} — wykres w TradingView">{{ v }}</a>{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
-{% else %}<tr><td colspan="{{ cols|length }}" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
+{% if tab == 'watchlist' %}<details class="addbox"><summary class="btn">＋ Dodaj do watchlisty</summary>
+<form method="post" action="/gielda/watchlist/add" class="addform">
+  <label>Nazwa<input name="name" required maxlength="120"></label>
+  <label>Ticker<input name="ticker" required placeholder="NYSE:CAT" pattern="[A-Za-z0-9_]+:[A-Za-z0-9.^_\-]+" title="GIEŁDA:SYMBOL"></label>
+  <label>Grupa<input name="group" maxlength="60" placeholder="opcjonalnie"></label>
+  <button class="primary">Dodaj</button>
+</form></details>{% endif %}
+<table class="list"><thead><tr>{% for c in cols %}<th>{{ svc.label(c) }}</th>{% endfor %}{% if tab == 'watchlist' %}<th></th>{% endif %}</tr></thead><tbody>
+{% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}{{ ' mono' if c in svc.SIGNED }}">{% if c == 'bank' and v %}{{ tag(v, r.get('bank_name')) }}{% elif c == 'ticker' %}<span class="muted mono">{{ v }}</span>{% elif c == 'nazwa' and r.get('ticker') %}<a class="tvl" href="{{ r.get('ticker')|tvurl }}" target="_blank" rel="noopener" title="{{ r.get('ticker') }} — wykres w TradingView">{{ v }}</a>{% else %}{{ v }}{% endif %}</td>{% endfor %}{% if tab == 'watchlist' %}<td class="r"><form method="post" action="/gielda/watchlist/remove" class="inline" onsubmit="return confirm('Usunąć {{ r.get('ticker') }} z watchlisty?')"><input type="hidden" name="row" value="{{ r['_row'] }}"><input type="hidden" name="ticker" value="{{ r.get('ticker') }}"><button class="mini">Usuń</button></form></td>{% endif %}</tr>
+{% else %}<tr><td colspan="{{ cols|length + 1 }}" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
 {% endif %}
-<p class="muted">Dane czytane na żywo z arkusza Giełda w Google (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu; ceny liczy GOOGLEFINANCE w arkuszu). Kupno, zamykanie pozycji i wolne środki — w aplikacji vault (Google).</p>
+<p class="muted">Dane czytane na żywo z arkusza Giełda w Google (z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu; ceny liczy GOOGLEFINANCE w arkuszu). Kupno, zamykanie pozycji i watchlistę możesz zapisywać też tutaj (zapis idzie prosto do arkusza).</p>
 {% endblock %}

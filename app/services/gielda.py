@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from datetime import date
 from decimal import Decimal
 
 from . import google
@@ -28,6 +29,10 @@ SIGNED = {"p/l (waluta pozycji)", "p/l (waluta transakcji)", "p/l %", "p/l pln",
           "tydz -1", "tydz -2", "tydz -3"}
 
 
+def today() -> str:
+    return date.today().isoformat()
+
+
 def label(c: str) -> str:
     return LABELS.get(c, c)
 
@@ -36,6 +41,8 @@ def table(kind: str, year: int = 2026, refresh: bool = False) -> list[dict]:
     tab = {"zamkniete": f"zamkniete{year}"}.get(kind, kind)
     shown, _ = _table(tab, refresh, SHEET_ID, last="U1000", links=False)
     key = {"otwarte": "nazwa", "watchlist": "nazwa", "zamkniete": "nazwa", "obligacje": "obligacja"}[kind]
+    for i, s in enumerate(shown):
+        s["_row"] = i + 2   # numer wiersza w arkuszu (do zapisu: usuwanie z watchlisty)
     rows = [s for s in shown if _get(s, key)]
     if kind == "otwarte":
         rows.sort(key=lambda s: _get(s, "data kupna"), reverse=True)
@@ -342,7 +349,7 @@ def open_groups(q: str = "", refresh: bool = False) -> list[dict]:
     q = q.strip().lower()
     items: dict[str, dict] = {}
     order: list[str] = []
-    for s in shown:
+    for ridx, s in enumerate(shown, start=2):
         ticker = _get(s, "ticker")
         if not ticker:
             continue
@@ -353,7 +360,7 @@ def open_groups(q: str = "", refresh: bool = False) -> list[dict]:
         qty, buy, price = (amt(_get(s, k)) for k in ("ilość", "cena kupna", "cena bieżąca"))
         pl, plp, day = amt(_get(s, "p/l (waluta pozycji)")), pct_frac(_get(s, "p/l %")), pct_frac(_get(s, "dziś %"))
         cost = buy * qty if buy is not None and qty is not None else 0.0
-        lot = {"date": _get(s, "data kupna"), "bank": _get(s, "bank").upper(), "bank_name": BANKS.get(_get(s, "bank").lower(), _get(s, "bank")),
+        lot = {"row": ridx, "date": _get(s, "data kupna"), "bank_code": _get(s, "bank").lower(), "bank": _get(s, "bank").upper(), "bank_name": BANKS.get(_get(s, "bank").lower(), _get(s, "bank")),
                "qty": qty or 0.0, "buy": buy, "pl": pl, "plp": plp,
                "value": price * qty if price is not None and qty is not None else None, "cost": cost}
         key = f"{ticker}|{cur}"

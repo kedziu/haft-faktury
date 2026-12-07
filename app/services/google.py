@@ -295,6 +295,14 @@ def sheet_update(spreadsheet_id: str, rng: str, values: list[list], raw: bool = 
                 f"?valueInputOption={'RAW' if raw else 'USER_ENTERED'}", json={"values": values})
 
 
+def sheet_copy_formulas(spreadsheet_id: str, gid: int, src_row: int, dst_row: int, col1: int, col2: int) -> None:
+    """Kopiuje same formuły z wiersza src_row do dst_row (numery wierszy 1-based, kolumny col1..col2 włącznie, 1-based)."""
+    def rng(row: int) -> dict:
+        return {"sheetId": gid, "startRowIndex": row - 1, "endRowIndex": row, "startColumnIndex": col1 - 1, "endColumnIndex": col2}
+    _req("POST", f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}:batchUpdate", json={"requests": [
+        {"copyPaste": {"source": rng(src_row), "destination": rng(dst_row), "pasteType": "PASTE_FORMULA"}}]})
+
+
 def drive_update(file_id: str, data: bytes, mime: str) -> dict:
     """Podmienia zawartość pliku (ten sam id i link; poprzednia wersja zostaje w historii wersji Dysku)."""
     return _req("PATCH", f"https://www.googleapis.com/upload/drive/v3/files/{file_id}?uploadType=media&fields=id,size",
