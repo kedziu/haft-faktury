@@ -13,7 +13,7 @@ from datetime import date
 from . import google, osobiste
 from .gielda import SHEET_ID, amt
 
-BANKS = ("s", "e", "a", "x")
+BANKS = ("s", "a", "x")   # Exante (e) usunięte z nowych transakcji
 CASH_BANK = {"a": "alior", "s": "saxo"}   # kod banku → nazwa w „alokacja” (e/x nie mają salda)
 TABS = {"open": "otwarte", "watch": "watchlist", "closed": "zamkniete2026", "alloc": "alokacja"}
 _lock = threading.Lock()

@@ -108,7 +108,7 @@ def test_add_position_without_cash_and_unknown_bank(fk):
 
 
 def test_add_position_validation(fk):
-    for bad, msg in ({"ticker": "MSTR"}, "ticker"), ({"name": "=HYPERLINK()"}, "Nazwa"), ({"qty": "0"}, "Ilość"), ({"bank": "z"}, "bank"), ({"date": "07.12.2026"}, "Data"), ({"cur": "usdd"}, "Waluta"):
+    for bad, msg in ({"ticker": "MSTR"}, "ticker"), ({"name": "=HYPERLINK()"}, "Nazwa"), ({"qty": "0"}, "Ilość"), ({"bank": "z"}, "bank"), ({"bank": "e"}, "bank"), ({"date": "07.12.2026"}, "Data"), ({"cur": "usdd"}, "Waluta"):
         with pytest.raises(wr.WriteError, match="(?i)" + msg):
             wr.add_position({**BUY, **bad})
     assert len(fk.grid["otwarte"]) == 3   # nic nie zapisano

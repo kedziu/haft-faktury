@@ -48,7 +48,7 @@
 <details class="addbox"><summary class="btn">＋ Nowa pozycja</summary>
 <form method="post" action="/gielda/otwarte/add" class="addform">
   <label>Data kupna<input type="date" name="date" value="{{ today }}" required></label>
-  <label>Bank<select name="bank"><option value="s">Saxo</option><option value="a">Alior</option><option value="x">OKX</option><option value="e">Exante</option></select></label>
+  <label>Bank<select name="bank"><option value="s">Saxo</option><option value="a">Alior</option><option value="x">OKX</option></select></label>
   <label>Nazwa<input name="name" required maxlength="120" placeholder="np. Strategy Inc"></label>
   <label>Ticker<input name="ticker" required placeholder="NASDAQ:MSTR" pattern="[A-Za-z0-9_]+:[A-Za-z0-9.^_\-]+" title="GIEŁDA:SYMBOL, np. WSE:CDR lub CURRENCY:BTCUSD"></label>
   <label>Waluta<input name="cur" list="cur-list" required maxlength="3" size="4" placeholder="USD"></label>
