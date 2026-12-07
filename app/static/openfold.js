@@ -8,14 +8,14 @@
       if (r.classList.contains('gsep')) { current = r.querySelector('.tog'); collapsed = current.getAttribute('aria-expanded') === 'false'; return; }
       var hide = collapsed;
       if (r.classList.contains('lot')) {
-        var p = body.querySelector('tr.grp[data-k="' + r.dataset.parent.replace(/"/g, '\\"') + '"] .tog');
+        var p = body.querySelector('tr.grp[data-k="' + r.dataset.parent.replace(/"/g, '\\"') + '"] .tagtog');
         hide = hide || !p || p.getAttribute('aria-expanded') !== 'true';
       }
       r.hidden = hide;
     });
   }
   body.addEventListener('click', function (e) {
-    var b = e.target.closest('.tog'); if (!b) return;
+    var b = e.target.closest('.tog, .tagtog'); if (!b) return;
     b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
     apply();
   });

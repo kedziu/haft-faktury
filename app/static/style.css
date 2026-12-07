@@ -256,6 +256,8 @@ table.open .nm { font-weight: 600; }
 .tog:hover { background: var(--hover); }
 .tog[aria-expanded=true] { transform: rotate(90deg); }
 .spc { display: inline-block; width: 28px; }
+.tagtog { border: 0; background: none; padding: 0; margin: 0 .2rem 0 0; cursor: pointer; display: inline-flex; gap: .2rem; vertical-align: middle; border-radius: 99px; }
+.tagtog[aria-expanded=true] .tag { outline: 2px solid var(--muted); outline-offset: 1px; }
 
 /* sortowanie kliknięciem w nagłówek */
 th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
