@@ -332,3 +332,24 @@ def drive_text(file_id: str, mime: str = "") -> str:
     if r.status_code != 200:
         raise GoogleError(f"Google API {r.status_code}: {r.text[:300]}")
     return r.content.decode("utf-8", errors="replace")
+
+
+def drive_children(parent: str) -> list[dict]:
+    """Pliki i foldery bezpośrednio w folderze (poza koszem), bez cache — poczekalnia musi widzieć stan na teraz."""
+    out, token = [], None
+    while True:
+        params = {"q": "'%s' in parents and trashed = false" % parent, "fields": "nextPageToken,files(id,name,mimeType,modifiedTime)",
+                  "pageSize": 200}
+        if token:
+            params["pageToken"] = token
+        d = _get("https://www.googleapis.com/drive/v3/files", **params)
+        out += d.get("files", [])
+        token = d.get("nextPageToken")
+        if not token:
+            return out
+
+
+def drive_move(file_id: str, add_parent: str, remove_parent: str) -> None:
+    """Przenosi plik do innego folderu (ten sam id i link)."""
+    _req("PATCH", f"https://www.googleapis.com/drive/v3/files/{file_id}?addParents={add_parent}&removeParents={remove_parent}&fields=id",
+         json={})
