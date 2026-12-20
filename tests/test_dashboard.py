@@ -110,3 +110,16 @@ def test_purchase_seller_is_single_line_with_title():
     from app.templating import TEMPLATES_DIR
     html = (TEMPLATES_DIR / "purchases" / "list.html").read_text(encoding="utf-8")
     assert 'class="ellip" title="{{ r.seller_name }}"' in html
+
+
+def test_firma_tax_due_includes_current_month_from_sheet(db):
+    from decimal import Decimal as D
+    from app.services import taxes as tx
+    sheet = {"2026-11": tx.SheetTax(D("3283.33"), D("4601"), D("12924"), True),
+             "2026-12": tx.SheetTax(D("3283.33"), D("4822"), D("13046.69"), False),
+             "2026-10": tx.SheetTax(D("100"), D("200"), D("300"), False)}
+    f = dashboard.firma(db, today=date(2026, 12, 20), sheet=sheet)
+    assert [x["period"] for x in f["tax_due"]] == ["2026-10", "2026-12"]
+    dec = f["tax_due"][1]
+    assert dec["sum"] == D("21152.02") and dec["due"] == date(2027, 1, 20) and dec["due_vat"] == date(2027, 1, 25)
+    assert f["tax_total"] == D("21752.02")

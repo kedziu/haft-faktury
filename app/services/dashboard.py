@@ -127,14 +127,21 @@ def stock() -> dict:
     return {"rows": rows, "crypto": gielda.crypto(), "gainers": gainers, "losers": losers, "alerts": alerts}
 
 
-def firma(db: Session) -> dict:
-    today = date.today()
+def firma(db: Session, today: date | None = None, sheet: dict | None = None) -> dict:
+    """Podatki do zapłaty: okresy z wierszem w zakładce Podatki bez statusu „zapłacone”, z kwotą > 0. Bieżący miesiąc
+    wchodzi, gdy kwoty są już wpisane w arkuszu (same szacunki aplikacji nie są jeszcze zobowiązaniem)."""
+    today = today or date.today()
+    cur = f"{today.year:04d}-{today.month:02d}"
+    sheet = sheet if sheet is not None else taxes.sheet_periods()
     tax_due = []
     for year in {today.year - 1, today.year}:
-        for r in taxes.year_rows(db, year):
-            if r.stored and not r.paid and r.total > 0 and r.period < f"{today.year:04d}-{today.month:02d}":
-                due = r.due
-                tax_due.append({"period": r.period, "due": due, "days": (due - today).days, "sum": r.total,
+        for r in taxes.year_rows(db, year, today=today, sheet=sheet):
+            amounts = (r.zus, r.pit, r.vat)
+            current_ok = r.period == cur and not any(a.estimated for a in amounts)
+            if r.stored and not r.paid and r.total > 0 and (r.period < cur or current_ok):
+                dd = taxes.due_dates(r.period)
+                tax_due.append({"period": r.period, "due": dd["zus"], "due_vat": dd["vat"], "days": (dd["zus"] - today).days,
+                                "sum": r.total, "estimated": any(a.estimated for a in amounts),
                                 "zus": r.zus.value or Decimal(0), "pit": r.pit.value or Decimal(0), "vat": r.vat.value or Decimal(0)})
     tax_due.sort(key=lambda x: x["due"])
     purchases = db.scalars(select(PurchaseInvoice).where(PurchaseInvoice.paid.is_(False))
@@ -144,7 +151,7 @@ def firma(db: Session) -> dict:
     recv: dict[str, Decimal] = {}
     for i in issued:
         recv[i.currency] = recv.get(i.currency, Decimal(0)) + i.total_net
-    return {"tax_due": tax_due, "purchases": purchases, "receivables": sorted(recv.items()),
+    return {"tax_due": tax_due, "tax_total": sum((x["sum"] for x in tax_due), Decimal(0)), "purchases": purchases, "receivables": sorted(recv.items()),
             "overdue": [i for i in issued if i.payment_status == "overdue"], "unpaid_count": len(issued),
             "today": today}
 
