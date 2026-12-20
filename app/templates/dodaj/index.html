@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Dodaj{% endblock %}
+{% block content %}
+<h1>＋ Dodaj do vault</h1>
+<div class="addtabs">
+  {% for area, tabs in groups %}<div class="row"><span class="muted" style="min-width:4.5rem">{{ area }}</span>
+    {% for t in tabs %}<a class="chip{{ ' on' if t.name == tab }}" href="/dodaj?tab={{ t.name | urlencode }}">{{ t.icon }} {{ t.name }}</a>{% endfor %}
+  </div>{% endfor %}
+</div>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+{% if form %}
+<form id="addform" class="card" enctype="multipart/form-data" autocomplete="off">
+  <input type="hidden" name="_tab" value="{{ form.name }}">
+  <div class="grid">
+    {% for f in form.fields if f.type != 'file' %}
+    <label>{{ f.label }}{% if f.required %} *{% elif f.required_with_file %} (* z plikiem){% endif %}
+      {% if f.type == 'select' %}<select name="{{ f.key }}">{% if not f.required and not f.default %}<option value=""></option>{% endif %}{% for o in f.options %}<option {{ 'selected' if o == f.default }}>{{ o }}</option>{% endfor %}</select>
+      {% elif f.type == 'date' %}<input type="date" name="{{ f.key }}" value="{{ f.default }}">
+      {% elif f.type == 'month' %}<input type="month" name="{{ f.key }}" value="{{ f.default }}" placeholder="RRRR-MM">
+      {% elif f.type == 'number' %}<input name="{{ f.key }}" inputmode="decimal" value="{{ f.default }}" placeholder="0,00">
+      {% else %}<input name="{{ f.key }}" value="{{ f.default }}"{% if f.suggestions %} list="dl-{{ f.key }}"{% endif %}>{% if f.suggestions %}<datalist id="dl-{{ f.key }}">{% for s in f.suggestions %}<option value="{{ s }}">{% endfor %}</datalist>{% endif %}{% endif %}
+    </label>
+    {% endfor %}
+    {% for f in form.fields if f.type == 'file' %}
+    <label class="wide drop">{{ f.label }} — PDF albo JPG/PNG{% if f.multiple %}, można kilka{% endif %}
+      <input type="file" name="_files" accept="application/pdf,image/jpeg,image/png"{{ ' multiple' if f.multiple }}>
+    </label>
+    {% endfor %}
+  </div>
+  <div class="row"><button type="submit" class="primary">Sprawdź plan</button><button type="reset">Wyczyść</button>
+    <span class="muted">Najpierw plan: nic nie jest zapisywane, dopóki go nie zatwierdzisz.</span></div>
+</form>
+<div id="plan" class="card" hidden></div>
+{% endif %}
+<p class="muted">Zapis jak w aplikacji vault: plik trafia do folderu obszaru na Drive (podfoldery zakładane w locie), wiersz do arkusza obszaru, potem weryfikacja odczytem. Przy błędzie wgrany plik idzie do kosza. Ten sam dokument z nowym plikiem i późniejszą ważnością to odnowienie istniejącego wiersza.</p>
+<script src="/static/dodaj.js?v={{ static_v }}"></script>
+{% endblock %}

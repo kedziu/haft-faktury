@@ -295,12 +295,19 @@ def sheet_update(spreadsheet_id: str, rng: str, values: list[list], raw: bool = 
                 f"?valueInputOption={'RAW' if raw else 'USER_ENTERED'}", json={"values": values})
 
 
-def sheet_copy_formulas(spreadsheet_id: str, gid: int, src_row: int, dst_row: int, col1: int, col2: int) -> None:
-    """Kopiuje same formuły z wiersza src_row do dst_row (numery wierszy 1-based, kolumny col1..col2 włącznie, 1-based)."""
+def sheet_copy_formulas(spreadsheet_id: str, gid: int, src_row: int, dst_row: int, col1: int, col2: int,
+                        paste: str = "PASTE_FORMULA") -> None:
+    """Kopiuje same formuły (albo, z paste="PASTE_FORMAT", sam format) z wiersza src_row do dst_row
+    (numery wierszy 1-based, kolumny col1..col2 włącznie, 1-based)."""
     def rng(row: int) -> dict:
         return {"sheetId": gid, "startRowIndex": row - 1, "endRowIndex": row, "startColumnIndex": col1 - 1, "endColumnIndex": col2}
     _req("POST", f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}:batchUpdate", json={"requests": [
-        {"copyPaste": {"source": rng(src_row), "destination": rng(dst_row), "pasteType": "PASTE_FORMULA"}}]})
+        {"copyPaste": {"source": rng(src_row), "destination": rng(dst_row), "pasteType": paste}}]})
+
+
+def drive_trash(file_id: str) -> None:
+    """Przenosi plik do kosza (do przywrócenia przez 30 dni)."""
+    _req("PATCH", f"https://www.googleapis.com/drive/v3/files/{file_id}?fields=id", json={"trashed": True})
 
 
 def drive_update(file_id: str, data: bytes, mime: str) -> dict:

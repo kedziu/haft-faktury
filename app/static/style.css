@@ -379,3 +379,12 @@ form.inline { display: inline; }
 .note-c[hidden] { display: none; }
 a.mini { font-size: .78rem; padding: .2rem .6rem; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; background: rgba(255,255,255,.55); color: #2b2a22; text-decoration: none; }
 .note-c button.mini.primary { background: #2b2a22; color: #fff; border-color: #2b2a22; }
+
+/* Dodaj do vault */
+.addtabs { display: flex; flex-direction: column; gap: .45rem; margin-bottom: 1rem; }
+.addtabs .chip { white-space: nowrap; }
+.plan-t { width: 100%; border-collapse: collapse; font-size: .85rem; margin: .5rem 0 .8rem; }
+.plan-t th, .plan-t td { padding: .3rem .5rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.plan-t tr.new td { background: var(--ok-bg); font-weight: 500; }
+.tablewrap { overflow-x: auto; }
+label.drop input[type=file] { padding: .8rem; border-style: dashed; }
