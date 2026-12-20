@@ -273,6 +273,8 @@ async def add_mpp_part(invoice_id: int, part: str, request: Request, db: Session
         svc.add_payment(db, inv, amount, parse_date(f.get("paid_on") or date.today().isoformat(), "data wpłaty"),
                         inv.payment_method, MPP_PARTS[part])
         db.commit()
+        from ..services import sheet_status
+        sheet_status.write_in_background(inv.id)
         flash(request, f"Dodano płatność: {MPP_PARTS[part]}.")
     except ValueError as e:
         db.rollback()
@@ -288,6 +290,8 @@ def mark_paid(invoice_id: int, request: Request, db: Session = Depends(get_db)):
     else:
         inv.paid = True
         db.commit()
+        from ..services import sheet_status
+        sheet_status.write_in_background(inv.id)   # „Zapłacono” w zakładce Faktury (aplikacja vault)
         flash(request, "Oznaczono jako opłaconą.")
     return redirect(f"/invoices/{invoice_id}")
 

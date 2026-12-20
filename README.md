@@ -15,6 +15,8 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 - **XML FA(3)** do pobrania dla wystawionej faktury (wersja robocza do walidacji z XSD).
 - Wystawionych faktur nie można edytować ani usuwać.
 - **Dom › To-Do / To-Buy**: dodawanie (priorytet low/normal/high, pierwszy wolny wiersz, aktywny duplikat to błąd), „Zrobione ✓” i „Przywróć” — jak w aplikacji vault.
+- **Status faktur w vault**: po wystawieniu, przyjęciu przez KSeF i „Opłacona” kontener wpisuje w zakładce Faktury (vault-firma) kolumny „KSeF”, „Termin płatności” i „Zapłacono” (`services/sheet_status.py`; brakujące nagłówki dopisuje na końcu tabeli). Zaległe: `python -m app.cli sheet-status`.
+- **Faktury zakupowe → vault**: „Zapisz w vault” na fakturze zakupowej (albo `python -m app.cli purchases-to-vault --year 2026 [--dry-run]`) dopisuje wiersz w zakładce Faktury kosztowe z kolumną „KSeF” (bez dubli; istniejący wiersz tylko uzupełnia). „Opłacona” aktualizuje „Opłacone”, gdy wiersz już jest.
 - **Memo** (`/memo`, `app/services/memo.py`): karteczki z zakładki „Memo” w vault-dom — dodawanie, edycja, kolory, „Gotowe ✓” / „Przywróć”, Markdown (`static/md.js` = `md()` z aplikacji vault), powiększenie po kliknięciu, karteczki list To-Do/To-Buy.
 - **Giełda**: ręczna zmiana wolnych środków na karcie konta (wpłata, wypłata, ustaw saldo; brakująca waluta tworzy wiersz w `alokacja`) i „Sprawdź” ticker w formularzu nowej pozycji (notowanie z otwartych / watchlisty).
 - **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,

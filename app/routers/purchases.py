@@ -73,6 +73,23 @@ def toggle_paid(pid: int, request: Request, db: Session = Depends(get_db)):
     p = _get(db, pid)
     p.paid = not p.paid
     db.commit()
+    from ..services import purchase_sheet
+    purchase_sheet.update_paid_in_background(p.id)   # „Opłacone” w Faktury kosztowe, jeśli faktura już tam jest
+    return redirect(f"/purchases/{pid}")
+
+
+@router.post("/{pid}/vault")
+def to_vault(pid: int, request: Request, db: Session = Depends(get_db)):
+    """Zapis faktury zakupowej w zakładce Faktury kosztowe (vault-firma) — widać ją wtedy w aplikacji vault."""
+    from ..services import purchase_sheet
+    p = _get(db, pid)
+    try:
+        r = purchase_sheet.write(p)
+        msg = {"insert": f"Dopisano w Faktury kosztowe (wiersz {r['row']}).", "update": f"Uzupełniono wiersz {r['row']} w Faktury kosztowe.",
+               "none": f"Faktura jest już w Faktury kosztowe (wiersz {r['row']})."}[r["action"]]
+        flash(request, msg)
+    except Exception as e:
+        flash(request, f"Nie zapisano w vault: {e}", "bad")
     return redirect(f"/purchases/{pid}")
 
 
