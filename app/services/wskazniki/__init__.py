@@ -126,7 +126,15 @@ def refresh_now() -> dict:
             fetch_all()
         finally:
             _lock.release()
+        _export_to_vault()
     return status()
+
+
+def _export_to_vault() -> None:
+    """Po odświeżeniu: gielda-wskazniki.json w vault/99-system dla Apps Script (w tle, błąd tylko w logu)."""
+    from .. import google, vault_export
+    if google.TOKEN_FILE.exists():
+        threading.Thread(target=vault_export.export_wskazniki, daemon=True).start()
 
 
 def _last_fetch() -> dt.datetime | None:
