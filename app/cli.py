@@ -20,6 +20,7 @@
   python -m app.cli google-auth-code "http://localhost/?code=…" # zapisuje token po zalogowaniu
   python -m app.cli gdrive-sync [--dry-run]                    # wysyła na Dysk faktury 2026+ (PDF, notatka .md, wiersz w arkuszu)
   python -m app.cli purchases-to-vault [--year 2026] [--dry-run] # faktury zakupowe KSeF → zakładka Faktury kosztowe
+  python -m app.cli vault-export                               # kontrahenci.json i gielda-wskazniki.json → vault/99-system (dla Apps Script)
   python -m app.cli sheet-status                               # KSeF / termin / „Zapłacono” w zakładce Faktury dla faktur 2026+
   python -m app.cli google-check                               # test: czyta arkusz vault-osobiste
 """
@@ -75,6 +76,7 @@ def main(argv=None):
     pv = sub.add_parser("purchases-to-vault", help="faktury zakupowe z KSeF → zakładka Faktury kosztowe (vault-firma)")
     pv.add_argument("--year", type=int, help="tylko ten rok wystawienia")
     pv.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostałoby zrobione")
+    sub.add_parser("vault-export", help="kontrahenci.json i gielda-wskazniki.json → vault/99-system (dla Apps Script)")
     sub.add_parser("sheet-status", help="wpisz numer KSeF, termin i status zapłaty w zakładce Faktury (vault-firma)")
     sp = sub.add_parser("set-project")
     sp.add_argument("name_contains")
@@ -406,6 +408,10 @@ def main(argv=None):
                     print(f"{p.issue_date} {p.seller_name} {p.number}: BŁĄD {e}")
         if args.dry_run:
             print("(podgląd — nic nie zapisano)")
+    elif args.cmd == "vault-export":
+        from .services import vault_export
+        for k, v in vault_export.export_all().items():
+            print(f"{k}: {v}")
     elif args.cmd == "sheet-status":
         from sqlalchemy import select
         from .db import SessionLocal

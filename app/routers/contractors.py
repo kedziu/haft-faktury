@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from ..auth import require_user
 from ..db import get_db
 from ..models import Contractor, Invoice, InvoiceStatus
+from ..services import vault_export
 from ..services.validators import is_valid_nip, normalize_nip
 from ..templating import templates
 from .common import flash, pop_flash, redirect
@@ -82,6 +83,7 @@ async def create(request: Request, db: Session = Depends(get_db)):
     _apply(c, form)
     db.add(c)
     db.commit()
+    vault_export.contractors_in_background()
     flash(request, f"Dodano kontrahenta {c.name}.")
     nxt = request.query_params.get("next") or ""
     if nxt.startswith("/invoices/new") and not nxt.startswith("//"):
@@ -103,6 +105,7 @@ async def update(cid: int, request: Request, db: Session = Depends(get_db)):
         return _render(request, c, form, err, 422)
     _apply(c, form)
     db.commit()
+    vault_export.contractors_in_background()
     flash(request, "Zapisano kontrahenta. Wystawione faktury zachowują poprzednie dane.")
     return redirect("/contractors")
 
@@ -112,6 +115,7 @@ def archive(cid: int, request: Request, db: Session = Depends(get_db)):
     c = db.get(Contractor, cid) or _404()
     c.active = False  # nie usuwamy — faktury się do niego odwołują
     db.commit()
+    vault_export.contractors_in_background()
     flash(request, f"Przeniesiono {c.name} do archiwum.")
     return redirect("/contractors")
 
