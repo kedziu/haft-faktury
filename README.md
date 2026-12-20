@@ -14,6 +14,9 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 - **PDF** w układzie obecnych faktur (oryginał / kopia), kwota słownie, logo z `data/logo.png`.
 - **XML FA(3)** do pobrania dla wystawionej faktury (wersja robocza do walidacji z XSD).
 - Wystawionych faktur nie można edytować ani usuwać.
+- **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,
+  ta sama skrzynka co w aplikacji vault (Apps Script). To-Do i To-Buy zatwierdzane tutaj (zapis jak `todoAddApi`, potem
+  `00-inbox/przetworzone`); pozostałe typy tylko widoczne (zatwierdza się je w Apps Script). „Odrzuć” → `00-inbox/odrzucone`.
 
 ## Faza 2 — KSeF
 

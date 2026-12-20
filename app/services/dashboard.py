@@ -1,7 +1,7 @@
-"""Pulpit (jak w aplikacji vault): terminy dokumentów, przeglądy SP-AOX, rachunki, Firma, To-Do/To-Buy, Giełda dziś.
+"""Pulpit (jak w aplikacji vault): do zatwierdzenia (poczekalnia), terminy dokumentów, przeglądy SP-AOX, rachunki, Firma, To-Do/To-Buy, Giełda dziś.
 
 Źródła z Google czytamy równolegle; błąd jednego panelu (np. brak arkusza) nie psuje reszty. Firma (podatki, faktury
-zakupowe, należności) pochodzi z bazy tej aplikacji. Tylko odczyt.
+zakupowe, należności) pochodzi z bazy tej aplikacji. Zapis tylko po kliknięciu (opłacone, zrobione, zatwierdzenie z poczekalni).
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Invoice, InvoiceStatus, PurchaseInvoice
-from . import dom, gielda, osobiste, samolot, taxes
+from . import dom, gielda, osobiste, poczekalnia, samolot, taxes
 from .gielda import amt, money, pct_frac
 
 WARN_DAYS, URGENT_DAYS, OLD_DAYS = 90, 30, 90
@@ -157,8 +157,8 @@ def firma(db: Session, today: date | None = None, sheet: dict | None = None) -> 
 
 
 def build(db: Session) -> dict:
-    jobs = {"docs": documents, "aox": samolot.maintenance, "bills": bills, "todo": todo, "stock": stock}
-    with ThreadPoolExecutor(max_workers=5) as ex:
+    jobs = {"docs": documents, "aox": samolot.maintenance, "bills": bills, "todo": todo, "stock": stock, "pcz": poczekalnia.scan}
+    with ThreadPoolExecutor(max_workers=6) as ex:
         futs = {k: ex.submit(fn) for k, fn in jobs.items()}
         res = {}
         for k, f in futs.items():
