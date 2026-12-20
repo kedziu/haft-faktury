@@ -12,7 +12,9 @@
   {% if d.pcz %}{% for i in d.pcz['items'] %}<div class="ditem"><span class="dot {{ 'd-expired' if i.errors else 'd-soon' }}"></span>
     <div><div class="t">{{ i.title }}{% if i.label %} <span class="tag t7">{{ i.label }}</span>{% endif %}{% if i.prio == 'high' %} <span class="pill p-expired">pilne</span>{% endif %}</div>
       {% if i.meta %}<div class="m">{{ i.meta }}</div>{% endif %}
-      {% if i.row and not i.errors %}<div class="m">→ wiersz {{ i.row }}</div>{% endif %}
+      {% if i.amount %}<div class="m"><b>{{ i.amount }}</b></div>{% endif %}
+      {% if i.row and not i.errors %}<div class="m">→ wiersz {{ i.row }}{% if i.file_names %} · plik {{ i.file_names | join(', ') }}{% endif %}</div>{% endif %}
+      {% if i.note %}<div class="m pcz-note">{{ i.note }}</div>{% endif %}
       {% for e in i.errors %}<div class="m loss">⚠ {{ e }}</div>{% endfor %}{% for w in i.warnings %}<div class="m">• {{ w }}</div>{% endfor %}</div>
     <div class="r">{% if i.here and not i.errors %}<form method="post" action="/pulpit/pcz" class="inline"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="action" value="ok"><button class="mini">Zatwierdź ✓</button></form>{% endif %}
       <form method="post" action="/pulpit/pcz" class="inline" onsubmit="return confirm('Odrzucić? Pliki trafią do 00-inbox/odrzucone.')"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="action" value="no"><button class="mini">Odrzuć</button></form></div></div>

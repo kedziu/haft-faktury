@@ -389,7 +389,7 @@ def clean_values(t: Tab, values: dict, n_files: int, errors: list) -> dict:
     return v
 
 
-def plan(name: str, values: dict, files: list[dict] | None = None) -> dict:
+def plan(name: str, values: dict, files: list[dict] | None = None, fresh: bool = True) -> dict:
     """Walidacja i plan: akcja (insert / update), wiersz, folder, nazwy plików, podgląd. Nic nie zapisuje.
     files: [{"name", "mime", "data"?}]."""
     t = TABS.get(name)
@@ -402,7 +402,7 @@ def plan(name: str, values: dict, files: list[dict] | None = None) -> dict:
         errors.append("Ta zakładka przyjmuje jeden plik na wiersz")
     if any(not FILE_MIME.match(f.get("mime") or "") for f in files):
         warnings.append("Konwencja zakłada PDF lub JPG/PNG")
-    tbl = read_table(name)
+    tbl = read_table(name, fresh)
     action, row, fill, skip_files = "insert", None, [], False
     if not errors:
         k = t.dup_key(v)
@@ -536,7 +536,7 @@ def commit(name: str, values: dict, files: list[dict] | None = None) -> dict:
                 raise VaultError("\n".join(p["errors"]))
             v, sid = p["values"], t.sheet[0]
             up = [] if p["skip_files"] else files
-            links = []
+            links, folder = [], ""
             if up:
                 folder = _folder_id(t.sheet[1], p["folder_parts"])
                 for i, (f, fname) in enumerate(zip(up, p["file_names"])):
@@ -571,7 +571,7 @@ def commit(name: str, values: dict, files: list[dict] | None = None) -> dict:
                     pass
             raise
     _invalidate(sid, name)
-    return {"ok": True, "tab": name, "row": row, "action": p["action"], "folder": p["folder"],
+    return {"ok": True, "tab": name, "row": row, "action": p["action"], "folder": p["folder"], "folder_id": folder,
             "files": [{"name": n, "url": drive_url(l["id"])} for n, l in zip(p["file_names"], links)],
             "sheet_url": f"https://docs.google.com/spreadsheets/d/{sid}/edit#gid={google.sheet_gid(sid, name)}&range=A{row}"}
 

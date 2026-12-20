@@ -198,3 +198,126 @@ def stats(rows: list[Row]) -> dict:
             [item(r, [per_day(r)], [r.value]) for r in gaz], "m³/dobę", "m³")},
     ]
     return {"tiles": tiles, "storage": storage_svg([(x.do, x.after) for x in stored]), "charts": charts}
+
+
+# ─────────────── zapis odczytu (z poczekalni) — port licznikiClean_/licznikiPlanApi/licznikiAddApi ───────────────
+
+TAB = "Liczniki"
+MEDIA = {"prąd": "Prąd", "prad": "Prąd", "energia": "Prąd", "woda": "Woda", "gaz": "Gaz"}
+UNITS = {"Prąd": "kWh", "Woda": "m³", "Gaz": "m³"}
+
+
+def _n(x) -> str:
+    return " ".join(str("" if x is None else x).split()).lower()
+
+
+def clean(req: dict) -> dict:
+    """Walidacja wiersza „Liczniki”: medium, obiekt, daty RRRR-MM-DD, liczby, jednostka. {values, errors, warnings}."""
+    import re
+    errors, warnings = [], []
+    s = lambda k: str(req.get(k) if req.get(k) is not None else "").strip()  # noqa: E731
+    medium = MEDIA.get(_n(s("medium")), "")
+    if not medium:
+        errors.append("„medium” musi być: Prąd, Woda lub Gaz")
+    o = _n(s("obiekt"))
+    obiekt = "Kaszubska 25" if "kaszubsk" in o else "Wielkokacka 4/73" if "wielkokack" in o else s("obiekt")
+    if not obiekt:
+        errors.append("Brak pola „obiekt”")
+
+    def iso(k):
+        x = s(k)
+        if x and not re.match(r"^\d{4}-\d{2}-\d{2}$", x):
+            errors.append(f"„{k}” musi mieć format RRRR-MM-DD")
+        return x
+    od, dd = iso("od"), iso("do")
+    if od and dd and od > dd:
+        errors.append("„od” jest późniejsze niż „do”")
+
+    def number(k, required=False):
+        x = re.sub(r"\s", "", s(k)).replace(",", ".", 1)
+        if x == "":
+            if required:
+                errors.append(f"Brak pola „{k}”")
+            return None
+        try:
+            v = float(x)
+        except ValueError:
+            errors.append(f"„{k}” musi być liczbą")
+            return None
+        if v < 0:
+            errors.append(f"„{k}” nie może być ujemne")
+        return int(v) if v == int(v) else v
+    zuz, out, after = number("zuzycie", True), number("oddane"), number("magazynPo")
+    faktura = s("faktura")
+    if not faktura:
+        errors.append("Brak pola „faktura” (numer faktury)")
+    if medium and medium != "Prąd" and (out is not None or after is not None):
+        warnings.append("„oddane” i „magazyn” dotyczą tylko prądu z instalacji prosumenckiej")
+    if not od or not dd:
+        warnings.append("Brak daty „od” lub „do” — wiersz nie trafi na wykresy")
+    return {"values": {"medium": medium, "obiekt": obiekt, "od": od, "do": dd, "zuzycie": zuz,
+                       "jednostka": s("jednostka") or UNITS.get(medium, ""), "oddane": out, "magazynPo": after,
+                       "faktura": faktura, "uwagi": s("uwagi")}, "errors": errors, "warnings": warnings}
+
+
+_MAP = [("medium", "medium"), ("obiekt", "obiekt"), ("okres od", "od"), ("okres do", "do"), ("zu", "zuzycie"),
+        ("jednostka", "jednostka"), ("oddane", "oddane"), ("magazyn po", "magazynPo"), ("faktura", "faktura"), ("uwagi", "uwagi")]
+
+
+def plan(req: dict, fresh: bool = True) -> dict:
+    """Walidacja + duplikat (ten sam numer faktury) + pierwszy wiersz bez Medium. Nic nie zapisuje."""
+    from . import google
+    from .dom import SHEET_ID
+    c = clean(req)
+    with google.fresh(fresh):
+        vals = google.sheet_values(SHEET_ID, f"{TAB}!A1:Z3000", formatted=False)
+    head = [_n(h) for h in (vals[0] if vals else [])]
+    col = lambda name: next((i for i, h in enumerate(head) if h.startswith(name)), -1)  # noqa: E731
+    cm, ci = col("medium"), col("faktura")
+    if cm < 0 or col("zu") < 0:
+        c["errors"].append(f"Zakładka „{TAB}” nie ma kolumn „Medium” i „Zużycie”.")
+    cell = lambda r, i: r[i] if 0 <= i < len(r) else ""  # noqa: E731
+    row = next((i + 1 for i in range(1, len(vals)) if cm >= 0 and not str(cell(vals[i], cm)).strip()), len(vals) + 1)
+    if ci >= 0 and c["values"]["faktura"] and any(_n(cell(r, ci)) == _n(c["values"]["faktura"]) for r in vals[1:]):
+        c["errors"].append(f"Odczyt z faktury {c['values']['faktura']} już istnieje w arkuszu.")
+    cols = {key: col(h) for h, key in _MAP}
+    return {**c, "row": row, "cols": cols}
+
+
+def add(req: dict) -> dict:
+    """Zapis wiersza do „Liczniki” (pierwszy wiersz bez medium) + weryfikacja odczytem."""
+    from . import google
+    from .dom import SHEET_ID
+    from .vault_write import col_letter
+    p = plan(req)
+    if p["errors"]:
+        raise ValueError("\n".join(p["errors"]))
+    v, row = p["values"], p["row"]
+    for key, ci in p["cols"].items():
+        x = v.get(key)
+        if ci < 0 or x is None or x == "":
+            continue
+        cell = f"{TAB}!{col_letter(ci + 1)}{row}"
+        if isinstance(x, str) and len(x) == 10 and x[4] == "-" and x[7] == "-":
+            google.sheet_update(SHEET_ID, cell, [[x]], raw=False)   # data
+        else:
+            google.sheet_update(SHEET_ID, cell, [[x]], raw=True)
+    with google.fresh():
+        back = google.sheet_values(SHEET_ID, f"{TAB}!A{row}:Z{row}")
+    b = back[0] if back else []
+    got = lambda key: str(b[p["cols"][key]]).strip() if 0 <= p["cols"][key] < len(b) else ""  # noqa: E731
+    zz = got("zuzycie").replace("\u00a0", "").replace(" ", "").replace(",", ".")
+    ok = got("medium") == v["medium"] and _n(got("faktura")) == _n(v["faktura"])
+    try:
+        ok = ok and abs(float(zz) - float(v["zuzycie"])) < 1e-6
+    except ValueError:
+        ok = False
+    if not ok:
+        raise ValueError(f"Weryfikacja nie powiodła się — wiersz {row} nie zawiera oczekiwanych danych.")
+    try:
+        from .osobiste import _cache
+        _cache.pop((SHEET_ID, TAB), None)
+        google.refresh_sheet(SHEET_ID)
+    except Exception:
+        pass
+    return {"tab": TAB, "row": row}
