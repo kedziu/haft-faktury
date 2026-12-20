@@ -19,6 +19,11 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 - **Faktury zakupowe → vault**: „Zapisz w vault” na fakturze zakupowej (albo `python -m app.cli purchases-to-vault --year 2026 [--dry-run]`) dopisuje wiersz w zakładce Faktury kosztowe z kolumną „KSeF” (bez dubli; istniejący wiersz tylko uzupełnia). „Opłacona” aktualizuje „Opłacone”, gdy wiersz już jest.
 - **Memo** (`/memo`, `app/services/memo.py`): karteczki z zakładki „Memo” w vault-dom — dodawanie, edycja, kolory, „Gotowe ✓” / „Przywróć”, Markdown (`static/md.js` = `md()` z aplikacji vault), powiększenie po kliknięciu, karteczki list To-Do/To-Buy.
 - **Giełda**: ręczna zmiana wolnych środków na karcie konta (wpłata, wypłata, ustaw saldo; brakująca waluta tworzy wiersz w `alokacja`) i „Sprawdź” ticker w formularzu nowej pozycji (notowanie z otwartych / watchlisty).
+- **＋ Dodaj** (`/dodaj`, `app/services/vault_write.py` — port `plan_`/`commitApi` z aplikacji vault): wpis z plikiem PDF/JPG/PNG
+  w Dokumentach, Zdrowiu, Rachunkach, Umowach i polisach, Auto, CRS, Ubezpieczeniu, Podatkach i Fakturach kosztowych. Zakładki,
+  nagłówki, foldery i nazwy plików jak `TABS` w `Code.gs` (zmiana tam = zmiana tu). Zapis: plan → zgoda → upload do folderu
+  obszaru (podfoldery zakładane w locie) → wiersz (miejsce wg sortowania, format z sąsiada, link `HYPERLINK` z `,` albo `;`)
+  → weryfikacja odczytem; przy błędzie wgrany plik idzie do kosza. Odnowienia dokumentów i uzupełnianie pustych komórek jak w vault.
 - **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,
   ta sama skrzynka co w aplikacji vault (Apps Script). To-Do i To-Buy zatwierdzane tutaj (zapis jak `todoAddApi`, potem
   `00-inbox/przetworzone`); pozostałe typy tylko widoczne (zatwierdza się je w Apps Script). „Odrzuć” → `00-inbox/odrzucone`.

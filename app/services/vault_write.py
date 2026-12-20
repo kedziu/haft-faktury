@@ -1,0 +1,605 @@
+"""Dodaj z plikiem do vault — port `plan_` / `commitApi` z aplikacji Apps Script (google-vault, `src/Code.gs`).
+
+Zakładki i kolumny jak w `TABS` aplikacji vault: kolumny szukane po nagłówkach, plik do folderu obszaru (podfoldery
+zakładane w locie), link formułą HYPERLINK (separator `,`, a przy `#ERROR!` — `;`, bo arkusze mają polskie ustawienia).
+Zapis zawsze: plan → zgoda → upload → wiersz → weryfikacja odczytem; przy błędzie wgrane pliki idą do kosza.
+Odnowienie (Dokumenty, Umowy i polisy, Auto): ten sam dokument z nowym plikiem aktualizuje istniejący wiersz.
+Uzupełnienie: ten sam wpis, a nowe dane wypełniają jego puste komórki — piszemy tylko je, pliku nie wgrywamy.
+"""
+from __future__ import annotations
+
+import re
+import threading
+import unicodedata
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Callable
+
+from . import google
+
+# arkusze i foldery obszarów (vault na Drive) — jak `VN` w Code.gs
+DOM = ("1VTjEkj5hRNc_rn6B7opvae1oYmdkMWiT3lz9AhhUrfM", "1kPyoC021pecq7jMB5gRIYkWBPPoYwAav")
+OSOBISTE = ("13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M", "1_JdTLluBWxHurOpHckMkMXUHYgPXVJ9U")
+FIRMA = ("1Zie1KZGWrYctc_BXBGi_vrAxGLZ-hjm68ibRoDNKk4Y", "1bClM8Tde46oDjwWyftRwt1VLNcVEpGk4")
+SAMOLOT = ("1OKJuov3A4SdlLQ3K-Q7VDmMZQZ7c9PrGfRg6I0sv96Q", "1ym5LESkpRbGT5gHsegAIXfJj1Yl3IZEm")
+OBJECTS = ["kaszubska-25", "wielkokacka", "auto-berlingo", "inne"]
+ZDROWIE_CAT = {"wyniki laboratoryjne": "badania-lab", "badania obrazowe": "obrazowe", "inne": "inne"}
+FILE_MIME = re.compile(r"^(application/pdf|image/(jpeg|png))$")
+_lock = threading.Lock()
+
+
+class VaultError(Exception):
+    pass
+
+
+@dataclass
+class F:
+    key: str
+    label: str
+    header: tuple = ()
+    type: str = "text"          # text | date | month | number | select | file | formula
+    required: bool = False
+    required_with_file: bool = False
+    options: tuple = ()
+    form_only: bool = False
+    multiple: bool = False
+    as_text: bool = False
+    suggest: bool = False
+    default: str = ""
+    default_today: bool = False
+    formula: Callable | None = None   # (wiersz, kolumny {klucz: litera}, separator) -> formuła
+
+
+@dataclass
+class Tab:
+    name: str
+    icon: str
+    area: str
+    sheet: tuple                # (id arkusza, id folderu obszaru)
+    anchor: tuple
+    sort: str
+    sort_key: Callable
+    fields: list
+    folder: Callable            # v -> lista podfolderów w folderze obszaru
+    file_name: Callable         # (v, ext, i, n) -> nazwa pliku
+    dup_key: Callable
+    renew_key: Callable | None = None
+
+    @property
+    def sheet_fields(self) -> list:
+        return [f for f in self.fields if not f.form_only]
+
+    def field(self, key: str) -> F | None:
+        return next((f for f in self.fields if f.key == key), None)
+
+
+# ─────────────────────────── pomocnicze (jak w Code.gs) ───────────────────────────
+
+def norm(x) -> str:
+    return " ".join(str("" if x is None else x).lower().split())
+
+
+def norm_header(x) -> str:
+    return norm(re.sub(r"[:：]\s*$", "", str("" if x is None else x)))
+
+
+_PL = str.maketrans("ąćęłńóśźż", "acelnoszz")
+
+
+def slug(s) -> str:
+    t = unicodedata.normalize("NFD", str(s or "").lower().translate(_PL))
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-") or "dokument"
+
+
+def doc_name_key(x) -> str:
+    """Nazwa dokumentu do dopasowania odnowień: bez dopisków w [ ] i znaków specjalnych („SEP(L) [ SP ]” = „SEP(L)”)."""
+    return re.sub(r"[^a-z0-9ąćęłńóśźż]", "", re.sub(r"\[[^\]]*\]", "", str(x or "").lower()))
+
+
+def sanitize_file_name(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|]+', "-", str(s))).strip()
+
+
+def ext_of(name: str, mime: str = "") -> str:
+    m = re.search(r"\.([a-z0-9]{2,5})$", str(name or ""), re.I)
+    if m:
+        e = m.group(1).lower()
+        return "jpg" if e == "jpeg" else e
+    return {"image/jpeg": "jpg", "image/png": "png"}.get(mime, "pdf")
+
+
+def parse_any_date(s) -> str | None:
+    """RRRR-MM-DD, DD-MM-RRRR, DD.MM.RRRR, DD/MM/RRRR → RRRR-MM-DD albo None."""
+    s = str(s or "").strip()
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = re.match(r"^(\d{1,2})[-./](\d{1,2})[-./](\d{4})$", s)
+        if not m:
+            return None
+        d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    try:
+        return date(y, mo, d).isoformat()
+    except ValueError:
+        return None
+
+
+def parse_num(x):
+    if isinstance(x, (int, float)) and not isinstance(x, bool):
+        return float(x)
+    s = re.sub(r"[^\d,.\-]", "", str("" if x is None else x))
+    if not s:
+        return None
+    s = s.replace(".", "").replace(",", ".", 1) if "," in s and "." in s else s.replace(",", ".", 1)
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def col_letter(n: int) -> str:
+    """Numer kolumny 1-based → litera (1 → A)."""
+    s = ""
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+_LINK = re.compile(r'HYPERLINK\(\s*"([^"]+)"\s*[;,]\s*"([^"]*)"\s*\)', re.I)
+
+
+def parse_links(formula) -> list[dict]:
+    out = []
+    for m in _LINK.finditer(str(formula or "")):
+        fid = re.search(r"/d/([A-Za-z0-9_-]{10,})", m.group(1)) or re.search(r"[?&]id=([A-Za-z0-9_-]{10,})", m.group(1))
+        out.append({"url": m.group(1), "label": m.group(2), "id": fid.group(1) if fid else ""})
+    return out
+
+
+def drive_url(fid: str) -> str:
+    return f"https://drive.google.com/file/d/{fid}/view"
+
+
+def _today() -> str:
+    return date.today().isoformat()
+
+
+def _days_formula(guard: bool):
+    """„Pozostało” = Ważne do − dziś; guard: pusta, gdy brak daty (Auto, Ubezpieczenie)."""
+    def f(row: int, cols: dict, sep: str) -> str:
+        d = f"{cols['wazneDo']}{row}"
+        return f'=IF({d}=""{sep}""{sep}{d}-TODAY())' if guard else f"={d}-TODAY()"
+    return f
+
+
+def _year(x) -> str:
+    return str(x or "")[:4]
+
+
+# ─────────────────────────── zakładki (jak TABS w Code.gs) ───────────────────────────
+
+TABS: dict[str, Tab] = {t.name: t for t in [
+    Tab("Dokumenty", "🪪", "Osobiste", OSOBISTE, ("dokument",), "asc", lambda v: v.get("wazneDo") or "", [
+        F("obszar", "Obszar", ("obszar",), suggest=True),
+        F("nazwa", "Dokument", ("dokument",), required=True),
+        F("wazneDo", "Ważne do", ("ważne do",), "date", required=True),
+        F("pozostalo", "Pozostało (dni)", ("pozostało",), "formula", formula=_days_formula(False)),
+        F("plik", "Plik", ("plik",), "file"),
+        F("dataPliku", "Data dokumentu (do nazwy pliku)", type="date", form_only=True, default_today=True),
+    ], lambda v: ["dokumenty"], lambda v, ext, i, n: f"{v.get('dataPliku') or _today()}_{slug(v['nazwa'])}{ext}",
+        lambda v: f"{norm(v.get('nazwa'))}|{v.get('wazneDo') or ''}", lambda v: doc_name_key(v.get("nazwa"))),
+    Tab("Zdrowie", "🩺", "Osobiste", OSOBISTE, ("data",), "asc", lambda v: v.get("data") or "", [
+        F("data", "Data", ("data",), "date", required=True),
+        F("kategoria", "Kategoria", ("kategoria",), "select", required=True, options=("badania-lab", "obrazowe", "inne")),
+        F("badanie", "Badanie", ("badanie",), required=True),
+        F("plik", "Plik(i)", ("plik",), "file", multiple=True),
+    ], lambda v: ["zdrowie", v["kategoria"], _year(v["data"])],
+        lambda v, ext, i, n: f"{v['data']}_{slug(v['kategoria'])}_{slug(v['badanie'])}{'_' + str(i + 1) if n > 1 else ''}{ext}",
+        lambda v: f"{v.get('data') or ''}|{norm(v.get('badanie'))}"),
+    Tab("Rachunki", "🧾", "Dom", DOM, ("nieruchomość",), "desc", lambda v: v.get("data") or "", [
+        F("nieruchomosc", "Nieruchomość", ("nieruchomość",), "select", required=True, options=("kaszubska-25", "wielkokacka", "inne")),
+        F("kontrahent", "Kontrahent", ("kontrahent",), "select", required=True, options=("ENERGA", "ORLEN", "WODKAN", "INNE")),
+        F("data", "Data wystawienia", ("data wystawienia",), "date", required=True),
+        F("numer", "Numer faktury", ("numer faktury",), required=True),
+        F("kwota", "Kwota do zapłaty (zł)", ("kwota",), "number", required=True),
+        F("oplacone", "Opłacone", ("opłacone",), "select", required=True, options=("DO ZAPŁATY", "OPŁACONE"), default="DO ZAPŁATY"),
+        F("plik", "Plik", ("plik",), "file"),
+    ], lambda v: [v["nieruchomosc"], "rachunki", _year(v["data"])],
+        lambda v, ext, i, n: f"{v['data']}_rachunek_{slug(v['kontrahent'])}_{slug(v['numer'])}{ext}",
+        lambda v: norm(v.get("numer"))),
+    Tab("Umowy i polisy", "📄", "Dom", DOM, ("dokument",), "asc", lambda v: v.get("wazneDo") or "", [
+        F("obiekt", "Obiekt", ("obiekt",), "select", required=True, options=tuple(OBJECTS)),
+        F("dokument", "Dokument", ("dokument",), required=True),
+        F("wazneDo", "Ważne do", ("ważne do",), "date", required=True),
+        F("pozostalo", "Pozostało (dni)", ("pozostało",), "formula", formula=_days_formula(False)),
+        F("plik", "Plik", ("plik",), "file"),
+        F("dataPliku", "Data dokumentu (do nazwy pliku)", type="date", form_only=True),
+    ], lambda v: [v["obiekt"], "umowy"],
+        lambda v, ext, i, n: f"{v.get('dataPliku') or v.get('wazneDo') or _today()}_umowa_{slug(v['obiekt'])}_{slug(v['dokument'])}{ext}",
+        lambda v: f"{norm(v.get('obiekt'))}|{norm(v.get('dokument'))}|{v.get('wazneDo') or ''}",
+        lambda v: f"{norm(v.get('obiekt'))}|{doc_name_key(v.get('dokument'))}"),
+    Tab("Auto", "🚗", "Dom", DOM, ("dokument",), "asc", lambda v: v.get("wazneDo") or "", [
+        F("dokument", "Dokument", ("dokument",), required=True),
+        F("wazneDo", "Ważne do", ("ważne do",), "date", required=True),
+        F("pozostalo", "Pozostało (dni)", ("pozostało",), "formula", formula=_days_formula(True)),
+        F("plik", "Plik", ("plik",), "file"),
+        F("dataPliku", "Data dokumentu (do nazwy pliku)", type="date", form_only=True),
+    ], lambda v: ["auto-berlingo"],
+        lambda v, ext, i, n: f"{v.get('dataPliku') or v.get('wazneDo') or _today()}_auto-berlingo_{slug(v['dokument'])}{ext}",
+        lambda v: f"{norm(v.get('dokument'))}|{v.get('wazneDo') or ''}", lambda v: doc_name_key(v.get("dokument"))),
+    Tab("CRS", "🔧", "Samolot", SAMOLOT, ("data wystawienia",), "asc", lambda v: v.get("data") or "", [
+        F("data", "Data wystawienia", ("data wystawienia",), "date", required=True),
+        F("numer", "Numer", ("numer",), required=True),
+        F("zakres", "Zakres", ("zakres",), suggest=True),
+        F("plik", "Plik", ("plik",), "file"),
+    ], lambda v: ["sp-aox", "crs"], lambda v, ext, i, n: f"{v['data']}_crs_sp-aox_{slug(v['numer'])}{ext}",
+        lambda v: norm(v.get("numer"))),
+    Tab("Ubezpieczenie", "🛡️", "Samolot", SAMOLOT, ("numer polisy",), "asc", lambda v: v.get("wazneDo") or "", [
+        F("numer", "Numer polisy", ("numer polisy", "numer"), required=True),
+        F("wazneDo", "Ważne do", ("ważne do",), "date", required=True),
+        F("pozostalo", "Pozostało (dni)", ("pozostało",), "formula", formula=_days_formula(True)),
+        F("plik", "Plik", ("plik",), "file"),
+        F("dataPliku", "Data wystawienia polisy (do nazwy pliku)", type="date", form_only=True, default_today=True),
+    ], lambda v: ["sp-aox", "ubezpieczenie"],
+        lambda v, ext, i, n: f"{v.get('dataPliku') or _today()}_ubezpieczenie_sp-aox_{slug(v['numer'])}{ext}",
+        lambda v: norm(v.get("numer"))),
+    Tab("Podatki", "🏛️", "Firma", FIRMA, ("okres",), "asc", lambda v: v.get("okres") or "", [
+        F("okres", "Okres (RRRR-MM)", ("okres",), "month", required=True),
+        F("zus", "ZUS (PLN)", ("zus (pln)", "zus"), "number"),
+        F("pit", "PIT-28 (PLN)", ("pit-28 (pln)", "pit-28", "podatek / pit-28 (pln)"), "number"),
+        F("vat", "VAT (PLN)", ("vat (pln)", "vat"), "number"),
+        F("status", "Status", ("status",), "select", options=("do zapłaty", "zapłacone"), default="do zapłaty"),
+        F("plik", "Plik", ("plik",), "file"),
+    ], lambda v: ["rozliczenia", _year(v["okres"])], lambda v, ext, i, n: f"{v['okres']}_podatki_zus-pit-28-vat{ext}",
+        lambda v: v.get("okres") or ""),
+    Tab("Faktury kosztowe", "📑", "Firma", FIRMA, ("okres",), "desc", lambda v: v.get("okres") or "", [
+        F("okres", "Okres (RRRR-MM)", ("okres",), "month", required=True),
+        F("kontrahent", "Kontrahent", ("kontrahent",), required=True, suggest=True),
+        F("waluta", "Waluta", ("waluta",), "select", required=True, options=("PLN", "EUR", "USD", "GBP"), default="PLN"),
+        F("kwota", "Kwota (waluta oryg.)", ("kwota",), "number", required=True),
+        F("vat", "VAT (PLN)", ("vat",), "number"),
+        F("numer", "Numer faktury", ("numer",), required=True),
+        F("oplacone", "Opłacone", ("opłacone",), "select", options=("DO ZAPŁATY", "OPŁACONE"), default="DO ZAPŁATY"),
+        F("plik", "Plik", ("plik",), "file"),
+        F("dataWyst", "Data wystawienia faktury (do nazwy pliku)", type="date", form_only=True, required_with_file=True),
+    ], lambda v: ["faktury-kosztowe", _year(v.get("dataWyst") or v["okres"])],
+        lambda v, ext, i, n: f"{v.get('dataWyst') or v['okres'] + '-01'}_fv-kosztowa_{slug(v['kontrahent'])}_{slug(v['numer'])}{ext}",
+        lambda v: f"{norm(v.get('kontrahent'))}|{norm(v.get('numer'))}"),
+]}
+
+
+# ─────────────────────────── odczyt tabeli ───────────────────────────
+
+@dataclass
+class Table:
+    tab: Tab
+    header_row: int                 # 1-based
+    cols: dict                      # klucz → numer kolumny 1-based
+    rows: list = field(default_factory=list)   # [{"row", "v", "links", "display"}]
+
+    @property
+    def letters(self) -> dict:
+        return {k: col_letter(c) for k, c in self.cols.items()}
+
+    @property
+    def columns(self) -> list[str]:
+        return [f.label for f in sorted(self.tab.sheet_fields, key=lambda f: self.cols[f.key])]
+
+
+def _cell(g: list, r: int, c: int):
+    return g[r][c] if r < len(g) and c < len(g[r]) else ""
+
+
+def _norm_value(f: F, raw, disp: str):
+    if f.type == "date":
+        return parse_any_date(disp) or str(disp or "").strip()
+    if f.type == "month":
+        return str(disp or "").strip()[:7] if re.match(r"^\d{4}-\d{2}", str(disp or "").strip()) else str(disp or "").strip()
+    if f.type == "number":
+        n = parse_num(raw)
+        return "" if n is None else n
+    return str(disp if f.type in ("file", "formula") else raw if raw is not None else "").strip()
+
+
+def read_table(name: str, fresh: bool = True) -> Table:
+    t = TABS.get(name)
+    if not t:
+        raise VaultError(f"Nieznana zakładka: {name}")
+    sid, rng = t.sheet[0], f"{name}!A1:Z3000"
+    with google.fresh(fresh):
+        disp = google.sheet_values(sid, rng)
+        raw = google.sheet_values(sid, rng, formatted=False)
+        fml = google.sheet_links(sid, rng)
+    head = next((r for r in range(min(len(disp), 60)) if any(norm_header(_cell(disp, r, c)) in t.anchor for c in range(3))), -1)
+    if head < 0:
+        raise VaultError(f"Nie znaleziono nagłówka tabeli ({t.anchor[0]}) w zakładce {name}")
+    hdr = [norm_header(x) for x in disp[head]]
+    cols = {}
+    for f in t.sheet_fields:
+        idx = next((hdr.index(h) for h in f.header if h in hdr), -1)
+        if idx < 0:
+            idx = next((i for i, x in enumerate(hdr) if any(x.startswith(h) for h in f.header)), -1)
+        if idx < 0:
+            raise VaultError(f"Brak kolumny „{f.header[0]}” w zakładce {name}")
+        cols[f.key] = idx + 1
+    tbl = Table(t, head + 1, cols)
+    order = sorted(t.sheet_fields, key=lambda f: cols[f.key])
+    for r in range(head + 1, len(disp)):
+        if not any(str(_cell(disp, r, cols[f.key] - 1)).strip() for f in t.sheet_fields if f.type != "formula"):
+            break
+        v = {f.key: _norm_value(f, _cell(raw, r, cols[f.key] - 1), _cell(disp, r, cols[f.key] - 1)) for f in t.sheet_fields}
+        tbl.rows.append({"row": r + 1, "v": v, "links": parse_links(_cell(fml, r, cols["plik"] - 1)),
+                         "display": [str(_cell(disp, r, cols[f.key] - 1)) for f in order]})
+    return tbl
+
+
+# ─────────────────────────── plan ───────────────────────────
+
+def _fill_keys(t: Tab, dup: dict, v: dict) -> list[str]:
+    empty = lambda x: x == "" or x is None  # noqa: E731
+    return [f.key for f in t.fields if not f.form_only and f.type not in ("file", "formula")
+            and not empty(v.get(f.key)) and empty(dup["v"].get(f.key))]
+
+
+def _insert_position(t: Tab, rows: list, v: dict, header_row: int) -> int:
+    k = t.sort_key(v)
+    for r in rows:
+        rk = t.sort_key(r["v"])
+        if (rk < k) if t.sort == "desc" else (rk > k):
+            return r["row"]
+    return rows[-1]["row"] + 1 if rows else header_row + 1
+
+
+def clean_values(t: Tab, values: dict, n_files: int, errors: list) -> dict:
+    v = {}
+    for f in t.fields:
+        if f.type in ("formula", "file"):
+            continue
+        x = str(values.get(f.key) or "").strip()
+        if t.name == "Zdrowie" and f.key == "kategoria" and norm(x) in ZDROWIE_CAT:
+            x = ZDROWIE_CAT[norm(x)]
+        if f.type == "date" and x:
+            d = parse_any_date(x)
+            if not d:
+                errors.append(f"{f.label}: nieprawidłowa data")
+            else:
+                x = d
+        if f.type == "month" and x and not re.match(r"^\d{4}-\d{2}$", x):
+            errors.append(f"{f.label}: format RRRR-MM")
+        if f.type == "number" and x != "":
+            n = parse_num(x)
+            if n is None:
+                errors.append(f"{f.label}: to nie liczba")
+            else:
+                x = n
+        if f.type == "select" and x and x not in f.options:
+            hit = next((o for o in f.options if norm(o) == norm(x)), None)
+            if hit:
+                x = hit
+            else:
+                errors.append(f"{f.label}: wartość spoza listy")
+        if f.key == "kontrahent" and t.name == "Rachunki":
+            x = str(x).upper()
+        if x == "" and (f.required or (f.required_with_file and n_files)):
+            errors.append(f"Brak pola: {f.label}")
+        v[f.key] = x
+    return v
+
+
+def plan(name: str, values: dict, files: list[dict] | None = None) -> dict:
+    """Walidacja i plan: akcja (insert / update), wiersz, folder, nazwy plików, podgląd. Nic nie zapisuje.
+    files: [{"name", "mime", "data"?}]."""
+    t = TABS.get(name)
+    if not t:
+        raise VaultError(f"Nieznana zakładka: {name}")
+    files = files or []
+    errors, warnings = [], []
+    v = clean_values(t, values, len(files), errors)
+    if not any(f.multiple for f in t.fields if f.type == "file") and len(files) > 1:
+        errors.append("Ta zakładka przyjmuje jeden plik na wiersz")
+    if any(not FILE_MIME.match(f.get("mime") or "") for f in files):
+        warnings.append("Konwencja zakłada PDF lub JPG/PNG")
+    tbl = read_table(name)
+    action, row, fill, skip_files = "insert", None, [], False
+    if not errors:
+        k = t.dup_key(v)
+        dup = next((r for r in tbl.rows if t.dup_key(r["v"]) == k), None)
+        renewal = None
+        if t.renew_key and files:
+            nk = t.renew_key(v)
+            same = sorted((r for r in tbl.rows if t.renew_key(r["v"]) == nk and r["links"]),
+                          key=lambda r: str(r["v"].get("wazneDo") or ""), reverse=True)
+            cur = dup or (same[0] if same else None)
+            if cur and cur["links"]:
+                old = str(cur["v"].get("wazneDo") or "")
+                if old and v.get("wazneDo") and str(v["wazneDo"]) < old:
+                    errors.append(f"Wiersz {cur['row']} ma późniejszą ważność ({old}) niż nowy dokument ({v['wazneDo']}).")
+                else:
+                    renewal = cur
+        if renewal:
+            action, row = "update", renewal["row"]
+            warnings.append(f"Odnowienie: wiersz {row} — ważne do {renewal['v'].get('wazneDo') or '—'} → {v['wazneDo']}, "
+                            "link do pliku zostanie zastąpiony (stary plik zostaje na Drive).")
+        elif errors:
+            pass
+        elif dup and (dup["links"] or not files) and (fill := _fill_keys(t, dup, v)):
+            action, row, skip_files = "update", dup["row"], True
+            warnings.append(f"Uzupełnienie wiersza {row}: " + ", ".join(f"{t.field(x).label} = {v[x]}" for x in fill)
+                            + (" (plik już jest w wierszu — nie wgrywam ponownie)." if files else "."))
+        elif dup:
+            if dup["links"] or not files:
+                errors.append(f"Taki wpis już istnieje (wiersz {dup['row']}{', z plikiem' if dup['links'] else ''}).")
+            else:
+                action, row = "update", dup["row"]
+                warnings.append(f"Wiersz {row} istnieje bez pliku — zostanie uzupełniony.")
+        if action == "insert" and not errors:
+            row = _insert_position(t, tbl.rows, v, tbl.header_row)
+    folder = [] if errors else t.folder(v)
+    names = [] if errors or skip_files else [
+        sanitize_file_name(t.file_name(v, "." + ext_of(f.get("name"), f.get("mime") or ""), i, len(files))) for i, f in enumerate(files)]
+    neighbours = []
+    if row:
+        neighbours = [{"row": r["row"], "display": r["display"]} for r in tbl.rows
+                      if abs(r["row"] - row) <= 1 or (action == "insert" and r["row"] == row - 1)]
+    order = sorted(t.sheet_fields, key=lambda f: tbl.cols[f.key])
+    n_up = 0 if skip_files else len(files)
+    preview = ["(formuła)" if f.type == "formula" else (f"{n_up} pliki" if n_up > 1 else "PDF" if n_up else "") if f.type == "file"
+               else ("" if v.get(f.key) in ("", None) else _show(v[f.key])) for f in order]
+    return {"tab": name, "action": action, "row": row, "values": v, "fill": fill, "skip_files": skip_files,
+            "errors": errors, "warnings": warnings, "folder": "/".join([t.area.lower()] + folder) if folder else "",
+            "folder_parts": folder, "file_names": names, "columns": tbl.columns, "preview": preview, "neighbours": neighbours}
+
+
+def _show(x) -> str:
+    if isinstance(x, float):
+        return (f"{x:.2f}".rstrip("0").rstrip(".") if x != int(x) else str(int(x))).replace(".", ",")
+    return str(x)
+
+
+# ─────────────────────────── zapis ───────────────────────────
+
+def _bad(shown) -> bool:
+    s = str(shown or "")
+    return bool(re.match(r"^#(ERROR|NAME)", s, re.I)) or "parse error" in s.lower()
+
+
+def _set_formula(sid: str, cell: str, build: Callable) -> None:
+    """Formuła z separatorem `,`, a gdy arkusz (polskie ustawienia) pokaże #ERROR! — ta sama z `;`."""
+    for sep in (",", ";"):
+        google.sheet_update(sid, cell, [[build(sep)]], raw=False)
+        with google.fresh():
+            shown = google.sheet_values(sid, cell)
+        if not _bad(shown[0][0] if shown and shown[0] else ""):
+            return
+    raise VaultError(f"Nie udało się wpisać formuły w {cell} (#ERROR!).")
+
+
+def _write_row(t: Tab, tbl: Table, row: int, v: dict, links: list, is_update: bool) -> None:
+    sid, L = t.sheet[0], tbl.letters
+    for f in t.sheet_fields:
+        cell = f"{t.name}!{L[f.key]}{row}"
+        if f.type == "formula":
+            if not is_update:
+                _set_formula(sid, cell, lambda sep, f=f: f.formula(row, L, sep))
+            continue
+        if f.type == "file":
+            if links:
+                _set_formula(sid, cell, lambda sep: "=" + '&" | "&'.join(
+                    f'HYPERLINK("{drive_url(l["id"])}"{sep}"{l["label"]}")' for l in links))
+            continue
+        if f.key not in v:
+            continue
+        x = v[f.key]
+        if is_update and x in ("", None):
+            continue   # nie kasujemy istniejących danych pustym polem
+        if f.type == "date" and not f.as_text and x:
+            google.sheet_update(sid, cell, [[x]], raw=False)   # RRRR-MM-DD → data w arkuszu
+        else:
+            google.sheet_update(sid, cell, [[x]], raw=True)    # tekst (też z „=”), liczba, okres RRRR-MM jako tekst
+
+
+def _diff(t: Tab, got: dict, want: dict) -> list[str]:
+    """Pola zapisane przez nas, które po odczycie różnią się od planu (etykiety)."""
+    out = []
+    for f in t.sheet_fields:
+        if f.type in ("file", "formula") or want.get(f.key) in ("", None):
+            continue
+        a, b = got.get(f.key), want[f.key]
+        same = (isinstance(a, float) and abs(a - float(b)) < 0.005) if f.type == "number" else norm(a) == norm(b)
+        if not same:
+            out.append(f.label)
+    return out
+
+
+def _folder_id(root: str, parts: list[str]) -> str:
+    fid = root
+    for p in parts:
+        fid = google.drive_folder(p, fid)
+    return fid
+
+
+def commit(name: str, values: dict, files: list[dict] | None = None) -> dict:
+    """Upload → wiersz (wstawiony albo uzupełniony) → weryfikacja odczytem. Przy błędzie wgrane pliki idą do kosza.
+    files: [{"name", "mime", "data": bytes}]."""
+    t = TABS.get(name)
+    if not t:
+        raise VaultError(f"Nieznana zakładka: {name}")
+    files = files or []
+    created: list[str] = []
+    with _lock:
+        try:
+            p = plan(name, values, files)   # ponownie, na świeżym stanie arkusza
+            if p["errors"]:
+                raise VaultError("\n".join(p["errors"]))
+            v, sid = p["values"], t.sheet[0]
+            up = [] if p["skip_files"] else files
+            links = []
+            if up:
+                folder = _folder_id(t.sheet[1], p["folder_parts"])
+                for i, (f, fname) in enumerate(zip(up, p["file_names"])):
+                    d = google.drive_upload(fname, f["data"], f.get("mime") or "application/octet-stream", folder)
+                    created.append(d["id"])
+                    e = ext_of(f.get("name"), f.get("mime") or "").upper()
+                    links.append({"id": d["id"], "label": f"{e} {i + 1}" if len(up) > 1 else e})
+            tbl = read_table(name)
+            row = p["row"]
+            if p["action"] == "insert":
+                gid = google.sheet_gid(sid, name)
+                google.sheet_insert_row(sid, gid, row - 1)
+                below = any(r["row"] == row for r in tbl.rows)       # przesunął się na row+1
+                above = any(r["row"] == row - 1 for r in tbl.rows)
+                src = row + 1 if below else row - 1 if above else None
+                if src:   # format z sąsiedniego wiersza danych (nie z nagłówka)
+                    google.sheet_copy_formulas(sid, gid, src, row, 1, max(tbl.cols.values()), paste="PASTE_FORMAT")
+            vw = {k: v[k] for k in p["fill"]} if p["fill"] else v
+            _write_row(t, tbl, row, vw, links, p["action"] == "update")
+            check = next((r for r in read_table(name).rows if r["row"] == row), None)
+            if not check or t.dup_key(check["v"]) != t.dup_key(v) or _diff(t, check["v"], vw):
+                bad = _diff(t, check["v"], vw) if check else []
+                raise VaultError(f"Weryfikacja nie powiodła się — wiersz {row} nie zawiera oczekiwanych danych"
+                                 + (f" ({', '.join(bad)})." if bad else "."))
+            if links and len(check["links"]) != len(links):
+                raise VaultError(f"Weryfikacja: link do pliku nie zapisał się poprawnie w wierszu {row}.")
+        except Exception:
+            for fid in created:
+                try:
+                    google.drive_trash(fid)
+                except Exception:
+                    pass
+            raise
+    _invalidate(sid, name)
+    return {"ok": True, "tab": name, "row": row, "action": p["action"], "folder": p["folder"],
+            "files": [{"name": n, "url": drive_url(l["id"])} for n, l in zip(p["file_names"], links)],
+            "sheet_url": f"https://docs.google.com/spreadsheets/d/{sid}/edit#gid={google.sheet_gid(sid, name)}&range=A{row}"}
+
+
+def _invalidate(sid: str, name: str) -> None:
+    try:
+        from .osobiste import _cache
+        _cache.pop((sid, name), None)
+        google.refresh_sheet(sid)
+    except Exception:
+        pass
+
+
+# ─────────────────────────── formularz ───────────────────────────
+
+def form(name: str) -> dict:
+    """Pola formularza Dodaj (bez formuł), z podpowiedziami z istniejących wierszy."""
+    t = TABS[name]
+    sugg = {}
+    try:
+        rows = read_table(name, fresh=False).rows
+        for f in t.fields:
+            if f.suggest:
+                sugg[f.key] = sorted({str(r["v"].get(f.key)) for r in rows if r["v"].get(f.key)})
+    except Exception:
+        pass
+    return {"name": name, "icon": t.icon, "area": t.area, "fields": [
+        {"key": f.key, "label": f.label, "type": f.type, "required": f.required, "required_with_file": f.required_with_file,
+         "options": list(f.options), "multiple": f.multiple, "form_only": f.form_only,
+         "default": _today() if f.default_today else f.default, "suggestions": sugg.get(f.key, [])}
+        for f in t.fields if f.type != "formula"]}
