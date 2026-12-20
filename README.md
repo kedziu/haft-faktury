@@ -41,6 +41,13 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   `certyfikat`…) jak `pczValidate_`/`pczLegacy_`. Faktury wystawione zatwierdza się w Apps Script. Po zapisie zestaw idzie do
   `00-inbox/przetworzone`, „Odrzuć” → `00-inbox/odrzucone`.
 
+## Testy weryfikacyjne (wspólne z aplikacją vault)
+
+`tests/test_verify.py` sprawdza kontener na wspólnej atrapie vault `tests/fixtures/vault-mock/` (arkusze i Dysk w `vault.json`,
+oczekiwane wyniki w `scenariusze.json`; `tests/vmock.py` podmienia `app.services.google`). Te same pliki i scenariusze
+sprawdza Apps Script w repo google-vault (`tests/verify.test.js`), więc rozjazd między aplikacjami wychodzi w testach.
+Zmiana atrapy = zmiana w obu repo naraz. Znane różnice: sekcja `rozjazdy` w `scenariusze.json`.
+
 ## Faza 2 — KSeF
 
 1. Pobrać oficjalny XSD FA(3) → `app/ksef/schema/FA3.xsd`; test `test_fa3_xml_validates_against_xsd` zacznie działać.

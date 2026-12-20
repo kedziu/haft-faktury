@@ -1,0 +1,510 @@
+{
+ "opis": "Scenariusze weryfikacyjne na atrapie vault.json: wejście i oczekiwany wynik, wspólne dla obu aplikacji. Klucze `as` / `kontener` = różnica zamierzona albo znany rozjazd (opisany w `rozjazdy`).",
+ "wersja": 1,
+ "podatki_do_zaplaty": {
+  "okresy": [
+   {"okres": "2026-10", "termin": "2026-11-20", "termin_vat": "2026-11-25", "suma": 17831.98},
+   {"okres": "2026-12", "termin": "2027-01-20", "termin_vat": "2027-01-25", "suma": 18078.87}
+  ],
+  "uwaga": "2026-09 i 2026-11 zapłacone; 2026-12 bez statusu = do zapłaty; 2027-01 to przyszły okres (pomijany)."
+ },
+ "przeglady": {
+  "uwaga": "Kafelki porównujemy po wartości, pozycje list po tekście przed pierwszym „ · ”.",
+  "dom": {
+   "kafelki": {"Rachunki do zapłaty": "1", "Najbliższy termin": "2027-04-26"},
+   "listy": {"Rachunki do zapłaty": ["ORLEN"], "Terminy — umowy, polisy, auto": ["Polisa Witawa", "OC Berlingo", "Przegląd Berlingo", "Umowa gaz"]}
+  },
+  "firma": {
+   "kafelki": {"Przychód 2026": "38 250,00 EUR", "Podatki do zapłaty": "2", "Koszty 2026": "820,00 PLN + 145,00 EUR", "Najbliższy certyfikat": "2030-06-13"},
+   "listy": {
+    "Podatki do zapłaty": ["Podatki za 2026-10", "Podatki za 2026-12"],
+    "Ostatnie faktury": ["Baltic Power", "Baltic Power", "Baltic Power"],
+    "Certyfikaty — terminy": ["GWO Sea Survival"]
+   }
+  },
+  "osobiste": {
+   "kafelki": {"Ostatnie badanie": "2026-09-18", "Badania w 2026": "2", "Najbliższy termin dokumentu": "2027-02-10", "Dokumenty ważne": "3 / 3"},
+   "listy": {"Ostatnie badania": ["RTG", "Morfologia"], "Dokumenty — terminy": ["Paszport", "GWO Sea Survival", "SEP(L) [ SP ]"]},
+   "obszary_dokumentow": ["osobiste", "firma", "samolot"]
+  }
+ },
+ "poczekalnia": [
+  {
+   "plik": "auto_przeglad.json",
+   "status": "ok",
+   "typ": "auto",
+   "pliki": ["2027-10-17_auto-berlingo_przeglad-berlingo.pdf"],
+   "wiersz": 4,
+   "tytul": "Przegląd Berlingo"
+  },
+  {"plik": "certyfikat_bosiet.json", "status": "ok", "typ": "dokument", "pliki": ["2026-12-01_bosiet.pdf"], "wiersz": 4, "tytul": "BOSIET"},
+  {"plik": "crs_bez-pdf.json", "status": "error", "typ": "crs", "blad": "Brak pliku „crs_bez-pdf.pdf” w poczekalni"},
+  {"plik": "crs_wgrywa-sie.json", "status": "ukryty"},
+  {
+   "plik": "fv-firmowa_hotel.json",
+   "status": "ok",
+   "typ": "faktura-firmowa",
+   "pliki": ["2026-12-12_fv-kosztowa_hotel-sopot_fv-88-12-2026.pdf"],
+   "wiersz": 2,
+   "tytul": "Hotel Sopot · 2026-12"
+  },
+  {
+   "plik": "fv-wystawiona_07-2026.json",
+   "status": "ok",
+   "typ": "faktura-wystawiona",
+   "as": {"pliki": ["2026-12-18_fv_baltic-power_07-2026.pdf"], "wiersz": 2, "tytul": "Baltic Power · 2026-12-18"},
+   "kontener": {"tutaj": false, "ostrzezenie": "aplikacji vault"}
+  },
+  {"plik": "licznik_woda.json", "status": "ok", "typ": "licznik", "wiersz": 3},
+  {
+   "plik": "lot_2026-12-19.json",
+   "status": "ok",
+   "typ": "lot",
+   "tytul": "2026-12-19 · SP-AOX · EPGD",
+   "ostrzezenie": "Do uzupełnienia: lądowanie, funkcja"
+  },
+  {"plik": "lot_zla-data.json", "status": "error", "typ": "lot", "blad": "„date” musi mieć format RRRR-MM-DD"},
+  {"plik": "memo_wifi.json", "status": "ok", "typ": "memo", "tytul": "Wi-Fi"},
+  {"plik": "nieznany_typ.json", "status": "error", "blad": "Nieznany typ „paragon”"},
+  {
+   "plik": "podatki_2026-12.json",
+   "status": "ok",
+   "typ": "podatki",
+   "pliki": ["2026-12_podatki_zus-pit-28-vat.pdf"],
+   "wiersz": 5,
+   "tytul": "Podatki za 2026-12",
+   "ostrzezenie": "Wiersz 5 istnieje bez pliku"
+  },
+  {"plik": "rachunek_duplikat.json", "status": "error", "typ": "rachunek", "blad": "Taki wpis już istnieje (wiersz 3, z plikiem)."},
+  {
+   "plik": "rachunek_energa-grudzien.json",
+   "status": "ok",
+   "typ": "rachunek",
+   "pliki": ["2026-12-10_rachunek_energa_4384902000-fes-00070.pdf"],
+   "wiersz": 2,
+   "tytul": "ENERGA · kaszubska-25",
+   "notatka": "Prąd Kaszubska, grudzień"
+  },
+  {"plik": "rachunek_zla-kwota.json", "status": "error", "typ": "rachunek", "blad": "„kwota” musi być liczbą"},
+  {
+   "plik": "spaox_crs-21.json",
+   "status": "ok",
+   "typ": "crs",
+   "pliki": ["2026-12-14_crs_sp-aox_crs-21-2026.pdf"],
+   "wiersz": 4,
+   "tytul": "CRS · CRS 21/2026"
+  },
+  {"plik": "tobuy_kawa.json", "status": "ok", "typ": "to-buy", "wiersz": 4, "tytul": "Kawa"},
+  {"plik": "todo_2026-12-20_rynny.json", "status": "ok", "typ": "to-do", "wiersz": 4, "tytul": "Wyczyścić rynny"},
+  {
+   "plik": "ubezpieczenie_2027.json",
+   "status": "ok",
+   "typ": "ubezpieczenie",
+   "pliki": ["2027-07-01_ubezpieczenie_sp-aox_polisa-sp-aox-2027-nr-1109456441.pdf"],
+   "wiersz": 3
+  },
+  {
+   "plik": "umowa_witawa-2028.json",
+   "status": "ok",
+   "typ": "umowa",
+   "pliki": ["2027-04-20_umowa_kaszubska-25_polisa-witawa.pdf"],
+   "wiersz": 2,
+   "tytul": "Polisa Witawa · kaszubska-25",
+   "ostrzezenie": "Odnowienie: wiersz 2"
+  },
+  {
+   "plik": "zdrowie_usg.json",
+   "status": "ok",
+   "typ": "zdrowie",
+   "pliki": ["2026-12-02_obrazowe_usg-jamy-brzusznej_1.jpg", "2026-12-02_obrazowe_usg-jamy-brzusznej_2.jpg"],
+   "wiersz": 4,
+   "tytul": "USG jamy brzusznej"
+  },
+  {"plik": "zepsuty.json", "status": "error", "blad": "JSON nie daje się odczytać"}
+ ],
+ "poczekalnia_zatwierdz": [
+  {
+   "plik": "rachunek_energa-grudzien.json",
+   "arkusz": "vault-dom",
+   "zakladka": "Rachunki",
+   "wiersz": 2,
+   "komorki": {
+    "Nieruchomość": "kaszubska-25",
+    "Kontrahent": "ENERGA",
+    "Data wystawienia": "2026-12-10",
+    "Numer faktury": "4384902000/FES/00070",
+    "Kwota": "40,85",
+    "Opłacone": "DO ZAPŁATY",
+    "Plik": "PDF"
+   },
+   "utworzone": ["vault/04-dom/kaszubska-25/rachunki/2026/2026-12-10_rachunek_energa_4384902000-fes-00070.pdf", "vault/04-dom/kaszubska-25/rachunki/2026/2026-12-10_rachunek_energa_4384902000-fes-00070.md"],
+   "przeniesione_do": "przetworzone"
+  },
+  {
+   "plik": "todo_2026-12-20_rynny.json",
+   "arkusz": "vault-dom",
+   "zakladka": "To-Do",
+   "wiersz": 4,
+   "komorki": {"#": "3", "task": "Wyczyścić rynny", "details": "", "compleated": "high"},
+   "przeniesione_do": "przetworzone"
+  },
+  {
+   "plik": "memo_wifi.json",
+   "arkusz": "vault-dom",
+   "zakladka": "Memo",
+   "wiersz": 4,
+   "komorki": {"#": "3", "title": "Wi-Fi", "message": "hasło w szufladzie", "compleated": "blue"},
+   "przeniesione_do": "przetworzone"
+  }
+ ],
+ "dodaj": [
+  {
+   "nazwa": "Rachunek: nowy na górze (data malejąco)",
+   "zakladka": "Rachunki",
+   "wartosci": {
+    "kontrahent": "ENERGA",
+    "nieruchomosc": "kaszubska-25",
+    "data": "2026-12-10",
+    "numer": "4384902000/FES/00070",
+    "kwota": "40,85",
+    "oplacone": "DO ZAPŁATY"
+   },
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"akcja": "insert", "wiersz": 2, "folder": "kaszubska-25/rachunki/2026", "pliki": ["2026-12-10_rachunek_energa_4384902000-fes-00070.pdf"]},
+   "zapis": {
+    "arkusz": "vault-dom",
+    "wiersz": 2,
+    "komorki": {
+     "Nieruchomość": "kaszubska-25",
+     "Kontrahent": "ENERGA",
+     "Data wystawienia": "2026-12-10",
+     "Numer faktury": "4384902000/FES/00070",
+     "Kwota": "40,85",
+     "Opłacone": "DO ZAPŁATY",
+     "Plik": "PDF"
+    },
+    "utworzone": ["vault/04-dom/kaszubska-25/rachunki/2026/2026-12-10_rachunek_energa_4384902000-fes-00070.pdf"],
+    "wiersz_ponizej": {"Numer faktury": "P/1285087/0016/26"}
+   }
+  },
+  {
+   "nazwa": "Rachunek: duplikat numeru",
+   "zakladka": "Rachunki",
+   "wartosci": {
+    "kontrahent": "ENERGA",
+    "nieruchomosc": "wielkokacka",
+    "data": "2026-11-28",
+    "numer": "8976498470/FES/00024",
+    "kwota": "170,95",
+    "oplacone": "OPŁACONE"
+   },
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"blad": "Taki wpis już istnieje (wiersz 3, z plikiem)."}
+  },
+  {
+   "nazwa": "Dokument: odnowienie paszportu",
+   "zakladka": "Dokumenty",
+   "wartosci": {"obszar": "osobiste", "nazwa": "Paszport", "wazneDo": "2037-02-10", "dataPliku": "2026-12-18"},
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {
+    "akcja": "update",
+    "wiersz": 2,
+    "folder": "dokumenty",
+    "pliki": ["2026-12-18_paszport.pdf"],
+    "ostrzezenie": "Odnowienie: wiersz 2 — ważne do 2027-02-10 → 2037-02-10"
+   },
+   "zapis": {
+    "arkusz": "vault-osobiste",
+    "wiersz": 2,
+    "komorki": {"Obszar": "osobiste", "Dokument": "Paszport", "Ważne do": "2037-02-10", "Pozostało": "3705", "Plik": "PDF"},
+    "utworzone": ["vault/01-osobiste/dokumenty/2026-12-18_paszport.pdf"]
+   }
+  },
+  {
+   "nazwa": "Dokument: starsza ważność niż w arkuszu",
+   "zakladka": "Dokumenty",
+   "wartosci": {"obszar": "osobiste", "nazwa": "Paszport", "wazneDo": "2026-02-10", "dataPliku": "2026-12-18"},
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"blad": "Wiersz 2 ma późniejszą ważność (2027-02-10) niż nowy dokument (2026-02-10)."}
+  },
+  {
+   "nazwa": "Dokument: nowy, wg ważności rosnąco",
+   "zakladka": "Dokumenty",
+   "wartosci": {"obszar": "osobiste", "nazwa": "Karta pobytu", "wazneDo": "2028-05-01", "dataPliku": "2026-12-20"},
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"akcja": "insert", "wiersz": 3, "folder": "dokumenty", "pliki": ["2026-12-20_karta-pobytu.pdf"]}
+  },
+  {
+   "nazwa": "Zdrowie: dwa zdjęcia, stara nazwa kategorii",
+   "zakladka": "Zdrowie",
+   "wartosci": {"data": "2026-12-01", "kategoria": "badania obrazowe", "badanie": "USG"},
+   "pliki": [{"name": "a.jpg", "mime": "image/jpeg"}, {"name": "b.jpg", "mime": "image/jpeg"}],
+   "oczekiwane": {"akcja": "insert", "wiersz": 4, "folder": "zdrowie/obrazowe/2026", "pliki": ["2026-12-01_obrazowe_usg_1.jpg", "2026-12-01_obrazowe_usg_2.jpg"]},
+   "zapis": {
+    "arkusz": "vault-osobiste",
+    "wiersz": 4,
+    "komorki": {"Data": "2026-12-01", "Kategoria": "obrazowe", "Badanie": "USG", "Plik": "JPG 1 | JPG 2"},
+    "utworzone": ["vault/01-osobiste/zdrowie/obrazowe/2026/2026-12-01_obrazowe_usg_1.jpg", "vault/01-osobiste/zdrowie/obrazowe/2026/2026-12-01_obrazowe_usg_2.jpg"]
+   }
+  },
+  {
+   "nazwa": "Auto: odnowienie OC",
+   "zakladka": "Auto",
+   "wartosci": {"dokument": "OC Berlingo", "wazneDo": "2028-10-04"},
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {
+    "akcja": "update",
+    "wiersz": 2,
+    "folder": "auto-berlingo",
+    "pliki": ["2028-10-04_auto-berlingo_oc-berlingo.pdf"],
+    "ostrzezenie": "Odnowienie: wiersz 2"
+   },
+   "zapis": {
+    "arkusz": "vault-dom",
+    "wiersz": 2,
+    "komorki": {"Dokument": "OC Berlingo", "Ważne do": "2028-10-04", "Pozostało": "654", "Plik": "PDF"},
+    "utworzone": ["vault/04-dom/auto-berlingo/2028-10-04_auto-berlingo_oc-berlingo.pdf"]
+   }
+  },
+  {
+   "nazwa": "CRS: nowy na końcu (data rosnąco)",
+   "zakladka": "CRS",
+   "wartosci": {"data": "2026-12-01", "numer": "CRS 21/2026", "zakres": "Engine"},
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"akcja": "insert", "wiersz": 4, "folder": "sp-aox/crs", "pliki": ["2026-12-01_crs_sp-aox_crs-21-2026.pdf"]}
+  },
+  {
+   "nazwa": "Podatki: uzupełnienie pustej komórki PIT-28",
+   "zakladka": "Podatki",
+   "wartosci": {"okres": "2027-01", "pit": "2500"},
+   "pliki": [],
+   "oczekiwane": {
+    "akcja": "update",
+    "wiersz": 6,
+    "folder": "rozliczenia/2027",
+    "pliki": [],
+    "uzupelnia": ["pit"],
+    "ostrzezenie": "Uzupełnienie wiersza 6: PIT-28 (PLN) = 2500"
+   },
+   "zapis": {
+    "arkusz": "vault-firma",
+    "wiersz": 6,
+    "komorki": {"Okres": "2027-01", "ZUS (PLN)": "2618,87", "PIT-28 (PLN)": "2500", "VAT (PLN)": "", "Status": "", "Plik": ""},
+    "utworzone": []
+   }
+  },
+  {
+   "nazwa": "Podatki: nic do uzupełnienia = duplikat",
+   "zakladka": "Podatki",
+   "wartosci": {"okres": "2026-11", "zus": "2618.87"},
+   "pliki": [],
+   "oczekiwane": {"blad": "Taki wpis już istnieje (wiersz 4)."}
+  },
+  {
+   "nazwa": "Faktura kosztowa firmy: nowa na górze",
+   "zakladka": "Faktury kosztowe",
+   "wartosci": {
+    "okres": "2026-12",
+    "kontrahent": "Hotel Sopot",
+    "waluta": "PLN",
+    "kwota": "640",
+    "vat": "119,67",
+    "numer": "FV 88/12/2026",
+    "dataWyst": "2026-12-12"
+   },
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"akcja": "insert", "wiersz": 2, "folder": "faktury-kosztowe/2026", "pliki": ["2026-12-12_fv-kosztowa_hotel-sopot_fv-88-12-2026.pdf"]}
+  },
+  {
+   "nazwa": "Faktura kosztowa firmy: z plikiem wymaga daty wystawienia",
+   "zakladka": "Faktury kosztowe",
+   "wartosci": {"okres": "2026-12", "kontrahent": "Hotel Sopot", "waluta": "PLN", "kwota": "640", "numer": "FV 88/12/2026"},
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"blad": "Brak pola: Data wystawienia faktury (do nazwy pliku)"}
+  }
+ ],
+ "loty": [
+  {
+   "nazwa": "SP-AOX z JourneyBook",
+   "wartosci": {
+    "date": "2026-12-18",
+    "reg": "SP-AOX",
+    "place": "EPGD",
+    "time": "10:00",
+    "time2": "10:45",
+    "ldgs": "3",
+    "func": "PIC",
+    "journey": true,
+    "fuel": "18"
+   },
+   "oczekiwane": {"logbook_wiersz": 4, "no": 103, "journey_wiersz": 7, "domyslne": {"cat": "SE", "cond": "Day", "type": "Acro", "cmd": "Kędzierski Grzegorz"}},
+   "zapis": {
+    "logbook": {
+     "Date": "2026-12-18",
+     "Reg": "SP-AOX",
+     "Place": "EPGD",
+     "Time": "10:00",
+     "Place2": "EPGD",
+     "Time2": "10:45",
+     "Block Time": "0:45",
+     "LDGs": "3",
+     "Aircraft Cat": "SE",
+     "Flight Condition": "Day",
+     "Flight Type": "Acro",
+     "Pilot Function": "PIC",
+     "Commander Name": "Kędzierski Grzegorz",
+     "No.": "103"
+    },
+    "journey": {"Column 1": "2026-12-18", "dep": "10:00", "arr": "10:45", "time": "0:45", "fuel": "18", "total Time": "1001:15", "notatki": "stara notatka"},
+    "journey_formuly": {"time": "=C7-B7", "total Time": "=G6+D7"}
+   }
+  },
+  {
+   "nazwa": "Duplikat lotu (data, rejestracja, start)",
+   "wartosci": {"date": "2026-12-06", "reg": "SP-KAD", "place": "EPGD", "time": "09:15", "time2": "10:20", "func": "PIC", "type": "Local"},
+   "oczekiwane": {"blad": "Taki lot już jest w LOGBOOK (wiersz 3"}
+  },
+  {
+   "nazwa": "Inny samolot bez rodzaju lotu (brak domyślnego)",
+   "wartosci": {"date": "2026-12-19", "reg": "SP-KAD", "place": "EPGD", "time": "09:00", "time2": "10:00", "func": "PIC"},
+   "oczekiwane": {"blad": "Rodzaj lotu: wybierz wartość."}
+  }
+ ],
+ "memo": {
+  "aktywne": [{"wiersz": 2, "tytul": "Kody", "kolor": "yellow"}, {"wiersz": 5, "tytul": "Lista", "kolor": ""}],
+  "zrobione": [{"wiersz": 3, "tytul": "Stara notatka", "data": "2026-10-01"}],
+  "wolny_wiersz": 4,
+  "dodaj": {
+   "title": "Wi-Fi",
+   "message": "hasło w szufladzie",
+   "color": "blue",
+   "wiersz": 4,
+   "komorki": {"#": "3", "title": "Wi-Fi", "message": "hasło w szufladzie", "compleated": "blue"}
+  }
+ },
+ "listy": {
+  "todo_aktywne": ["Zamontuj termostat", "Odkurzyć strych", "Pomaluj płot"],
+  "todo_wolny_wiersz": 4,
+  "tobuy_aktywne": ["Żarówki E27"],
+  "tobuy_wolny_wiersz": 4,
+  "dodaj": {
+   "lista": "To-Do",
+   "text": "Wyczyścić rynny",
+   "prio": "high",
+   "wiersz": 4,
+   "komorki": {"#": "3", "task": "Wyczyścić rynny", "details": "", "compleated": "high"}
+  },
+  "zrobione": {"lista": "To-Do", "wiersz": 3, "text": "Zamontuj termostat", "compleated": "2026-12-20"}
+ },
+ "gielda_wolne_srodki": [
+  {"op": {"mode": "add", "amount": 500, "cur": "PLN", "bank": "alior"}, "wynik": {"row": 3, "before": 2500, "after": 3000, "created": false}},
+  {"op": {"mode": "sub", "amount": 200.5, "cur": "USD", "bank": "saxo"}, "wynik": {"row": 6, "before": 1200.5, "after": 1000, "created": false}},
+  {"op": {"mode": "set", "amount": 75, "cur": "USD", "bank": "okx"}, "wynik": {"row": 8, "before": 50, "after": 75, "created": false}},
+  {
+   "op": {"mode": "add", "amount": 300, "cur": "EUR", "bank": "alior"},
+   "wynik": {"row": 5, "before": 0, "after": 300, "created": true},
+   "wiersz": {"bank": "Alior", "waluta": "eur", "wolne środki": "300"}
+  },
+  {"op": {"mode": "sub", "amount": 10, "cur": "GBP", "bank": "saxo"}, "blad": "Brak wolnych środków GBP w tym banku."},
+  {"op": {"mode": "sub", "amount": 999, "cur": "USD", "bank": "alior"}, "blad": "Nie możesz wypłacić więcej niż saldo"},
+  {"op": {"mode": "add", "amount": 5, "cur": "EUR", "bank": "saxo"}, "blad": "Wolne środki w wierszu 8 liczy formuła"}
+ ],
+ "faktury_status": [
+  {
+   "numer": "06-2026",
+   "ksef": "5260250274-20261215-0A1B2C3D4E5F-01",
+   "termin": "2026-12-29",
+   "zaplacono": "do zapłaty",
+   "faktura": {"numer": "06/2026", "data": "2026-12-15", "termin": "2026-12-29", "zaplacona": false}
+  },
+  {
+   "numer": "05-2026",
+   "ksef": "5260250274-20261114-1122334455AA-02",
+   "termin": "2026-11-28",
+   "zaplacono": "zapłacona",
+   "faktura": {"numer": "05/2026", "data": "2026-11-14", "termin": "2026-11-28", "zaplacona": true}
+  },
+  {"numer": "04-2026", "ksef": "", "termin": "", "zaplacono": ""}
+ ],
+ "kontrahenci": {
+  "kolejnosc": ["Baltic Power Sp. z o.o.", "Ørsted Wind A/S", "Archiwalny Klient"],
+  "baza": [
+   {
+    "name": "Baltic Power Sp. z o.o.",
+    "short_name": "BP",
+    "nip": "5252812340",
+    "project": "Baltic Power",
+    "street": "ul. Jasna 1",
+    "postal_code": "00-013",
+    "city": "Warszawa",
+    "country_code": "PL",
+    "email": "fv@bp.example",
+    "split_payment": true
+   },
+   {"name": "Archiwalny Klient", "country_code": "PL", "notes": "stary", "active": false},
+   {
+    "name": "Ørsted Wind A/S",
+    "short_name": "ORSTED",
+    "vat_ue": "DK27446469",
+    "street": "Kraftværksvej 53",
+    "postal_code": "7000",
+    "city": "Fredericia",
+    "country_code": "DK"
+   }
+  ]
+ },
+ "wskazniki": {"panele": 2, "serie": 2, "flagi": 1, "opis_zaczyna_sie": "## Podsumowanie"},
+ "rozjazdy": [
+  {
+   "id": "todo-status-tekst",
+   "opis": "To-Do: w kolumnie „compleated” stoi tekst, który nie jest datą ani priorytetem (tu „x” przy „Zgłosić stan licznika”). Apps Script traktuje go jak „zrobione”, kontener jak pozycję aktywną (priorytet normal).",
+   "as": {"aktywna": false},
+   "kontener": {"aktywna": true},
+   "stan": "otwarty — do decyzji właściciela",
+   "gdzie": "Code.gs todoParse_ / haft-faktury app/services/dom.py lists()",
+   "test": true
+  },
+  {
+   "id": "firma-przeglad-faktury",
+   "opis": "Kontener: Firma › Przegląd nie czytał zakładki Faktury (brak jej w vault_write.TABS, błąd połknięty), więc „Przychód 2026” pokazywał „—”, a „Ostatnie faktury” były puste.",
+   "stan": "naprawione w kontenerze (vault_write.READ_TABS)",
+   "test": true
+  },
+  {
+   "id": "osobiste-obszar-dokumentu",
+   "opis": "Apps Script: Osobiste › Przegląd, lista „Dokumenty — terminy” podpisywała każdy dokument jako „osobiste”, także firma/samolot. Kontener pokazuje prawdziwy obszar.",
+   "stan": "naprawione w Apps Script (osobisteApi)",
+   "test": true
+  },
+  {
+   "id": "kwoty-separator-tysiecy",
+   "opis": "Kwoty w zł w przeglądach: Apps Script „35910,85 zł” (plnTxt_), kontener „35 910,85 zł”.",
+   "stan": "kosmetyczne, bez zmian",
+   "test": false
+  },
+  {
+   "id": "poczekalnia-lot-meta",
+   "opis": "Karta lotu w poczekalni: kontener pokazuje rodzaj lotu po wartościach domyślnych („Acro · JourneyBook”), Apps Script tylko pola z JSON („JourneyBook”).",
+   "stan": "kosmetyczne, bez zmian",
+   "test": false
+  },
+  {
+   "id": "poczekalnia-tytul-odbiorca",
+   "opis": "Rachunek ze starym polem „odbiorca”: kontener dopisuje nieruchomość w tytule karty („ENERGA · wielkokacka”), Apps Script nie („ENERGA”).",
+   "stan": "kosmetyczne, bez zmian",
+   "test": false
+  },
+  {
+   "id": "poczekalnia-nieznany-typ",
+   "opis": "Nieznany typ: Apps Script dopisuje listę obsługiwanych typów, kontener nie.",
+   "stan": "kosmetyczne, bez zmian",
+   "test": false
+  },
+  {
+   "id": "poczekalnia-faktura-wystawiona",
+   "opis": "Faktura wystawiona z poczekalni: zatwierdza tylko Apps Script; kontener pokazuje ją z ostrzeżeniem (zamierzone).",
+   "stan": "zamierzone",
+   "test": true
+  }
+ ]
+}

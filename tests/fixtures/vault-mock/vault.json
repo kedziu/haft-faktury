@@ -1,0 +1,396 @@
+{
+ "opis": "Wspólna atrapa vault dla testów weryfikacyjnych obu aplikacji (google-vault: tests/verify.test.js, haft-faktury: tests/test_verify.py). Plik identyczny w obu repo — zmieniaj w obu naraz. Dane zmyślone.",
+ "wersja": 1,
+ "today": "2026-12-20",
+ "cell_format": "komórka: tekst | liczba | {date: RRRR-MM-DD} | {time: GG:MM} | {f: formuła, v: wartość, d: tekst wyświetlany} | {v, d}",
+ "spreadsheets": {
+  "1VTjEkj5hRNc_rn6B7opvae1oYmdkMWiT3lz9AhhUrfM": {
+   "name": "vault-dom",
+   "tabs": {
+    "Rachunki": [
+     ["Nieruchomość", "Kontrahent", "Data wystawienia", "Numer faktury", "Kwota", "Opłacone", "Plik"],
+     ["kaszubska-25", "ORLEN", {"date": "2026-12-05"}, "P/1285087/0016/26", 31.2, "DO ZAPŁATY", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/rach0000001/view\";\"PDF\")", "d": "PDF"}],
+     ["wielkokacka", "ENERGA", {"date": "2026-11-28"}, "8976498470/FES/00024", 170.95, "OPŁACONE", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/rach0000002/view\";\"PDF\")", "d": "PDF"}],
+     ["kaszubska-25", "WODKAN", {"date": "2026-10-30"}, "WK/2026/1030", 88.4, "OPŁACONE", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/rach0000003/view\";\"PDF\")", "d": "PDF"}]
+    ],
+    "Umowy i polisy": [
+     ["Obiekt", "Dokument", "Ważne do", "Pozostało", "Plik"],
+     ["kaszubska-25", "Polisa Witawa", {"date": "2027-04-26"}, {"f": "=C2-TODAY()"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/umowa000001/view\";\"PDF\")", "d": "PDF"}],
+     ["wielkokacka", "Umowa gaz", {"date": "2028-01-31"}, {"f": "=C3-TODAY()"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/umowa000002/view\";\"PDF\")", "d": "PDF"}]
+    ],
+    "Auto": [
+     ["Dokument", "Ważne do", "Pozostało", "Plik"],
+     ["OC Berlingo", {"date": "2027-10-04"}, {"f": "=IF(B2=\"\";\"\";B2-TODAY())"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/auto0000001/view\";\"PDF\")", "d": "PDF"}],
+     ["Przegląd Berlingo", {"date": "2027-10-18"}, {"f": "=IF(B3=\"\";\"\";B3-TODAY())"}, ""]
+    ],
+    "To-Do": [
+     ["#", "task", "details", "compleated"],
+     [1, "Wymienić filtr wody", "", {"date": "2026-12-01"}],
+     [2, "Zamontuj termostat", "Vitavia", "high"],
+     ["", "", "", ""],
+     [4, "Pomaluj płot", "", "low"],
+     [5, "Odkurzyć strych", "", ""],
+     [6, "Zgłosić stan licznika", "", "x"]
+    ],
+    "To-Buy": [["#", "item", "details", "compleated"], [1, "Żarówki E27", "4 szt.", ""], [2, "Klej do płytek", "", {"date": "2026-11-15"}]],
+    "Memo": [
+     ["#", "title", "message", "compleated"],
+     [1, "Kody", "**Brama**: 1234", "yellow"],
+     [2, "Stara notatka", "nieaktualne", {"date": "2026-10-01"}],
+     ["", "", "", "pink"],
+     [4, "Lista", "- mleko\n- chleb", ""]
+    ],
+    "Liczniki": [
+     ["Medium", "Obiekt", "Okres od", "Okres do", "Zużycie", "Jednostka", "Oddane do sieci (kWh)", "Magazyn po (kWh)", "Faktura", "Uwagi"],
+     ["Prąd", "kaszubska-25", {"date": "2026-09-01"}, {"date": "2026-10-31"}, 410, "kWh", 120, 830, "P/2026/10/77", ""]
+    ]
+   }
+  },
+  "13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M": {
+   "name": "vault-osobiste",
+   "tabs": {
+    "Zdrowie": [
+     ["", "Data", "Kategoria", "Badanie", "Plik"],
+     ["", {"date": "2026-03-10"}, "badania-lab", "Morfologia", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/zdr00000001/view\";\"PDF\")", "d": "PDF"}],
+     ["", {"date": "2026-09-18"}, "obrazowe", "RTG", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/zdr00000002/view\";\"JPG\")", "d": "JPG"}]
+    ],
+    "Dokumenty": [
+     ["Obszar", "Dokument", "Ważne do", "Pozostało", "Plik"],
+     ["osobiste", "Paszport", {"date": "2027-02-10"}, {"f": "=C2-TODAY()"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/dok00000001/view\";\"PDF\")", "d": "PDF"}],
+     ["firma", "GWO Sea Survival", {"date": "2030-06-13"}, {"f": "=C3-TODAY()"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/dok00000002/view\";\"PDF\")", "d": "PDF"}],
+     ["samolot", "SEP(L) [ SP ]", {"date": "2031-10-31"}, {"f": "=C4-TODAY()"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/dok00000003/view\";\"PDF\")", "d": "PDF"}]
+    ]
+   }
+  },
+  "1Zie1KZGWrYctc_BXBGi_vrAxGLZ-hjm68ibRoDNKk4Y": {
+   "name": "vault-firma",
+   "tabs": {
+    "Faktury": [
+     ["Data wystawienia", "Kontrahent", "Waluta", "Przychód (waluta oryg.)", "Numer", "Plik", "KSeF", "Termin płatności", "Zapłacono"],
+     ["2026-12-15", "Baltic Power", "EUR", 12750, "06-2026", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/fv000000006/view\";\"PDF\")", "d": "PDF"}, "5260250274-20261215-0A1B2C3D4E5F-01", "2026-12-29", "do zapłaty"],
+     ["2026-11-14", "Baltic Power", "EUR", 12750, "05-2026", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/fv000000005/view\";\"PDF\")", "d": "PDF"}, "5260250274-20261114-1122334455AA-02", "2026-11-28", "zapłacona"],
+     ["2026-10-20", "Baltic Power", "EUR", 12750, "04-2026", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/fv000000004/view\";\"PDF\")", "d": "PDF"}, "", "", ""]
+    ],
+    "Podatki": [
+     ["Okres", "ZUS (PLN)", "PIT-28 (PLN)", "VAT (PLN)", "Status", "Plik"],
+     ["2026-09", 2618.87, 6738, 12740.25, "zapłacone", ""],
+     ["2026-10", 2618.87, 2367, 12846.11, "do zapłaty", ""],
+     ["2026-11", 2618.87, 2401, 12900.5, "zapłacone", ""],
+     ["2026-12", 2618.87, 2450, 13010, "", ""],
+     ["2027-01", 2618.87, "", "", "", ""]
+    ],
+    "Faktury kosztowe": [
+     ["Okres", "Kontrahent", "Waluta", "Kwota", "VAT", "Numer", "Plik", "Opłacone"],
+     ["2026-11", "Hotel Gdynia", "PLN", 820, 153.33, "FV 12/2026", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/koszt000001/view\";\"PDF\")", "d": "PDF"}, "OPŁACONE"],
+     ["2026-10", "Ryanair", "EUR", 145, "", "R-1", "", "DO ZAPŁATY"]
+    ]
+   }
+  },
+  "1OKJuov3A4SdlLQ3K-Q7VDmMZQZ7c9PrGfRg6I0sv96Q": {
+   "name": "vault-samolot",
+   "tabs": {
+    "CRS": [
+     ["Data wystawienia", "Numer", "Zakres", "Plik"],
+     [{"date": "2026-01-06"}, "CRS 16/2026", "Airframe, Engine", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/crs00000016/view\";\"PDF\")", "d": "PDF"}],
+     [{"date": "2026-04-02"}, "CRS 17/2026", "Airframe, Engine", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/crs00000017/view\";\"PDF\")", "d": "PDF"}]
+    ],
+    "Ubezpieczenie": [
+     ["Numer polisy", "Ważne do", "Pozostało", "Plik"],
+     ["Polisa SP-AOX 2026 nr 1109456440", {"date": "2027-07-07"}, {"f": "=IF(B2=\"\";\"\";B2-TODAY())"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/ubez0000001/view\";\"PDF\")", "d": "PDF"}]
+    ]
+   }
+  },
+  "1Z2rbyNs2NhdXHNYD6oMsqnlhkoNXmT0bMuaydNW0pIw": {
+   "name": "vault-samolot-logbook",
+   "formats": {"LOGBOOK": {"B": "date", "F": "time", "H": "time", "I": "duration"}},
+   "tabs": {
+    "LOGBOOK": [
+     ["No.", "Date", "Model", "Reg", "Place", "Time", "Place2", "Time2", "Block Time", "LDGs", "Aircraft Cat", "Flight Condition", "Flight Type", "Pilot Function", "Commander Name", "Remarks"],
+     [101, {"date": "2026-11-28"}, {"f": "=VLOOKUP(D2;Settings!G:H;2;0)", "d": "Extra 300"}, "SP-AOX", "EPGD", {"time": "10:00"}, "EPGD", {"time": "10:30"}, {"time": "0:30"}, 1, "SE", "Day", "Acro", "PIC", "Kędzierski Grzegorz", ""],
+     [102, {"date": "2026-12-06"}, {"f": "=VLOOKUP(D3;Settings!G:H;2;0)", "d": "C152"}, "SP-KAD", "EPGD", {"time": "09:15"}, "EPOK", {"time": "10:20"}, {"time": "1:05"}, 2, "SE", "Day", "Local", "PIC", "Kędzierski Grzegorz", ""],
+     [103, "", {"f": "=VLOOKUP(D4;Settings!G:H;2;0)"}],
+     [104, "", {"f": "=VLOOKUP(D5;Settings!G:H;2;0)"}]
+    ],
+    "Settings": [
+     ["Listy"],
+     [""],
+     ["", "Cat", "Cond", "Type", "Func", "", "Model", "Reg"],
+     ["", "SE", "Day", "Acro", "PIC", "", "Extra 300", "SP-AOX"],
+     ["", "ME", "Night", "Local", "Dual", "", "C152", "SP-KAD"],
+     ["", "", "", "Training"]
+    ]
+   }
+  },
+  "1MgWcW-teXm359awBfMzWaYR0x20tRVC_Rnmp_ewLuFw": {
+   "name": "vault-samolot-pot-sp-aox",
+   "formats": {"JourneyBook": {"A": "date", "B": "time", "C": "time", "D": "duration", "G": "duration"}},
+   "tabs": {
+    "JourneyBook": [
+     ["SP-AOX JourneyBook"],
+     ["", "", "", {"f": "=SUM(D5:D212)", "d": "1:00"}],
+     [""],
+     ["Column 1", "dep", "arr", "time", "fuel", "oil", "total Time", "", "notatki"],
+     [{"date": "2026-11-20"}, {"time": "11:00"}, {"time": "11:30"}, {"f": "=C5-B5"}, "", "", {"v": 41.66666666666667, "d": "1000:00"}, "", ""],
+     [{"date": "2026-11-28"}, {"time": "10:00"}, {"time": "10:30"}, {"f": "=C6-B6"}, 20, "", {"f": "=G5+D6"}, "", "x"],
+     ["", "", "", "", "", "", "", "", "stara notatka"]
+    ]
+   }
+  },
+  "1YVfcx87DkbQu17iW3GczCDXclUzTdlCqYip2ek9XObs": {
+   "name": "vault-gielda",
+   "tabs": {
+    "alokacja": [
+     ["Alokacja"],
+     ["", "bank", "waluta", "zainwestowane", "wolne środki"],
+     ["", "Alior", "pln", 10000, 2500],
+     ["", "Alior", "usd", 3000, 400],
+     ["", "Alior Obligacje", "pln", 5000, 0],
+     ["", "Saxo", "usd", 8000, 1200.5],
+     ["", "Saxo", "eur", 1000, {"f": "=1000-D7", "d": "0"}],
+     ["", "OKX", "usd", 500, 50]
+    ]
+   }
+  }
+ },
+ "drive": {
+  "folders": [
+   {"id": "1AUJwfruiF41I4yg2E_TvsnkFU38HsVVR", "name": "vault", "parent": null},
+   {"id": "inbox", "name": "00-inbox", "parent": "1AUJwfruiF41I4yg2E_TvsnkFU38HsVVR"},
+   {"id": "1JzBJnvVCMyCh0aYiD9htTHrlJZ6Yw73k", "name": "99-system", "parent": "1AUJwfruiF41I4yg2E_TvsnkFU38HsVVR"},
+   {"id": "1kPyoC021pecq7jMB5gRIYkWBPPoYwAav", "name": "04-dom", "parent": "1AUJwfruiF41I4yg2E_TvsnkFU38HsVVR"},
+   {"id": "1_JdTLluBWxHurOpHckMkMXUHYgPXVJ9U", "name": "01-osobiste", "parent": "1AUJwfruiF41I4yg2E_TvsnkFU38HsVVR"},
+   {"id": "1bClM8Tde46oDjwWyftRwt1VLNcVEpGk4", "name": "02-firma", "parent": "1AUJwfruiF41I4yg2E_TvsnkFU38HsVVR"},
+   {"id": "1ym5LESkpRbGT5gHsegAIXfJj1Yl3IZEm", "name": "03-samolot", "parent": "1AUJwfruiF41I4yg2E_TvsnkFU38HsVVR"}
+  ],
+  "files": [
+   {
+    "name": "rachunek_energa-grudzien.json",
+    "parent": "inbox",
+    "text": {"typ": "rachunek", "kontrahent": "energa", "nieruchomosc": "Kaszubska-25", "data": "2026-12-10", "numer": "4384902000/FES/00070", "kwota": 40.85}
+   },
+   {"name": "rachunek_energa-grudzien.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "rachunek_energa-grudzien.md",
+    "parent": "inbox",
+    "text": "---\ndescription: Prąd Kaszubska, grudzień\ntags: [rachunek]\n---\n# Rachunek ENERGA\n- okres 11–12"
+   },
+   {
+    "name": "rachunek_duplikat.json",
+    "parent": "inbox",
+    "text": {
+     "typ": "faktura-kosztowa",
+     "kontrahent": "ENERGA",
+     "odbiorca": "Wielkokacka 3",
+     "data": "2026-11-28",
+     "numer": "8976498470/FES/00024",
+     "kwota": "170,95"
+    }
+   },
+   {"name": "rachunek_duplikat.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "rachunek_zla-kwota.json",
+    "parent": "inbox",
+    "text": {"typ": "rachunek", "kontrahent": "ORLEN", "nieruchomosc": "kaszubska-25", "data": "2026-12-11", "numer": "P/1/26", "kwota": "40,85 zł"}
+   },
+   {"name": "rachunek_zla-kwota.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "umowa_witawa-2028.json",
+    "parent": "inbox",
+    "text": {"typ": "polisa", "obiekt": "kaszubska-25", "dokument": "Polisa Witawa", "wazneDo": "2028-04-26", "dataPliku": "2027-04-20"}
+   },
+   {"name": "umowa_witawa-2028.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "auto_przeglad.json",
+    "parent": "inbox",
+    "text": {"typ": "auto", "dokument": "Przegląd Berlingo", "wazneDo": "2028-10-18", "dataPliku": "2027-10-17"}
+   },
+   {"name": "auto_przeglad.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "fv-wystawiona_07-2026.json",
+    "parent": "inbox",
+    "text": {"typ": "faktura-wystawiona", "dataWyst": "2026-12-18", "kontrahent": "Baltic Power", "waluta": "eur", "przychod": 12750, "numer": "07-2026"}
+   },
+   {"name": "fv-wystawiona_07-2026.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "fv-firmowa_hotel.json",
+    "parent": "inbox",
+    "text": {
+     "typ": "faktura-firmowa",
+     "okres": "2026-12",
+     "kontrahent": "Hotel Sopot",
+     "waluta": "pln",
+     "kwota": 640,
+     "vat": 119.67,
+     "numer": "FV 88/12/2026",
+     "dataWyst": "2026-12-12"
+    }
+   },
+   {"name": "fv-firmowa_hotel.pdf", "parent": "inbox", "bytes": "pdf"},
+   {"name": "podatki_2026-12.json", "parent": "inbox", "text": {"typ": "podatki", "okres": "2026-12"}},
+   {"name": "podatki_2026-12.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "zdrowie_usg.json",
+    "parent": "inbox",
+    "text": {
+     "typ": "zdrowie",
+     "data": "2026-12-02",
+     "kategoria": "badania obrazowe",
+     "badanie": "USG jamy brzusznej",
+     "pliki": ["zdrowie_usg_1.jpg", "zdrowie_usg_2.jpg"]
+    }
+   },
+   {"name": "zdrowie_usg_1.jpg", "parent": "inbox", "bytes": "jpg"},
+   {"name": "zdrowie_usg_2.jpg", "parent": "inbox", "bytes": "jpg"},
+   {
+    "name": "certyfikat_bosiet.json",
+    "parent": "inbox",
+    "text": {"typ": "certyfikat", "certyfikat": "BOSIET", "wazneDo": "2030-12-01", "wystawione": "2026-12-01"}
+   },
+   {"name": "certyfikat_bosiet.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "spaox_crs-21.json",
+    "parent": "inbox",
+    "text": {"typ": "sp-aox", "dokument": "CRS", "data": "2026-12-14", "numer": "CRS 21/2026", "opis": "Engine 50h"}
+   },
+   {"name": "spaox_crs-21.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "ubezpieczenie_2027.json",
+    "parent": "inbox",
+    "text": {"typ": "ubezpieczenie", "numer": "Polisa SP-AOX 2027 nr 1109456441", "wazneDo": "2028-07-07", "data": "2027-07-01"}
+   },
+   {"name": "ubezpieczenie_2027.pdf", "parent": "inbox", "bytes": "pdf"},
+   {
+    "name": "licznik_woda.json",
+    "parent": "inbox",
+    "text": {"typ": "licznik", "medium": "woda", "obiekt": "kaszubska-25", "od": "2026-10-01", "do": "2026-11-30", "zuzycie": 7.5, "faktura": "WK/2026/1130"}
+   },
+   {"name": "memo_wifi.json", "parent": "inbox", "text": {"typ": "memo", "title": "Wi-Fi", "message": "hasło w szufladzie", "color": "BLUE"}},
+   {
+    "name": "todo_2026-12-20_rynny.json",
+    "parent": "inbox",
+    "text": "{  \n \"typ\": \"to-do\",  \n \"text\": \"Wyczyścić rynny\",  \n \"prio\": \"HIGH\"  \n}"
+   },
+   {"name": "tobuy_kawa.json", "parent": "inbox", "text": "```json\n{\"typ\": \"tobuy\", \"text\": \"Kawa\", \"details\": \"ziarno 1 kg\"}\n```"},
+   {
+    "name": "lot_2026-12-19.json",
+    "parent": "inbox",
+    "text": {"typ": "lot", "date": "2026-12-19", "reg": "sp-aox", "place": "EPGD", "time": "12:00", "journey": true}
+   },
+   {"name": "lot_zla-data.json", "parent": "inbox", "text": {"typ": "lot", "date": "19.12.2026"}},
+   {"name": "nieznany_typ.json", "parent": "inbox", "text": {"typ": "paragon", "kwota": 10}},
+   {"name": "zepsuty.json", "parent": "inbox", "text": "{\"typ\": \"memo\", "},
+   {"name": "crs_bez-pdf.json", "parent": "inbox", "text": {"typ": "crs", "data": "2026-12-15", "numer": "CRS 22/2026"}},
+   {"name": "crs_wgrywa-sie.json", "parent": "inbox", "ageMin": 1, "text": {"typ": "crs", "data": "2026-12-16", "numer": "CRS 23/2026"}},
+   {"name": "sam-skan.pdf", "parent": "inbox", "bytes": "pdf"},
+   {"name": "instrukcje-poczekalnia.md", "parent": "inbox", "text": "# Instrukcje\nnie jest zestawem"},
+   {
+    "name": "kontrahenci.json",
+    "parent": "1JzBJnvVCMyCh0aYiD9htTHrlJZ6Yw73k",
+    "text": {
+     "generated": "2026-12-20T08:00+01:00",
+     "source": "haft-faktury",
+     "contractors": [
+      {
+       "name": "Baltic Power Sp. z o.o.",
+       "short": "BP",
+       "nip": "5252812340",
+       "vatUe": "",
+       "project": "Baltic Power",
+       "street": "ul. Jasna 1",
+       "postal": "00-013",
+       "city": "Warszawa",
+       "country": "PL",
+       "email": "fv@bp.example",
+       "phone": "",
+       "mpp": true,
+       "notes": "",
+       "active": true,
+       "invoices": 0,
+       "lastInvoice": ""
+      },
+      {
+       "name": "Archiwalny Klient",
+       "short": "",
+       "nip": "",
+       "vatUe": "",
+       "project": "",
+       "street": "",
+       "postal": "",
+       "city": "",
+       "country": "PL",
+       "email": "",
+       "phone": "",
+       "mpp": false,
+       "notes": "stary",
+       "active": false,
+       "invoices": 0,
+       "lastInvoice": ""
+      },
+      {
+       "name": "Ørsted Wind A/S",
+       "short": "ORSTED",
+       "nip": "",
+       "vatUe": "DK27446469",
+       "project": "",
+       "street": "Kraftværksvej 53",
+       "postal": "7000",
+       "city": "Fredericia",
+       "country": "DK",
+       "email": "",
+       "phone": "",
+       "mpp": false,
+       "notes": "",
+       "active": true,
+       "invoices": 0,
+       "lastInvoice": ""
+      }
+     ]
+    }
+   },
+   {
+    "name": "gielda-wskazniki.json",
+    "parent": "1JzBJnvVCMyCh0aYiD9htTHrlJZ6Yw73k",
+    "text": {
+     "generated": "2026-12-20T07:00+01:00",
+     "fetched": "2026-12-20 06:55",
+     "source": "haft-faktury",
+     "flags": ["VIX (Yahoo) (Y:^VIX): skrajna wartość względem własnej historii (percentyl 98)"],
+     "raw": [
+      {
+       "s": "Y:^VIX",
+       "name": "VIX (Yahoo)",
+       "freq": "dzienna",
+       "unit": "pkt",
+       "date": "2026-12-18",
+       "age": 2,
+       "last": 31.4,
+       "ch": {"5": "+4,10", "20": "+9,80", "60": "+12,00", "120": "+10,20"},
+       "pct": 98,
+       "min": 9.1,
+       "max": 82.7,
+       "stale": false
+      },
+      {"s": "DGS10", "name": "Rentowność 10Y", "freq": "dzienna", "unit": "%", "date": "", "last": null}
+     ],
+     "panels": [
+      {
+       "id": "effr_iorb",
+       "title": "EFFR vs IORB – Liquidity Monitor",
+       "date": "2026-12-18",
+       "label": "jeszcze okej",
+       "state": ["pasmo (skala 7/4/2/0 bp): 4–7 bp — jeszcze okej"],
+       "series": [{"n": "IORB − EFFR (bp)", "last": 5.2, "ch": {"5": "-0,40", "20": "-1,10", "60": "-2,00", "120": "-3,10"}}],
+       "table": [["Luka", "5,2 bp"]]
+      },
+      {"id": "stopy", "title": "Stopy", "error": "brak danych"}
+     ]
+    }
+   },
+   {
+    "name": "gielda-wskazniki-opis-2026-12-20.md",
+    "parent": "1JzBJnvVCMyCh0aYiD9htTHrlJZ6Yw73k",
+    "text": "---\ndata: 2026-12-20\n---\n## Podsumowanie\nRynek w trybie ostrożności: VIX powyżej 30, spread kredytowy rośnie."
+   }
+  ]
+ }
+}

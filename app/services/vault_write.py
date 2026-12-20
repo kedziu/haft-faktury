@@ -270,6 +270,21 @@ TABS: dict[str, Tab] = {t.name: t for t in [
         lambda v: f"{norm(v.get('kontrahent'))}|{norm(v.get('numer'))}"),
 ]}
 
+# Zakładki tylko do odczytu (przeglądy): nie ma ich w „＋ Dodaj”, bo faktury sprzedażowe wystawia i zapisuje kontener
+# (gdrive_sync). Układ jak `TABS.Faktury` w Code.gs: data wystawienia jako tekst RRRR-MM-DD (stary nagłówek „Okres”).
+READ_TABS = {t.name: t for t in [
+    Tab("Faktury", "💶", "Firma", FIRMA, ("data wystawienia", "okres"), "desc", lambda v: v.get("dataWyst") or "", [
+        F("dataWyst", "Data wystawienia", ("data wystawienia", "okres"), "date", required=True, as_text=True),
+        F("kontrahent", "Kontrahent", ("kontrahent",), required=True),
+        F("waluta", "Waluta", ("waluta",), "select", required=True, options=("EUR", "PLN", "USD", "GBP"), default="EUR"),
+        F("przychod", "Przychód (waluta oryg.)", ("przychód (waluta oryg.)", "przychód"), "number", required=True),
+        F("numer", "Numer faktury", ("numer",)),
+        F("plik", "Plik", ("plik",), "file"),
+    ], lambda v: ["faktury-wystawione", _year(v["dataWyst"])],
+        lambda v, ext, i, n: f"{v['dataWyst']}_fv_{slug(v['kontrahent'])}_{slug(v.get('numer') or v['dataWyst'])}{ext}",
+        lambda v: f"{v.get('dataWyst')}|{norm(v.get('kontrahent'))}|{norm(v.get('numer'))}"),
+]}
+
 
 # ─────────────────────────── odczyt tabeli ───────────────────────────
 
@@ -305,7 +320,7 @@ def _norm_value(f: F, raw, disp: str):
 
 
 def read_table(name: str, fresh: bool = True) -> Table:
-    t = TABS.get(name)
+    t = TABS.get(name) or READ_TABS.get(name)
     if not t:
         raise VaultError(f"Nieznana zakładka: {name}")
     sid, rng = t.sheet[0], f"{name}!A1:Z3000"
