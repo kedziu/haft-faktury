@@ -11,7 +11,7 @@
 <header class="topbar">
   <a class="logo" href="/pulpit">Haft · Faktury</a>
   {% set path = request.url.path %}
-  {% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors', '/settings')) %}
+  {% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors', '/settings', '/firma')) %}
   <nav>
     <a href="/pulpit" class="{{ 'on' if path.startswith('/pulpit') }}">Pulpit</a>
     <a href="/" class="{{ 'on' if firma }}">Firma</a>
@@ -28,23 +28,28 @@
 {% set qtab = request.query_params.get('tab') %}
 {% if firma %}
 <div class="subnav">
+  <a href="/firma/przeglad" class="{{ 'on' if path == '/firma/przeglad' }}">Przegląd</a>
   <a href="/" class="{{ 'on' if path == '/' or path.startswith('/invoices') }}">Faktury</a>
   <a href="/purchases" class="{{ 'on' if path.startswith('/purchases') }}">Faktury zakupowe</a>
   <a href="/taxes" class="{{ 'on' if path.startswith('/taxes') }}">Podatki</a>
   <a href="/contractors" class="{{ 'on' if path.startswith('/contractors') }}">Kontrahenci</a>
+  <a href="/firma/uprawnienia" class="{{ 'on' if path == '/firma/uprawnienia' }}">Uprawnienia</a>
   <a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">Ustawienia</a>
 </div>
 {% elif path.startswith('/osobiste') %}
 <div class="subnav">
-  {% for k, label in [('dokumenty', 'Dokumenty'), ('zdrowie', 'Zdrowie')] %}<a href="/osobiste?tab={{ k }}" class="{{ 'on' if (qtab or 'dokumenty') == k }}">{{ label }}</a>{% endfor %}
+  <a href="/osobiste/przeglad" class="{{ 'on' if path == '/osobiste/przeglad' }}">Przegląd</a>
+  {% for k, label in [('dokumenty', 'Dokumenty'), ('zdrowie', 'Zdrowie')] %}<a href="/osobiste?tab={{ k }}" class="{{ 'on' if path == '/osobiste' and (qtab or 'dokumenty') == k }}">{{ label }}</a>{% endfor %}
 </div>
 {% elif path.startswith('/dom') %}
 <div class="subnav">
-  {% for k, label in [('rachunki', 'Rachunki'), ('liczniki', 'Liczniki'), ('umowy', 'Umowy i polisy'), ('auto', 'Auto'), ('todo', 'To-Do'), ('tobuy', 'To-Buy')] %}<a href="/dom?tab={{ k }}" class="{{ 'on' if (qtab or 'rachunki') == k }}">{{ label }}</a>{% endfor %}
+  <a href="/dom/przeglad" class="{{ 'on' if path == '/dom/przeglad' }}">Przegląd</a>
+  {% for k, label in [('rachunki', 'Rachunki'), ('liczniki', 'Liczniki'), ('umowy', 'Umowy i polisy'), ('auto', 'Auto'), ('todo', 'To-Do'), ('tobuy', 'To-Buy')] %}<a href="/dom?tab={{ k }}" class="{{ 'on' if path == '/dom' and (qtab or 'rachunki') == k }}">{{ label }}</a>{% endfor %}
 </div>
 {% elif path.startswith('/samolot') %}
 <div class="subnav">
-  {% for k, label in [('przeglad', 'Przegląd'), ('logbook', 'Logbook'), ('pot', 'POT SP-AOX'), ('crs', 'CRS'), ('ubezp', 'Ubezpieczenie')] %}<a href="/samolot?tab={{ k }}" class="{{ 'on' if (qtab or 'przeglad') == k }}">{{ label }}</a>{% endfor %}
+  {% for k, label in [('przeglad', 'Przegląd'), ('logbook', 'Logbook'), ('pot', 'POT SP-AOX'), ('crs', 'CRS'), ('ubezp', 'Ubezpieczenie')] %}<a href="/samolot?tab={{ k }}" class="{{ 'on' if path == '/samolot' and (qtab or 'przeglad') == k }}">{{ label }}</a>{% endfor %}
+  <a href="/samolot/uprawnienia" class="{{ 'on' if path == '/samolot/uprawnienia' }}">Uprawnienia</a>
 </div>
 {% elif path.startswith('/gielda') %}
 <div class="subnav">

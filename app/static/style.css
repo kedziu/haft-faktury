@@ -389,3 +389,6 @@ a.mini { font-size: .78rem; padding: .2rem .6rem; border: 1px solid rgba(0,0,0,.
 .tablewrap { overflow-x: auto; }
 label.drop input[type=file] { padding: .8rem; border-style: dashed; }
 .pcz-note { white-space: pre-line; border-left: 3px solid var(--line); padding-left: .5rem; margin-top: .25rem; }
+.d-ok { background: #2f9e8a; } .d-none { background: var(--line-strong); }
+.kpi.lvl-expired b, .kpi.lvl-urgent b { color: var(--bad); } .kpi.lvl-soon b { color: var(--warn); }
+.ditem .r { font-size: .85rem; white-space: nowrap; }

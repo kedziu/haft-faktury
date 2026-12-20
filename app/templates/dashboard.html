@@ -3,7 +3,9 @@
 {% block title %}Pulpit{% endblock %}
 {% block content %}
 {% macro err(k) %}{% if d.errors and d.errors.get(k) %}<p class="warn-note">Nie udało się wczytać: {{ d.errors[k] }}</p>{% endif %}{% endmacro %}
-<div class="row between"><h1>Pulpit</h1><span><button class="link" id="dash-reset" type="button" title="Przywróć domyślny układ">Resetuj układ</button> <a href="/pulpit" title="Wczytaj ponownie">↻ Odśwież</a></span></div>
+<div class="row between"><h1>Pulpit</h1><span><button class="link" id="dash-cards" type="button" aria-expanded="false" title="Które karty pokazywać">Karty</button> <button class="link" id="dash-reset" type="button" title="Przywróć domyślny układ">Resetuj układ</button> <a href="/pulpit" title="Wczytaj ponownie">↻ Odśwież</a></span></div>
+<div id="dash-cfg" class="card" hidden><b>Karty pulpitu</b> <span class="muted">— ustawienie tej przeglądarki</span><div class="row" id="dash-cfg-list"></div></div>
+{% if d.pcz and d.pcz['items'] %}<div id="pcz-hidden" class="flash warn" hidden>{{ d.pcz['items'] | length }} {{ 'pozycja czeka' if d.pcz['items'] | length == 1 else 'pozycje czekają' if d.pcz['items'] | length < 5 else 'pozycji czeka' }} na zatwierdzenie, a karta „Do zatwierdzenia” jest ukryta. <button class="link" type="button" id="pcz-show">Pokaż kartę</button></div>{% endif %}
 <div class="dash">
 
 {% if d.pcz and d.pcz['items'] or (d.errors and d.errors.get('pcz')) %}
