@@ -19,6 +19,8 @@
   python -m app.cli google-auth-url                            # adres logowania do Google (Drive + Sheets)
   python -m app.cli google-auth-code "http://localhost/?code=…" # zapisuje token po zalogowaniu
   python -m app.cli gdrive-sync [--dry-run]                    # wysyła na Dysk faktury 2026+ (PDF, notatka .md, wiersz w arkuszu)
+  python -m app.cli purchases-to-vault [--year 2026] [--dry-run] # faktury zakupowe KSeF → zakładka Faktury kosztowe
+  python -m app.cli sheet-status                               # KSeF / termin / „Zapłacono” w zakładce Faktury dla faktur 2026+
   python -m app.cli google-check                               # test: czyta arkusz vault-osobiste
 """
 import argparse
@@ -70,6 +72,10 @@ def main(argv=None):
     sub.add_parser("google-check")
     gs = sub.add_parser("gdrive-sync")
     gs.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostałoby zrobione")
+    pv = sub.add_parser("purchases-to-vault", help="faktury zakupowe z KSeF → zakładka Faktury kosztowe (vault-firma)")
+    pv.add_argument("--year", type=int, help="tylko ten rok wystawienia")
+    pv.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostałoby zrobione")
+    sub.add_parser("sheet-status", help="wpisz numer KSeF, termin i status zapłaty w zakładce Faktury (vault-firma)")
     sp = sub.add_parser("set-project")
     sp.add_argument("name_contains")
     sp.add_argument("project")
@@ -382,6 +388,35 @@ def main(argv=None):
         for r in reps:
             print(f"{r.number}: " + ("BŁĄD " + r.error if r.error else "; ".join(r.actions)))
         print(f"Razem: {len(reps)} faktur" + (" (podgląd, nic nie zapisano)" if args.dry_run else ""))
+    elif args.cmd == "purchases-to-vault":
+        from datetime import date as _d
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import PurchaseInvoice
+        from .services import purchase_sheet
+        with SessionLocal() as db:
+            q = select(PurchaseInvoice).order_by(PurchaseInvoice.issue_date)
+            if args.year:
+                q = q.where(PurchaseInvoice.issue_date >= _d(args.year, 1, 1), PurchaseInvoice.issue_date <= _d(args.year, 12, 31))
+            for p in db.scalars(q).all():
+                try:
+                    r = purchase_sheet.write(p, dry_run=args.dry_run)
+                    print(f"{p.issue_date} {p.seller_name} {p.number}: {r['action']} wiersz {r['row']} {sorted(r['cells'])}")
+                except Exception as e:
+                    print(f"{p.issue_date} {p.seller_name} {p.number}: BŁĄD {e}")
+        if args.dry_run:
+            print("(podgląd — nic nie zapisano)")
+    elif args.cmd == "sheet-status":
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import Invoice, InvoiceStatus
+        from .services import sheet_status
+        with SessionLocal() as db:
+            invs = db.scalars(select(Invoice).where(Invoice.status == InvoiceStatus.issued).order_by(Invoice.issue_date)).all()
+            for inv in invs:
+                res = sheet_status.write(inv)
+                if "skipped" not in res or "brak wiersza" in res.get("skipped", ""):
+                    print(f"{inv.number}: {res}")
     elif args.cmd == "google-check":
         from .services import google
         ss = "13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M"  # vault-osobiste

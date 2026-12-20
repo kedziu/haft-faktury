@@ -270,3 +270,7 @@ def sync_in_background(invoice_id: int) -> None:
         inv = db.get(Invoice, invoice_id)
         if inv and eligible(inv) and google.TOKEN_FILE.exists():
             sync_invoice(db, inv)
+            from . import sheet_status   # numer KSeF, termin i status zapłaty w wierszu (dla aplikacji vault)
+            res = sheet_status.write(inv)
+            if res.get("error"):
+                log.warning("sheet status %s: %s", inv.number, res["error"])

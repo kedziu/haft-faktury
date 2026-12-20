@@ -10,6 +10,7 @@
   <a class="btn" href="/purchases">← Lista</a>
   <a class="btn" href="/purchases/{{ p.id }}/xml">XML FA(3)</a>
   <form method="post" action="/purchases/{{ p.id }}/paid" class="inline"><button class="{{ 'btn' if p.paid else 'primary' }}">{{ "Oznacz jako nieopłaconą" if p.paid else "Opłacona" }}</button></form>
+  <form method="post" action="/purchases/{{ p.id }}/vault" class="inline" title="Wiersz w zakładce Faktury kosztowe (vault-firma), widoczny w aplikacji vault"><button class="btn">Zapisz w vault</button></form>
 </div>
 
 <section class="card">
