@@ -172,6 +172,77 @@ def adjust_cash(bank_code: str, cur: str, delta: float) -> dict:
     return out
 
 
+def set_cash(p: dict) -> dict:
+    """Ręczna zmiana wolnych środków (jak stockCashApi): p = {mode: add|sub|set, amount, cur, bank: alior|saxo|okx}.
+    Brak wiersza waluty w banku: wpłata/ustaw tworzy go pod ostatnim wierszem banku, wypłata to błąd.
+    Wypłata nie może zejść poniżej zera; komórka z formułą nie jest ruszana. Weryfikacja odczytem."""
+    mode, cur, bank = _s(p.get("mode")), _s(p.get("cur")).upper(), _s(p.get("bank")).lower()
+    if mode not in ("add", "sub", "set"):
+        raise WriteError("Nieznana operacja.")
+    if not re.match(r"^[A-Z]{3,5}$", cur):
+        raise WriteError("Podaj walutę (np. PLN).")
+    if bank not in CASH_BANK.values():
+        raise WriteError("Podaj bank (Alior, Saxo lub OKX).")
+    if mode == "set":
+        amount = amt(p.get("amount")) if _s(p.get("amount")) else None
+        if amount is None or amount < 0:
+            raise WriteError("Saldo musi być liczbą nie mniejszą od zera.")
+    else:
+        amount = _num(p.get("amount"), "Kwota", True)
+    with _lock:
+        rows = _read("alloc", "A1:G80")
+        found, last, label = None, 0, bank
+        for i, r in enumerate(rows):
+            raw = _s(_cell(rows, i, 1))
+            if i < 2 or not raw or "obligac" in raw.lower() or raw.lower() != bank:
+                continue
+            last, label = i + 1, raw
+            if _s(_cell(rows, i, 2)).upper() == cur:
+                found = i + 1
+                break
+        created = False
+        if found:
+            if _is_formula(_cell(_forms("alloc", f"E{found}:E{found}"), 0, 0)):
+                raise WriteError(f"Wolne środki w wierszu {found} liczy formuła — zmień ją w arkuszu.")
+            before = amt(_cell(rows, found - 1, 4)) or 0.0
+        else:
+            if mode == "sub":
+                raise WriteError(f"Brak wolnych środków {cur} w tym banku.")
+            gid = google.sheet_gid(SHEET_ID, TABS["alloc"])
+            if last:
+                google.sheet_insert_row(SHEET_ID, gid, last)   # nowy wiersz pod ostatnim wierszem banku
+                found = last + 1
+                google.sheet_copy_formulas(SHEET_ID, gid, last, found, 4, 4)   # „zainwestowane”: formuła z wiersza wyżej
+            else:
+                found = max(len(rows), 2) + 1
+            google.sheet_update(SHEET_ID, f"alokacja!B{found}:C{found}", [[label, cur.lower()]], raw=True)
+            before, created = 0.0, True
+        nxt = round(before + amount if mode == "add" else before - amount if mode == "sub" else amount, 8)
+        if nxt < -1e-9:
+            raise WriteError(f"Nie możesz wypłacić więcej niż saldo ({before:g} {cur}).")
+        google.sheet_update(SHEET_ID, f"alokacja!E{found}", [[nxt]], raw=False)
+        back = amt(_cell(_read("alloc", f"E{found}:E{found}"), 0, 0))
+        if back is None or abs(back - nxt) > 1e-6:
+            raise WriteError(f"Weryfikacja zapisu nie powiodła się — wiersz {found} w alokacji.")
+        _invalidate()
+    return {"row": found, "bank": bank, "cur": cur, "before": before, "after": nxt, "created": created}
+
+
+def quote(ticker: str) -> dict:
+    """Sprawdzenie tickera (jak stockQuoteApi, bez tymczasowej zakładki): notowanie z otwartych lub watchlisty."""
+    t = ticker_ok(ticker)
+    for tab, ci, ni, cc, pc in (("open", 3, 2, 4, 7), ("watch", 1, 0, 2, 3)):
+        for r in _read(tab, "A2:H1500", formatted=True):
+            if _s(_cell([r], 0, ci)).upper() == t:
+                price = amt(_cell([r], 0, pc))
+                return {"ticker": t, "status": "ok" if price else "unavailable", "name": _s(_cell([r], 0, ni)),
+                        "cur": _s(_cell([r], 0, cc)).upper(), "price": price,
+                        "source": "otwarte" if tab == "open" else "watchlista"}
+    pair = re.match(r"^CURRENCY:([A-Z]{3,5})([A-Z]{3})$", t)
+    return {"ticker": t, "status": "unknown", "cur": pair.group(2) if pair else "", "name": "", "price": None,
+            "message": "Tickera nie ma w portfelu ani na watchliście — cenę pokaże arkusz po zapisie."}
+
+
 # --- nowa pozycja ---------------------------------------------------------------------------------
 
 def add_position(p: dict) -> dict:

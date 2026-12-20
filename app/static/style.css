@@ -344,3 +344,6 @@ table.list td.ellip { max-width: 22rem; overflow: hidden; text-overflow: ellipsi
 .addform input:not([type=checkbox]), .addform select { font: inherit; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
 dialog .addform { flex-direction: column; align-items: stretch; min-width: 18rem; }
 form.inline { display: inline; }
+.cashbox { margin-top: .6rem; border-top: 1px solid var(--line); padding-top: .4rem; }
+.cashbox summary { cursor: pointer; display: inline-block; list-style: none; }
+.cashbox .addform { padding: .5rem 0 0; }

@@ -27,7 +27,16 @@
     <div class="pie"><div class="pie-c"><svg viewBox="0 0 42 42" class="dn" aria-hidden="true"><g transform="rotate(-90 21 21)"><circle cx="21" cy="21" r="15.9155" fill="none" class="dn-bg" stroke-width="6"/>{% for g in b.segs %}<circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ g.color }}" stroke-opacity="{{ g.op }}" stroke-width="6" pathLength="100" stroke-dasharray="{{ g.dash }}" stroke-dashoffset="{{ g.off }}"><title>{{ g.tip }}</title></circle>{% endfor %}</g></svg></div>
       <div class="pie-b"><ul>{% for c in b.currencies %}<li title="zainwestowane {{ c.inv_txt }} · wolne środki {{ c.cash_txt }}"><i style="background:{{ c.color }}"></i><span class="pn">{{ c.cur }}</span><b class="mono">{{ c.pln_txt }}</b><span class="pp">{{ c.share }}%</span></li>
         <li class="sub">zainwestowane: {{ c.inv_txt }}<br>wolne środki: {{ c.cash_txt }}</li>{% else %}<li class="muted">Brak aktywnych pozycji.</li>{% endfor %}</ul>
-        {% if b.missing %}<div class="warn-note">Brak kursu dla: {{ b.missing | join(', ') }} (pominięte)</div>{% endif %}</div></div></article>
+        {% if b.missing %}<div class="warn-note">Brak kursu dla: {{ b.missing | join(', ') }} (pominięte)</div>{% endif %}</div></div>
+    <details class="cashbox"><summary class="mini">Wolne środki</summary>
+      <form method="post" action="/gielda/cash" class="addform">
+        <input type="hidden" name="bank" value="{{ b.key }}">
+        <label>Operacja<select name="mode"><option value="add">wpłata</option><option value="sub">wypłata</option><option value="set">ustaw saldo</option></select></label>
+        <label>Waluta<input name="cur" list="cash-cur-{{ b.key }}" required maxlength="5" size="5" value="{{ (b.currencies[0].cur if b.currencies else 'PLN') }}"></label>
+        <datalist id="cash-cur-{{ b.key }}">{% for c in b.currencies %}<option value="{{ c.cur }}">{% endfor %}<option>PLN</option><option>USD</option><option>EUR</option></datalist>
+        <label>Kwota<input name="amount" inputmode="decimal" required placeholder="1000,00"></label>
+        <button class="primary">Zapisz</button>
+      </form></details></article>
 {% endfor %}</div>
 {% endif %}
 
@@ -50,7 +59,8 @@
   <label>Data kupna<input type="date" name="date" value="{{ today }}" required></label>
   <label>Bank<select name="bank"><option value="s">Saxo</option><option value="a">Alior</option><option value="x">OKX</option></select></label>
   <label>Nazwa<input name="name" required maxlength="120" placeholder="np. Strategy Inc"></label>
-  <label>Ticker<input name="ticker" required placeholder="NASDAQ:MSTR" pattern="[A-Za-z0-9_]+:[A-Za-z0-9.^_\-]+" title="GIEŁDA:SYMBOL, np. WSE:CDR lub CURRENCY:BTCUSD"></label>
+  <label>Ticker<input name="ticker" id="add-ticker" required placeholder="NASDAQ:MSTR" pattern="[A-Za-z0-9_]+:[A-Za-z0-9.^_\-]+" title="GIEŁDA:SYMBOL, np. WSE:CDR lub CURRENCY:BTCUSD"></label>
+  <button type="button" class="mini" id="quote-btn" title="Sprawdź ticker w portfelu i na watchliście">Sprawdź</button><span id="quote-out" class="muted"></span>
   <label>Waluta<input name="cur" list="cur-list" required maxlength="3" size="4" placeholder="USD"></label>
   <label>Cena kupna<input name="buy" inputmode="decimal" required placeholder="64,74"></label>
   <label>Ilość<input name="qty" inputmode="decimal" required placeholder="200"></label>
@@ -74,6 +84,20 @@
 {% endfor %}{% else %}<tr><td colspan="9" class="empty">Brak otwartych pozycji.</td></tr>{% endfor %}</tbody></table>
 <p class="muted">Kliknij kółko banku przy pozycji z kilkoma transzami, by je rozwinąć; strzałka przy grupie zwija całą grupę. „Zamknij” zapisuje sprzedaż (pełną lub częściową) w zamkniętych i zwiększa wolne środki.</p>
 <script src="/static/openfold.js?v={{ static_v }}"></script>
+<script>
+document.getElementById('quote-btn')?.addEventListener('click', async () => {
+  const f = document.getElementById('add-ticker').form, out = document.getElementById('quote-out');
+  out.textContent = 'Sprawdzam…';
+  try {
+    const q = await (await fetch('/gielda/quote?ticker=' + encodeURIComponent(f.ticker.value))).json();
+    if (q.status === 'error') { out.textContent = q.message; return; }
+    f.ticker.value = q.ticker;
+    if (q.cur && !f.cur.value) f.cur.value = q.cur;
+    if (q.name && !f.name.value) f.name.value = q.name;
+    out.textContent = q.status === 'ok' ? `${q.name || q.ticker}: ${String(q.price).replace('.', ',')} ${q.cur} (z ${q.source})` : (q.message || 'Brak notowania w arkuszu.');
+  } catch (e) { out.textContent = 'Nie udało się sprawdzić tickera.'; }
+});
+</script>
 <dialog id="close-dlg">
   <form method="post" action="/gielda/otwarte/close" class="addform">
     <h3 id="close-title">Zamknij pozycję</h3>

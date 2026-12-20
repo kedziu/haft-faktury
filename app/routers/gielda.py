@@ -1,5 +1,6 @@
 """Giełda: portfel z Google Sheets (odczyt) oraz zapis: nowa pozycja, zamknięcie, watchlista (jak w aplikacji Vault)."""
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 
 from ..auth import require_user
 from ..services import gielda as svc, gielda_write as wr, google
@@ -101,3 +102,24 @@ async def watchlist_add(request: Request):
 async def watchlist_remove(request: Request):
     p = _form(await request.form())
     return _do(request, "watchlist", lambda: wr.watch_remove(p), lambda r: ("Usunięto z watchlisty.", []))
+
+
+@router.post("/cash")
+async def cash(request: Request):
+    """Ręczna zmiana wolnych środków na karcie konta (wpłata, wypłata, ustaw saldo)."""
+    p = {k: v for k, v in (await request.form()).items()}
+    def msg(r):
+        txt = f"Wolne środki {r['bank'].capitalize()} {r['cur']}: {r['before']:,.2f} → {r['after']:,.2f}".replace(",", " ").replace(".", ",")
+        return txt + (" (nowy wiersz w alokacji)." if r["created"] else "."), []
+    return _do(request, "podsumowanie", lambda: wr.set_cash(p), msg)
+
+
+@router.get("/quote")
+def quote(ticker: str = ""):
+    """Sprawdzenie tickera w formularzu: notowanie z portfela lub watchlisty."""
+    try:
+        return JSONResponse(wr.quote(ticker))
+    except wr.WriteError as e:
+        return JSONResponse({"status": "error", "message": str(e)})
+    except Exception as e:
+        return JSONResponse({"status": "error", "message": f"Nie udało się odczytać arkusza: {e}"})
