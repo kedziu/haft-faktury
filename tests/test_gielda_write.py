@@ -178,3 +178,50 @@ def test_pages_render_forms(fk, logged_in):
     assert 'action="/gielda/watchlist/add"' in w and 'action="/gielda/watchlist/remove"' in w and 'name="row" value="2"' in w
     z = c.get("/gielda?tab=zamkniete").text
     assert "Nowa pozycja" not in z and "watchlist/remove" not in z
+
+
+def test_set_cash_modes(fk):
+    r = wr.set_cash({"mode": "add", "amount": "1 000,50", "cur": "usd", "bank": "saxo"})
+    assert r["row"] == 4 and r["before"] == 47000.0 and r["after"] == 48000.5 and not r["created"]
+    assert wr.set_cash({"mode": "sub", "amount": "500", "cur": "PLN", "bank": "alior"})["after"] == 1500.0   # nie „Alior Obligacje”
+    assert wr.set_cash({"mode": "set", "amount": "0", "cur": "PLN", "bank": "alior"})["after"] == 0.0
+    with pytest.raises(wr.WriteError, match="więcej niż saldo"):
+        wr.set_cash({"mode": "sub", "amount": "1", "cur": "PLN", "bank": "alior"})
+    with pytest.raises(wr.WriteError, match="formuła"):
+        wr.set_cash({"mode": "add", "amount": "1", "cur": "BTC", "bank": "okx"})
+    with pytest.raises(wr.WriteError, match="Brak wolnych"):
+        wr.set_cash({"mode": "sub", "amount": "1", "cur": "EUR", "bank": "saxo"})
+    for bad in ({"mode": "x"}, {"bank": "exante"}, {"cur": "1"}, {"amount": "-5"}):
+        with pytest.raises(wr.WriteError):
+            wr.set_cash({"mode": "add", "amount": "1", "cur": "PLN", "bank": "alior", **bad})
+
+
+def test_set_cash_creates_currency_row(fk, monkeypatch):
+    inserted = []
+
+    def insert(sid, gid, index0):
+        inserted.append(index0)
+        fk.grid["alokacja"].insert(index0, [])
+    monkeypatch.setattr(google, "sheet_insert_row", insert)
+    monkeypatch.setattr(google, "sheet_copy_formulas", lambda *a: None)
+    r = wr.set_cash({"mode": "add", "amount": "250", "cur": "eur", "bank": "saxo"})
+    assert inserted == [4] and r["row"] == 5 and r["created"] and r["after"] == 250.0
+    assert fk.grid["alokacja"][4][1:3] == ["Saxo", "eur"] and fk.grid["alokacja"][4][4] == 250.0
+
+
+def test_quote_from_portfolio_and_watchlist(fk):
+    assert wr.quote("nyse:cat") | {} == {"ticker": "NYSE:CAT", "status": "ok", "name": "Caterpilar", "cur": "USD", "price": 575.0, "source": "otwarte"}
+    q = wr.quote("NASDAQ:TSLA")
+    assert q["source"] == "watchlista" and q["price"] == 400.0
+    q = wr.quote("CURRENCY:BTCPLN")
+    assert q["status"] == "unknown" and q["cur"] == "PLN"
+    with pytest.raises(wr.WriteError):
+        wr.quote("CAT")
+
+
+def test_cash_and_quote_routes(fk, logged_in):
+    r = logged_in.post("/gielda/cash", data={"mode": "add", "amount": "10", "cur": "PLN", "bank": "alior"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/gielda?tab=podsumowanie" and fk.grid["alokacja"][2][4] == 2010.0
+    assert logged_in.get("/gielda/quote?ticker=NYSE:CAT").json()["price"] == 575.0
+    assert logged_in.get("/gielda/quote?ticker=zle").json()["status"] == "error"
+    assert 'id="quote-btn"' in logged_in.get("/gielda?tab=otwarte").text

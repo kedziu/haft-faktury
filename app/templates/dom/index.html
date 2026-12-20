@@ -32,11 +32,19 @@
 {% else %}<tr><td colspan="5" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
 
 {% elif tab in ('todo', 'tobuy') %}
-<table class="list"><thead><tr><th>#</th><th>{{ 'Zadanie' if tab == 'todo' else 'Pozycja' }}</th><th>Szczegóły</th><th>Priorytet</th><th>Status</th></tr></thead><tbody>
+<section class="card"><form method="post" action="/dom/list/add" class="row" style="margin:0">
+  <input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="show" value="{{ show }}">
+  <input name="text" required maxlength="200" placeholder="{{ 'Nowe zadanie' if tab == 'todo' else 'Co kupić' }}" style="flex:2;min-width:12em">
+  <input name="details" maxlength="500" placeholder="Szczegóły (opcjonalnie)" style="flex:2;min-width:10em">
+  <select name="prio" title="Priorytet"><option value="normal">normal</option><option value="high">high</option><option value="low">low</option></select>
+  <button>+ Dodaj</button>
+</form></section>
+<table class="list"><thead><tr><th>#</th><th>{{ 'Zadanie' if tab == 'todo' else 'Pozycja' }}</th><th>Szczegóły</th><th>Priorytet</th><th>Status</th><th></th></tr></thead><tbody>
 {% for i in items %}<tr><td>{{ i.n }}</td><td>{{ i.text }}</td><td class="muted">{{ i.details }}</td>
 <td>{% if i.active %}<span class="badge {{ 'bad' if i.priority == 'high' else '' }}">{{ i.priority }}</span>{% endif %}</td>
-<td>{% if i.active %}<span class="badge warn">aktywne</span>{% else %}<span class="badge ok">{{ i.done_raw }}</span>{% endif %}</td></tr>
-{% else %}<tr><td colspan="5" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
+<td>{% if i.active %}<span class="badge warn">aktywne</span>{% else %}<span class="badge ok">{{ i.done_raw }}</span>{% endif %}</td>
+<td class="r"><form method="post" action="/dom/list/{{ 'done' if i.active else 'undo' }}" class="inline"><input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="row" value="{{ i.row }}"><input type="hidden" name="text" value="{{ i.text }}"><input type="hidden" name="show" value="{{ show }}"><button class="mini">{{ ('Kupione ✓' if tab == 'tobuy' else 'Zrobione ✓') if i.active else 'Przywróć' }}</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
 
 {% else %}
 {% if lc %}
@@ -45,6 +53,6 @@
 <div class="lc-grid">{% for c in lc.charts %}<section class="card"><h2 class="lc-h">{{ c.title }}</h2>{{ c.svg | safe }}</section>{% endfor %}</div>
 {% endif %}
 {% endif %}
-<p class="muted">Dane czytane na żywo z arkusza vault-dom w Google (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu). Edycja i dopisywanie nadal w Google / aplikacji vault.</p>
+<p class="muted">Dane czytane na żywo z arkusza vault-dom w Google (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu). To-Do i To-Buy można tu dodawać i odhaczać; pozostałe zakładki edytuje się w Google / aplikacji vault.</p>
 <script src="/static/chipfilter.js"></script>
 {% endblock %}

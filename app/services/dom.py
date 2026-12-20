@@ -1,4 +1,6 @@
-"""Dom (vault-dom w Google Sheets, tylko odczyt): Rachunki, Liczniki, Umowy i polisy, Auto, To-Do, To-Buy."""
+"""Dom (vault-dom w Google Sheets): Rachunki, Liczniki, Umowy i polisy, Auto, To-Do, To-Buy.
+
+Zapis: „Opłacone” w Rachunkach oraz To-Do / To-Buy (dodanie, „Zrobione”, „Przywróć”) — jak w aplikacji vault."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -150,3 +152,24 @@ def list_done(tab: str, row: int, text: str) -> None:
         raise ValueError("Nieznana lista")
     _write_cell(tab, row, ("compleated", "completed", "done", "zrobione"), ("task", "item", text),
                 _date.today().isoformat())
+
+
+def list_undo(tab: str, row: int, text: str) -> None:
+    """To-Do / To-Buy: „Przywróć” czyści datę w compleated (pozycja wraca do aktywnych z priorytetem normal)."""
+    if tab not in ("To-Do", "To-Buy"):
+        raise ValueError("Nieznana lista")
+    _write_cell(tab, row, ("compleated", "completed", "done", "zrobione"), ("task", "item", text), "")
+
+
+def list_add(tab: str, text: str, details: str = "", prio: str = "normal") -> dict:
+    """To-Do / To-Buy: nowa pozycja w pierwszym wolnym wierszu (jak todoAddApi). Aktywny duplikat to błąd."""
+    from . import poczekalnia as pcz
+    typ = {"To-Do": "to-do", "To-Buy": "to-buy"}.get(tab)
+    if not typ:
+        raise ValueError("Nieznana lista")
+    v, errors = pcz.todo_values({"text": text, "details": details, "prio": prio})
+    if errors:
+        raise ValueError(" ".join(errors))
+    if any(_norm(i.text) == _norm(v["text"]) for i in lists(tab, refresh=True) if i.active):
+        raise ValueError(f"„{v['text']}” już jest na liście {tab}.")
+    return pcz.add_to_list(typ, v)
