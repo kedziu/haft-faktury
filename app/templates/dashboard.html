@@ -16,7 +16,7 @@
       {% if i.row and not i.errors %}<div class="m">→ wiersz {{ i.row }}{% if i.file_names %} · plik {{ i.file_names | join(', ') }}{% endif %}</div>{% endif %}
       {% if i.note %}<div class="m pcz-note">{{ i.note }}</div>{% endif %}
       {% for e in i.errors %}<div class="m loss">⚠ {{ e }}</div>{% endfor %}{% for w in i.warnings %}<div class="m">• {{ w }}</div>{% endfor %}</div>
-    <div class="r">{% if i.here and not i.errors %}<form method="post" action="/pulpit/pcz" class="inline"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="action" value="ok"><button class="mini">Zatwierdź ✓</button></form>{% endif %}
+    <div class="r">{% if i.lot and not i.errors %}<a class="btn mini" href="/dodaj/lot?pcz={{ i.id }}">Uzupełnij i zatwierdź →</a>{% endif %}{% if i.here and not i.errors %}<form method="post" action="/pulpit/pcz" class="inline"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="action" value="ok"><button class="mini">Zatwierdź ✓</button></form>{% endif %}
       <form method="post" action="/pulpit/pcz" class="inline" onsubmit="return confirm('Odrzucić? Pliki trafią do 00-inbox/odrzucone.')"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="action" value="no"><button class="mini">Odrzuć</button></form></div></div>
   {% endfor %}{% endif %}
 </section>

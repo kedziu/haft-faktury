@@ -79,7 +79,7 @@ def test_scan_shows_gemini_todo(monkeypatch):
     t = by["todo_2026-12-20_termostat-vitavia"]
     assert t.here and not t.errors and t.title == "Zamontuj termostat na Vitavie" and t.row == 3   # pierwszy wolny wiersz
     assert by["rachunek_x"].here and "Brak pola „data”" in by["rachunek_x"].errors   # rachunek zatwierdzany tutaj
-    assert not by["lot_x"].here and any("aplikacji vault" in w for w in by["lot_x"].warnings)
+    assert by["lot_x"].lot and not by["lot_x"].here and any(w.startswith("Do uzupełnienia:") for w in by["lot_x"].warnings)
     assert by["zly"].errors
 
 
@@ -101,7 +101,7 @@ def test_approve_tobuy_formula_as_text(monkeypatch):
 def test_reject_and_other_types(monkeypatch):
     d = _setup(monkeypatch, [("r.json", '{"typ": "lot", "date": "2026-12-01"}'), ("r.md", "")])
     import pytest
-    with pytest.raises(ValueError, match="aplikacji vault"):
+    with pytest.raises(ValueError, match="✈ Lot"):
         pcz.approve("f0")
     pcz.reject("f0")
     assert d.files["f0"]["parent"] == d.files["f1"]["parent"] == "dir-odrzucone" and not d.updates
