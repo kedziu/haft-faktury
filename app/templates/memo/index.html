@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Memo{% endblock %}
+{% macro swatches(cur, auto_label='A') %}<div class="sw" role="radiogroup" aria-label="Kolor karteczki"><label title="Automatyczny"><input type="radio" name="color" value="" {{ 'checked' if not cur }}><span class="auto">{{ auto_label }}</span></label>{% for c, hex, pl in colors %}<label title="{{ pl }}"><input type="radio" name="color" value="{{ c }}" {{ 'checked' if cur == c }}><span style="background:{{ hex }}"></span></label>{% endfor %}</div>{% endmacro %}
+{% block content %}
+<div class="row between">
+  <h1>Memo</h1>
+  <div class="row"><a href="{{ sheet_url }}" target="_blank" rel="noopener">Arkusz vault-dom ↗</a><a href="?show={{ show }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
+</div>
+<form method="get" class="row" style="margin:0 0 .6rem;flex-wrap:nowrap">
+  <input name="q" value="{{ q }}" placeholder="Szukaj w karteczkach…" style="flex:1;min-width:0;width:auto">
+  <select name="show" onchange="this.form.submit()" style="width:auto"><option value="active" {{ 'selected' if show == 'active' }}>aktywne</option><option value="done" {{ 'selected' if show == 'done' }}>gotowe</option><option value="all" {{ 'selected' if show == 'all' }}>wszystkie</option></select>
+  <button style="width:auto">Szukaj</button>
+</form>
+{% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
+<div class="notes">
+  {% if show != 'done' %}<form method="post" action="/memo/add" class="note-c new n1" style="--rot:0deg">
+    <input type="hidden" name="show" value="{{ show }}">
+    <input name="title" maxlength="100" placeholder="Tytuł nowej karteczki" aria-label="Tytuł">
+    <textarea name="message" maxlength="2000" placeholder="Treść… (Markdown: **pogrubienie**, - lista, # nagłówek)" aria-label="Treść"></textarea>
+    {{ swatches('') }}
+    <div class="nf"><button type="reset" class="mini">Wyczyść</button><button class="mini primary">Dodaj karteczkę</button></div>
+  </form>{% endif %}
+  {% for l in lists %}<div class="note-c special n{{ 4 if l.key == 'todo' else 5 }}" style="--rot:0deg" data-special="{{ l.key }}">
+    <h3>{{ l.title }} <span class="muted" style="font-weight:400">({{ l['items'] | length }})</span></h3>
+    <div class="nm">{% if l['items'] %}<ul class="sl">{% for i in l['items'] %}<li>{% if i.priority == 'high' %}<span class="hi">!</span> {% endif %}{{ i.text }}{% if i.details %}<small>{{ i.details }}</small>{% endif %}</li>{% endfor %}</ul>{% else %}Pusto.{% endif %}</div>
+    <div class="nf"><span>lista z arkusza</span><a class="mini" href="/dom?tab={{ l.key }}">Otwórz →</a></div>
+  </div>{% endfor %}
+  {% for n in notes %}<div class="note-c {{ n.css }}{{ ' done' if n.done }}" style="--rot:{{ n.rot }}deg" data-row="{{ n.row }}">
+    <h3>{% if n.title %}{{ n.title }}{% else %}<span class="muted">(bez tytułu)</span>{% endif %}</h3>
+    <div class="nm md" data-src="{{ n.message }}">{{ n.message }}</div>
+    <div class="nf"><span>{{ ('gotowe ' ~ n.done) if n.done else ('#' ~ (n.n or n.row - 1)) }}</span><span class="acts">
+      <button type="button" class="mini" data-edit title="Edytuj">✎</button>
+      {% if n.done %}<form method="post" action="/memo/undo" class="inline"><input type="hidden" name="row" value="{{ n.row }}"><input type="hidden" name="title" value="{{ n.title }}"><input type="hidden" name="show" value="{{ show }}"><button class="mini">Przywróć</button></form>
+      {% elif has_done %}<form method="post" action="/memo/done" class="inline"><input type="hidden" name="row" value="{{ n.row }}"><input type="hidden" name="title" value="{{ n.title }}"><input type="hidden" name="show" value="{{ show }}"><button class="mini">Gotowe ✓</button></form>{% endif %}
+    </span></div>
+  </div>
+  <form method="post" action="/memo/edit" class="note-c {{ n.css }}" style="--rot:0deg" data-editform data-auto="n{{ n.row % 6 + 1 }}" hidden>
+    <input type="hidden" name="row" value="{{ n.row }}"><input type="hidden" name="old_title" value="{{ n.title }}"><input type="hidden" name="show" value="{{ show }}">
+    <input name="title" maxlength="100" placeholder="Tytuł" value="{{ n.title }}" aria-label="Tytuł">
+    <textarea name="message" maxlength="2000" aria-label="Treść">{{ n.message }}</textarea>
+    {% if not n.done %}{{ swatches(n.color) }}{% endif %}
+    <div class="nf"><button type="button" class="mini" data-cancel>Anuluj</button><button class="mini primary">Zapisz</button></div>
+  </form>{% endfor %}
+</div>
+{% if not notes %}<p class="empty">{{ 'Brak karteczek w tym widoku.' if total else 'Brak karteczek — dodaj pierwszą powyżej.' }}</p>{% endif %}
+<p class="muted">Karteczki z zakładki „Memo” w arkuszu vault-dom (to samo co widok Memo w aplikacji vault). Kliknij karteczkę, aby ją powiększyć; „✎” edytuje, „Gotowe ✓” wpisuje dzisiejszą datę.</p>
+<script src="/static/md.js?v={{ static_v }}"></script>
+<script src="/static/memo.js?v={{ static_v }}"></script>
+{% endblock %}

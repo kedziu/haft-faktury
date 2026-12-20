@@ -15,6 +15,7 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 - **XML FA(3)** do pobrania dla wystawionej faktury (wersja robocza do walidacji z XSD).
 - Wystawionych faktur nie można edytować ani usuwać.
 - **Dom › To-Do / To-Buy**: dodawanie (priorytet low/normal/high, pierwszy wolny wiersz, aktywny duplikat to błąd), „Zrobione ✓” i „Przywróć” — jak w aplikacji vault.
+- **Memo** (`/memo`, `app/services/memo.py`): karteczki z zakładki „Memo” w vault-dom — dodawanie, edycja, kolory, „Gotowe ✓” / „Przywróć”, Markdown (`static/md.js` = `md()` z aplikacji vault), powiększenie po kliknięciu, karteczki list To-Do/To-Buy.
 - **Giełda**: ręczna zmiana wolnych środków na karcie konta (wpłata, wypłata, ustaw saldo; brakująca waluta tworzy wiersz w `alokacja`) i „Sprawdź” ticker w formularzu nowej pozycji (notowanie z otwartych / watchlisty).
 - **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,
   ta sama skrzynka co w aplikacji vault (Apps Script). To-Do i To-Buy zatwierdzane tutaj (zapis jak `todoAddApi`, potem
