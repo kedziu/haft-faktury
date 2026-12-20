@@ -457,10 +457,10 @@
  "rozjazdy": [
   {
    "id": "todo-status-tekst",
-   "opis": "To-Do: w kolumnie „compleated” stoi tekst, który nie jest datą ani priorytetem (tu „x” przy „Zgłosić stan licznika”). Apps Script traktuje go jak „zrobione”, kontener jak pozycję aktywną (priorytet normal).",
+   "opis": "To-Do: w kolumnie „compleated” stoi tekst, który nie jest datą ani priorytetem (tu „x” przy „Zgłosić stan licznika”). Obie aplikacje traktują go jak „zrobione” (decyzja właściciela 2026-12-20; wcześniej kontener pokazywał pozycję jako aktywną).",
    "as": {"aktywna": false},
-   "kontener": {"aktywna": true},
-   "stan": "otwarty — do decyzji właściciela",
+   "kontener": {"aktywna": false},
+   "stan": "naprawiony w kontenerze (2026-12-20)",
    "gdzie": "Code.gs todoParse_ / haft-faktury app/services/dom.py lists()",
    "test": true
   },

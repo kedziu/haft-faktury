@@ -56,7 +56,7 @@ class ListItem:
 
     @property
     def active(self) -> bool:
-        return self.done is None
+        return self.done is None and not self.done_raw
 
 
 def bills(refresh: bool = False) -> list[Bill]:
@@ -91,7 +91,8 @@ def docs(tab: str, refresh: bool = False) -> list[DocRow]:
 
 
 def lists(tab: str, refresh: bool = False) -> list[ListItem]:
-    """To-Do / To-Buy: w kolumnie compleated data = zrobione, low/normal/high = aktywne z priorytetem."""
+    """To-Do / To-Buy: w kolumnie compleated low/normal/high (lub pusta) = aktywne z priorytetem, każdy inny
+    tekst (data, „x”, „ok”…) = zrobione — jak `todoParse_` w Apps Script."""
     shown, _ = _table(tab, refresh, SHEET_ID)
     out = []
     for i, s in enumerate(shown, start=2):
@@ -100,8 +101,8 @@ def lists(tab: str, refresh: bool = False) -> list[ListItem]:
             continue
         c = _get(s, "compleated", "completed", "done", "zrobione")
         d = parse_date(c)
-        prio = PRIORITIES.get(c.lower(), "normal")
-        out.append(ListItem(_get(s, "#"), text, _get(s, "details"), d, c if d else "", prio, i))
+        prio = PRIORITIES.get(c.lower())
+        out.append(ListItem(_get(s, "#"), text, _get(s, "details"), d, "" if prio else c, prio or "normal", i))
     out.sort(key=lambda i: (not i.active, PRIO_ORDER[i.priority] if i.active else 0, i.done and -i.done.toordinal() or 0))
     return out
 
