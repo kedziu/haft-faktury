@@ -5,7 +5,7 @@
   if (!grid) return;
   var cards = [].slice.call(grid.querySelectorAll('.pan'));
   var st; try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { st = {}; }
-  st.order = st.order || []; st.w = st.w || {}; st.h = st.h || {};
+  st.order = st.order || []; st.w = st.w || {}; st.h = st.h || {}; st.hidden = st.hidden || [];
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
   cards.forEach(function (c) {          // treść pod nagłówkiem do przewijanego pojemnika
@@ -27,7 +27,10 @@
       var w = st.w[c.dataset.k], h = st.h[c.dataset.k];
       c.style.gridColumn = w ? 'span ' + w : '';
       c.style.height = h ? h + 'px' : ''; c.classList.toggle('hasH', !!h);
+      c.hidden = st.hidden.indexOf(c.dataset.k) >= 0;
     });
+    var ph = document.getElementById('pcz-hidden');   // coś czeka, a karta poczekalni ukryta → pasek nad pulpitem
+    if (ph) ph.hidden = st.hidden.indexOf('pcz') < 0;
   }
   function order() { return [].map.call(grid.querySelectorAll('.pan'), function (c) { return c.dataset.k; }); }
 
@@ -69,7 +72,27 @@
     });
     el.addEventListener('dblclick', function () { delete st.h[c.dataset.k]; c.style.height = ''; c.classList.remove('hasH'); save(); });
   }
+  function title(c) { var h = c.querySelector('h2'); return h ? h.textContent.trim() : c.dataset.k; }
+  function toggle(k, show) {
+    st.hidden = st.hidden.filter(function (x) { return x !== k; });
+    if (!show) st.hidden.push(k);
+    save(); apply(); cfg();
+  }
+  function cfg() {   // „Karty”: przełącznik na każdą kartę (jak Ustawienia → Karty pulpitu w aplikacji vault)
+    var box = document.getElementById('dash-cfg-list'); if (!box) return;
+    box.innerHTML = '';
+    cards.forEach(function (c) {
+      var l = document.createElement('label'); l.className = 'check';
+      var i = document.createElement('input'); i.type = 'checkbox'; i.checked = st.hidden.indexOf(c.dataset.k) < 0;
+      i.addEventListener('change', function () { toggle(c.dataset.k, i.checked); });
+      l.appendChild(i); l.appendChild(document.createTextNode(' ' + title(c))); box.appendChild(l);
+    });
+  }
+  var btn = document.getElementById('dash-cards'), panel = document.getElementById('dash-cfg');
+  if (btn && panel) btn.addEventListener('click', function () { panel.hidden = !panel.hidden; btn.setAttribute('aria-expanded', String(!panel.hidden)); cfg(); });
+  var show = document.getElementById('pcz-show');
+  if (show) show.addEventListener('click', function () { toggle('pcz', true); });
   var reset = document.getElementById('dash-reset');
-  if (reset) reset.addEventListener('click', function () { st = { order: [], w: {}, h: {} }; save(); location.reload(); });
+  if (reset) reset.addEventListener('click', function () { st = { order: [], w: {}, h: {}, hidden: [] }; save(); location.reload(); });
   apply();
 })();

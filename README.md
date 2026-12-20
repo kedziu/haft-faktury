@@ -29,6 +29,10 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   (kolumny po nagłówkach w wierszu „Column 1”, „time” i „total Time” formułami). Listy z `Settings` (B4:H), wartości domyślne
   (SE, Day, dowódca; SP-AOX → Acro), duplikat = data + rejestracja + start. Weryfikacja odczytem, przy błędzie wpisane komórki
   są czyszczone. Lot z poczekalni: „Uzupełnij i zatwierdź →” na karcie otwiera ten formularz z wartościami od agenta.
+- **Przeglądy** (`/dom/przeglad`, `/firma/przeglad`, `/osobiste/przeglad`, `app/services/overview.py` — port `domApi`,
+  `firmaOverviewApi`, `osobisteApi`): kafelki i listy jak „📊 Przegląd” w aplikacji vault. **Uprawnienia** (`/samolot/uprawnienia`,
+  `/firma/uprawnienia`): Dokumenty z obszarem samolot / firma. **Pulpit › Karty**: ukrywanie kart (w tej przeglądarce);
+  ukryta karta „Do zatwierdzenia”, gdy coś czeka, daje pasek z „Pokaż kartę”.
 - **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,
   ta sama skrzynka co w aplikacji vault (Apps Script). Zatwierdzane tutaj: To-Do i To-Buy (jak `todoAddApi`), typy z plikiem
   (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie — przez silnik „＋ Dodaj”, notatka
