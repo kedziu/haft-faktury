@@ -9,7 +9,8 @@ Kontener zatwierdza (jak `pczApproveApi` w Apps Script):
 - typy z plikiem (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie) przez silnik
   „＋ Dodaj” (`vault_write`: plan → upload → wiersz → weryfikacja); notatka `<baza>.md` trafia obok zapisanego PDF,
 - memo (`memo.add`) i licznik (`liczniki.add`).
-Loty i faktury wystawione nadal zatwierdza się w aplikacji vault; odrzucić można każdy zestaw.
+- lot: formularz „＋ Dodaj → ✈ Lot” z wartościami od agenta (braki do uzupełnienia), zapis przez `flight_write`.
+Faktury wystawione nadal zatwierdza się w aplikacji vault; odrzucić można każdy zestaw.
 """
 from __future__ import annotations
 
@@ -52,8 +53,7 @@ TAB_TYPES = {
     "ubezpieczenie": ("Ubezpieczenie", ("numer", "wazneDo", "dataPliku"), ("numer", "wazneDo")),
 }
 LICZNIK_KEYS = ("medium", "obiekt", "od", "do", "zuzycie", "jednostka", "oddane", "magazynPo", "faktura", "uwagi")
-AS_ONLY = {"lot": "Lot zatwierdzasz w aplikacji vault (Przeglądaj → Logbook, tam można uzupełnić braki).",
-           "faktura-wystawiona": "Fakturę wystawioną zatwierdzasz w aplikacji vault."}
+AS_ONLY = {"faktura-wystawiona": "Fakturę wystawioną zatwierdzasz w aplikacji vault."}
 MIME = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png"}
 WAIT_MIN = 5          # JSON z brakującym załącznikiem czeka tyle minut na plik, potem jest błędem
 NOTE_MAX = 400
@@ -78,6 +78,7 @@ class Item:
     note: str = ""
     file_names: list = field(default_factory=list)
     amount: str = ""
+    lot: bool = False   # lot: zatwierdzenie w formularzu Dodaj → ✈ Lot
 
 
 # --- czyste (testowalne) -------------------------------------------------------------------------
@@ -363,6 +364,8 @@ def _item(f: dict, names: dict) -> Item:
         v, errs = todo_values(doc)
         it.title, it.meta, it.prio, it.errors, it.here = v["text"] or base, v["details"], v["prio"], errs, True
         return it
+    if typ == "lot":
+        return _lot_item(it, doc, names)
     if typ in AS_ONLY:
         it.title = _s(doc.get("text") or doc.get("title") or doc.get("opis") or doc.get("dokument") or doc.get("kontrahent")) or base
         missing = [n for n in files_of(doc, base, typ) if n not in names]
@@ -405,6 +408,62 @@ def _item(f: dict, names: dict) -> Item:
     p = vault_write.plan(TAB_TYPES[typ][0], v, [{"name": n, "mime": MIME[_ext(n)]} for n in files], fresh=False)
     it.errors, it.warnings, it.row, it.file_names = p["errors"], p["warnings"], p["row"], p["file_names"]
     return it
+
+
+def _lot_item(it: Item, doc: dict, names: dict) -> Item:
+    """Lot: na karcie podsumowanie i braki; zatwierdzenie w formularzu „＋ Dodaj → ✈ Lot” (uzupełnianie braków)."""
+    from . import flight_write
+    form = flight_write.from_inbox(doc)
+    it.lot = True
+    it.title = " · ".join(x for x in (form["date"], form["reg"], form["place"] + (f"→{form['place2']}" if form["place2"] and form["place2"] != form["place"] else "")) if x) or it.base
+    it.meta = " · ".join(x for x in (f"{form['time']}–{form['time2']}" if form["time"] and form["time2"] else "", form["type"], form["func"],
+                                    "JourneyBook" if form["journey"] else "") if x)
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", form["date"]):
+        it.errors = ["„date” musi mieć format RRRR-MM-DD"]
+        return it
+    miss = flight_write.missing(form)
+    if miss:
+        it.warnings.append("Do uzupełnienia: " + ", ".join(miss))
+    md = names.get(it.base + ".md")
+    if md:
+        try:
+            it.note = note_text(google.drive_text(md["id"], md.get("mimeType", "")))
+        except Exception:   # noqa: BLE001
+            pass
+    return it
+
+
+def lot(item_id: str) -> dict:
+    """Zestaw „lot” do formularza: wartości od agenta (z domyślnymi), braki, notatka."""
+    from . import flight_write
+    _, j, group = _set(item_id)
+    doc, errs = parse(google.drive_text(j["id"], j.get("mimeType", "")))
+    if errs:
+        raise ValueError(errs[0])
+    if type_key(doc.get("typ")) != "lot":
+        raise ValueError("To nie jest zestaw „lot”.")
+    form = flight_write.from_inbox(doc)
+    md = next((f for f in group if f["name"].lower().endswith(".md")), None)
+    note = ""
+    if md:
+        try:
+            note = note_text(google.drive_text(md["id"], md.get("mimeType", "")))
+        except Exception:   # noqa: BLE001
+            pass
+    return {"id": item_id, "base": base_name(j["name"]), "values": form, "missing": flight_write.missing(form), "note": note}
+
+
+def approve_lot(item_id: str, values: dict) -> dict:
+    """Lot z poczekalni zatwierdzony wartościami z formularza (po poprawkach): zapis, potem `przetworzone`.
+    Błąd zapisu zostawia zestaw w poczekalni."""
+    from . import flight_write
+    folder, j, group = _set(item_id)
+    doc, errs = parse(google.drive_text(j["id"], j.get("mimeType", "")))
+    if errs or type_key((doc or {}).get("typ")) != "lot":
+        raise ValueError("To nie jest zestaw „lot”.")
+    res = flight_write.commit(values)
+    _move(folder, DONE, group)
+    return res
 
 
 def _age_min(f: dict) -> float:
@@ -456,6 +515,8 @@ def approve(item_id: str) -> dict:
         if errs:
             raise ValueError(errs[0])
         res = add_to_list(typ, v)
+    elif typ == "lot":
+        raise ValueError("Lot zatwierdzasz w „＋ Dodaj → ✈ Lot” (tam można uzupełnić braki).")
     elif typ in TAB_TYPES or typ in ("memo", "licznik"):
         res = _approve_other(doc, j, group)
     else:

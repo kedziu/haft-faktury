@@ -24,11 +24,16 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   nagłówki, foldery i nazwy plików jak `TABS` w `Code.gs` (zmiana tam = zmiana tu). Zapis: plan → zgoda → upload do folderu
   obszaru (podfoldery zakładane w locie) → wiersz (miejsce wg sortowania, format z sąsiada, link `HYPERLINK` z `,` albo `;`)
   → weryfikacja odczytem; przy błędzie wgrany plik idzie do kosza. Odnowienia dokumentów i uzupełnianie pustych komórek jak w vault.
+- **＋ Dodaj → ✈ Lot** (`/dodaj/lot`, `app/services/flight_write.py` — port `flightPlan_`/`flightCommitApi`): lot na koniec
+  LOGBOOK (pierwszy wiersz po ostatnim z datą; „No.” i „Model” zostają, data/godziny jako liczby), dla SP-AOX także JourneyBook
+  (kolumny po nagłówkach w wierszu „Column 1”, „time” i „total Time” formułami). Listy z `Settings` (B4:H), wartości domyślne
+  (SE, Day, dowódca; SP-AOX → Acro), duplikat = data + rejestracja + start. Weryfikacja odczytem, przy błędzie wpisane komórki
+  są czyszczone. Lot z poczekalni: „Uzupełnij i zatwierdź →” na karcie otwiera ten formularz z wartościami od agenta.
 - **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,
   ta sama skrzynka co w aplikacji vault (Apps Script). Zatwierdzane tutaj: To-Do i To-Buy (jak `todoAddApi`), typy z plikiem
   (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie — przez silnik „＋ Dodaj”, notatka
-  `<baza>.md` kopiowana obok zapisanego PDF), memo i licznik (`liczniki.add`). Walidacja i dawne typy (`sp-aox`, `certyfikat`…)
-  jak `pczValidate_`/`pczLegacy_`. Loty i faktury wystawione zatwierdza się w Apps Script. Po zapisie zestaw idzie do
+  `<baza>.md` kopiowana obok zapisanego PDF), memo i licznik (`liczniki.add`), lot (formularz „✈ Lot” z uzupełnianiem braków). Walidacja i dawne typy (`sp-aox`,
+  `certyfikat`…) jak `pczValidate_`/`pczLegacy_`. Faktury wystawione zatwierdza się w Apps Script. Po zapisie zestaw idzie do
   `00-inbox/przetworzone`, „Odrzuć” → `00-inbox/odrzucone`.
 
 ## Faza 2 — KSeF

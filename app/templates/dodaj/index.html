@@ -5,6 +5,7 @@
 <div class="addtabs">
   {% for area, tabs in groups %}<div class="row"><span class="muted" style="min-width:4.5rem">{{ area }}</span>
     {% for t in tabs %}<a class="chip{{ ' on' if t.name == tab }}" href="/dodaj?tab={{ t.name | urlencode }}">{{ t.icon }} {{ t.name }}</a>{% endfor %}
+    {% if area == 'Samolot' %}<a class="chip{{ ' on' if tab == '✈ Lot' }}" href="/dodaj/lot">✈ Lot</a>{% endif %}
   </div>{% endfor %}
 </div>
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
