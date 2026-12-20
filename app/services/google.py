@@ -341,6 +341,15 @@ def drive_text(file_id: str, mime: str = "") -> str:
     return r.content.decode("utf-8", errors="replace")
 
 
+def drive_bytes(file_id: str) -> bytes:
+    """Zawartość pliku z Dysku (np. PDF z poczekalni)."""
+    r = requests.get(f"https://www.googleapis.com/drive/v3/files/{file_id}", params={"alt": "media"},
+                     headers={"Authorization": f"Bearer {access_token()}"}, timeout=TIMEOUT)
+    if r.status_code != 200:
+        raise GoogleError(f"Google API {r.status_code}: {r.text[:300]}")
+    return r.content
+
+
 def drive_children(parent: str) -> list[dict]:
     """Pliki i foldery bezpośrednio w folderze (poza koszem), bez cache — poczekalnia musi widzieć stan na teraz."""
     out, token = [], None

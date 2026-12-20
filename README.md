@@ -25,8 +25,11 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   obszaru (podfoldery zakładane w locie) → wiersz (miejsce wg sortowania, format z sąsiada, link `HYPERLINK` z `,` albo `;`)
   → weryfikacja odczytem; przy błędzie wgrany plik idzie do kosza. Odnowienia dokumentów i uzupełnianie pustych komórek jak w vault.
 - **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,
-  ta sama skrzynka co w aplikacji vault (Apps Script). To-Do i To-Buy zatwierdzane tutaj (zapis jak `todoAddApi`, potem
-  `00-inbox/przetworzone`); pozostałe typy tylko widoczne (zatwierdza się je w Apps Script). „Odrzuć” → `00-inbox/odrzucone`.
+  ta sama skrzynka co w aplikacji vault (Apps Script). Zatwierdzane tutaj: To-Do i To-Buy (jak `todoAddApi`), typy z plikiem
+  (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie — przez silnik „＋ Dodaj”, notatka
+  `<baza>.md` kopiowana obok zapisanego PDF), memo i licznik (`liczniki.add`). Walidacja i dawne typy (`sp-aox`, `certyfikat`…)
+  jak `pczValidate_`/`pczLegacy_`. Loty i faktury wystawione zatwierdza się w Apps Script. Po zapisie zestaw idzie do
+  `00-inbox/przetworzone`, „Odrzuć” → `00-inbox/odrzucone`.
 
 ## Faza 2 — KSeF
 

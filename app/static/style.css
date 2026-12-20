@@ -388,3 +388,4 @@ a.mini { font-size: .78rem; padding: .2rem .6rem; border: 1px solid rgba(0,0,0,.
 .plan-t tr.new td { background: var(--ok-bg); font-weight: 500; }
 .tablewrap { overflow-x: auto; }
 label.drop input[type=file] { padding: .8rem; border-style: dashed; }
+.pcz-note { white-space: pre-line; border-left: 3px solid var(--line); padding-left: .5rem; margin-top: .25rem; }

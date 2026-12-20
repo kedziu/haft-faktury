@@ -4,15 +4,20 @@ To ta sama skrzynka, którą obsługuje aplikacja vault (Apps Script, `src/Pocze
 z pola `pliki`, domyślnie `<baza>.pdf`, + opcjonalna notatka `<baza>.md`). Nic nie trafia do arkusza bez zgody:
 „Zatwierdź ✓” zapisuje wpis i przenosi zestaw do `00-inbox/przetworzone`, „Odrzuć” — do `00-inbox/odrzucone` (nic się nie kasuje).
 
-Kontener zatwierdza To-Do i To-Buy (zapis jak `todoAddApi` w Apps Script: pierwszy wiersz bez treści, priorytet w kolumnie
-„compleated”, „#” tylko gdy pusty, weryfikacja świeżym odczytem). Pozostałe typy (rachunki, faktury, dokumenty, loty, memo…)
-pokazujemy z informacją, że zatwierdza się je w aplikacji vault; odrzucić można każdy.
+Kontener zatwierdza (jak `pczApproveApi` w Apps Script):
+- To-Do i To-Buy (zapis jak `todoAddApi`: pierwszy wiersz bez treści, priorytet w „compleated”, „#” tylko gdy pusty),
+- typy z plikiem (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie) przez silnik
+  „＋ Dodaj” (`vault_write`: plan → upload → wiersz → weryfikacja); notatka `<baza>.md` trafia obok zapisanego PDF,
+- memo (`memo.add`) i licznik (`liczniki.add`).
+Loty i faktury wystawione nadal zatwierdza się w aplikacji vault; odrzucić można każdy zestaw.
 """
 from __future__ import annotations
 
 import json
 import re
 from dataclasses import dataclass, field
+
+from datetime import datetime, timezone
 
 from . import google
 from .dom import SHEET_ID as DOM_ID
@@ -33,6 +38,25 @@ ALIASES = {"liczniki": "licznik", "odczyt": "licznik", "zuzycie": "licznik", "fl
            "podatek": "podatki", "faktura-kosztowa-firma": "faktura-firmowa", "faktura-firmy": "faktura-firmowa"}
 WITH_FILES = {"rachunek", "umowa", "auto", "faktura-wystawiona", "faktura-firmowa", "podatki", "zdrowie", "dokument", "crs",
               "ubezpieczenie", "sp-aox", "certyfikat", "uprawnienie", "licencja"}
+# typy zapisywane przez silnik „＋ Dodaj”: typ → (zakładka, pola JSON, wymagane) — jak PCZ.TYPES (kind tab) w Apps Script
+TAB_TYPES = {
+    "rachunek": ("Rachunki", ("nieruchomosc", "kontrahent", "odbiorca", "data", "numer", "kwota", "oplacone"), ("kontrahent", "data", "numer", "kwota")),
+    "umowa": ("Umowy i polisy", ("obiekt", "dokument", "wazneDo", "dataPliku"), ("obiekt", "dokument", "wazneDo")),
+    "auto": ("Auto", ("dokument", "wazneDo", "dataPliku"), ("dokument", "wazneDo")),
+    "faktura-firmowa": ("Faktury kosztowe", ("okres", "kontrahent", "waluta", "kwota", "vat", "numer", "dataWyst", "oplacone"),
+                        ("okres", "kontrahent", "waluta", "kwota", "numer", "dataWyst")),
+    "podatki": ("Podatki", ("okres", "zus", "pit", "vat", "status"), ("okres",)),
+    "zdrowie": ("Zdrowie", ("data", "kategoria", "badanie"), ("data", "kategoria", "badanie")),
+    "dokument": ("Dokumenty", ("obszar", "nazwa", "wazneDo", "dataPliku"), ("nazwa", "wazneDo")),
+    "crs": ("CRS", ("data", "numer", "zakres"), ("data", "numer")),
+    "ubezpieczenie": ("Ubezpieczenie", ("numer", "wazneDo", "dataPliku"), ("numer", "wazneDo")),
+}
+LICZNIK_KEYS = ("medium", "obiekt", "od", "do", "zuzycie", "jednostka", "oddane", "magazynPo", "faktura", "uwagi")
+AS_ONLY = {"lot": "Lot zatwierdzasz w aplikacji vault (Przeglądaj → Logbook, tam można uzupełnić braki).",
+           "faktura-wystawiona": "Fakturę wystawioną zatwierdzasz w aplikacji vault."}
+MIME = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png"}
+WAIT_MIN = 5          # JSON z brakującym załącznikiem czeka tyle minut na plik, potem jest błędem
+NOTE_MAX = 400
 PRIOS = ("low", "normal", "high")
 DONE_HEADERS = ("compleated", "completed", "done", "zrobione")
 MAX_TEXT, MAX_DETAILS = 200, 500
@@ -49,8 +73,11 @@ class Item:
     prio: str = ""
     errors: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
-    here: bool = False   # zatwierdzane w kontenerze (To-Do / To-Buy)
+    here: bool = False   # zatwierdzane w kontenerze
     row: int | None = None
+    note: str = ""
+    file_names: list = field(default_factory=list)
+    amount: str = ""
 
 
 # --- czyste (testowalne) -------------------------------------------------------------------------
@@ -77,6 +104,140 @@ def parse(text: str) -> tuple[dict | None, list[str]]:
 def type_key(typ) -> str:
     k = str(typ or "").strip().lower().replace("_", "-")
     return k if k in LABELS else ALIASES.get(k, k)
+
+
+def legacy(doc: dict) -> dict:
+    """Dawne typy (jak pczLegacy_): certyfikat/uprawnienie/licencja → dokument z obszarem, sp-aox → crs / ubezpieczenie."""
+    k = _s(doc.get("typ")).lower().replace("_", "-")
+    if re.match(r"^(certyfikat|certyfikaty|uprawnienie|uprawnienia|licencja|licencje)$", k):
+        d, cert = dict(doc), k.startswith("certyfik")
+        d["typ"] = "dokument"
+        d.setdefault("obszar", "firma" if cert else "samolot")
+        if not d.get("nazwa"):
+            d["nazwa"] = d.get("certyfikat", "") if cert else (d.get("uprawnienie") or d.get("licencja") or "")
+        if not d.get("dataPliku") and d.get("wystawione"):
+            d["dataPliku"] = d["wystawione"]
+        return d
+    if k not in ("sp-aox", "spaox"):
+        return doc
+    d = dict(doc)
+    crs = "crs" in _s(d.get("dokument")).lower()
+    d["typ"] = "crs" if crs else "ubezpieczenie"
+    if crs and d.get("opis") and not d.get("zakres"):
+        d["zakres"] = d["opis"]
+    return d
+
+
+def _prop_from_recipient(odbiorca: str) -> str:
+    n = _norm(odbiorca)
+    return "kaszubska-25" if "kaszubsk" in n else "wielkokacka" if "wielkokack" in n else "inne"
+
+
+def validate(doc: dict, base: str) -> tuple[str, dict, list[str], list[str]]:
+    """(typ, wartości, nazwy załączników, błędy) dla typów zapisywanych tutaj poza listami (jak pczValidate_)."""
+    from . import vault_write
+    typ = type_key(doc.get("typ"))
+    errors: list[str] = []
+    if typ == "memo":
+        v = {k: _s(doc.get(k)) for k in ("title", "message", "color")}
+        v["color"] = v["color"].lower()
+        if not v["title"] and not v["message"]:
+            errors.append("Brak pola „title” lub „message”")
+        return typ, v, [], errors
+    if typ == "licznik":
+        return typ, {k: _s(doc.get(k)) for k in LICZNIK_KEYS}, [], errors
+    tab, keys, req = TAB_TYPES[typ]
+    v = {k: _s(doc.get(k)) for k in keys}
+    t = vault_write.TABS[tab]
+    if typ == "dokument":
+        v["obszar"] = v["obszar"].lower()
+    if typ == "ubezpieczenie" and not v["dataPliku"] and doc.get("data"):
+        v["dataPliku"] = _s(doc.get("data"))
+    for k in keys:   # select bez względu na wielkość liter
+        f = t.field(k)
+        if f and f.type == "select" and v[k]:
+            v[k] = next((o for o in f.options if _norm(o) == _norm(v[k])), v[k])
+    errors += [f"Brak pola „{k}”" for k in req if not v[k]]
+    if typ == "rachunek":
+        kw = doc.get("kwota")
+        if kw is not None and not isinstance(kw, (int, float)) and not re.match(r"^-?\d+([.,]\d{1,2})?$", _s(kw)):
+            errors.append("„kwota” musi być liczbą (np. 170.95), bez waluty i spacji")
+        if isinstance(kw, (int, float)) and not kw > 0:
+            errors.append("„kwota” musi być większa od zera")
+        if doc.get("waluta") is not None and _s(doc.get("waluta")).upper() != "PLN":
+            errors.append(f"Rachunki są w PLN — „waluta” = „{doc.get('waluta')}” nie jest obsługiwana")
+        v["kontrahent"] = v["kontrahent"].upper()
+        v["oplacone"] = v["oplacone"].upper() or "DO ZAPŁATY"
+        if not v["nieruchomosc"] and v["odbiorca"]:
+            v["nieruchomosc"] = _prop_from_recipient(v["odbiorca"])
+    if typ == "faktura-firmowa":
+        v["waluta"] = v["waluta"].upper()
+        v["oplacone"] = v["oplacone"].upper() or "DO ZAPŁATY"
+    p = doc.get("pliki")
+    files: list[str] = []
+    if p is not None and (not isinstance(p, list) or not p or any(not isinstance(x, str) or not x.strip() or re.search(r"[\\/]", x) for x in p)):
+        errors.append("„pliki” musi być listą nazw plików, np. [\"baza.pdf\"]")
+    else:
+        files = [base + ".pdf"] if p is None else [x.strip() for x in p]
+    if len(files) > 1 and typ != "zdrowie":
+        errors.append("Ten typ przyjmuje jeden plik")
+    errors += [f"Plik „{n}”: dozwolone .pdf, .jpg, .png" for n in files if _ext(n) not in MIME]
+    return typ, v, files, errors
+
+
+def _ext(name: str) -> str:
+    m = re.search(r"\.([^./]+)$", name or "")
+    return m.group(1).lower() if m else ""
+
+
+def _money(x, cur: str = "zł") -> str:
+    try:
+        return f"{float(str(x).replace(',', '.')):.2f}".replace(".", ",") + " " + (cur or "zł")
+    except ValueError:
+        return ""
+
+
+def summary(typ: str, v: dict) -> tuple[str, str, str]:
+    """(tytuł, opis, kwota) na kartę — jak pczSummary_."""
+    j = lambda *a: " · ".join(x for x in a if x)  # noqa: E731
+    cut = lambda x, n: (lambda t: t[:n] + "…" if len(t) > n else t)(" ".join(str(x or "").split()))  # noqa: E731
+    g = lambda k: _s(v.get(k))  # noqa: E731
+    if typ == "rachunek":
+        return j(g("kontrahent"), g("nieruchomosc")), j(g("data"), g("numer")), _money(g("kwota")) if g("kwota") else ""
+    if typ == "faktura-firmowa":
+        return j(g("kontrahent"), g("okres")), j(g("dataWyst"), "FV " + g("numer") if g("numer") else ""), _money(g("kwota"), g("waluta")) if g("kwota") else ""
+    if typ == "zdrowie":
+        return g("badanie"), j(g("data"), g("kategoria")), ""
+    if typ == "podatki":
+        return "Podatki za " + g("okres"), j(*(f"{l} {g(k)}" for k, l in (("zus", "ZUS"), ("pit", "PIT-28"), ("vat", "VAT")) if g(k))), ""
+    if typ == "crs":
+        return j("CRS", g("numer")), j(g("data"), g("zakres")), ""
+    if typ == "ubezpieczenie":
+        return j("Polisa SP-AOX", g("numer")), "ważne do " + g("wazneDo") if g("wazneDo") else "", ""
+    if typ in ("umowa", "auto", "dokument"):
+        name = g("nazwa") if typ == "dokument" else g("dokument")
+        return j(name, g("obiekt")), "ważne do " + g("wazneDo") if g("wazneDo") else "", ""
+    if typ == "licznik":
+        return (j(g("medium"), g("obiekt")), j(f"{g('od')} – {g('do')}" if g("od") and g("do") else "",
+                (g("zuzycie") + " " + g("jednostka")).strip() if g("zuzycie") else "", g("faktura")), "")
+    if typ == "memo":
+        return g("title") or cut(g("message"), 60), cut(g("message"), 120) if g("title") else "", ""
+    return g("text"), cut(g("details"), 120), ""
+
+
+def note_text(text: str) -> str:
+    """Notatka .md na kartę: `description` z frontmattera + treść bez frontmattera i pierwszego nagłówka (jak pczNote_)."""
+    s = (text or "").lstrip("\ufeff").replace("\r", "").strip()
+    desc = ""
+    m = re.match(r"^---\n([\s\S]*?)\n---\s*(?:\n|$)", s)
+    if m:
+        d = re.search(r"^description:\s*(.+)$", m.group(1), re.M)
+        if d:
+            desc = d.group(1).strip().strip("\"'")
+        s = s[m.end():].strip()
+    s = re.sub(r"^#{1,6}\s+.*\n?", "", s).strip()
+    s = "\n".join(x for x in (desc, s) if x)
+    return s[:NOTE_MAX].strip() + "…" if len(s) > NOTE_MAX else s
 
 
 def _s(v) -> str:
@@ -163,12 +324,14 @@ def scan() -> dict:
     items = []
     for f in sorted((f for f in files if f["name"].lower().endswith(".json")), key=lambda f: f["name"]):
         try:
-            items.append(_item(f, names))
+            it = _item(f, names)
+            if it:
+                items.append(it)
         except Exception as e:   # noqa: BLE001 — zestaw z błędem pokazujemy z „Odrzuć”
             items.append(Item(f["id"], base_name(f["name"]), title=base_name(f["name"]), errors=[str(e)]))
     lists_cache: dict = {}
     for it in items:
-        if it.here and not it.errors:
+        if it.here and not it.errors and it.typ in LISTS:
             try:
                 tab, head, _ = LISTS[it.typ]
                 lay = lists_cache.get(tab) or lists_cache.setdefault(tab, todo_layout(google.sheet_values(DOM_ID, f"{tab}!A1:L2000"), head))
@@ -190,6 +353,7 @@ def _item(f: dict, names: dict) -> Item:
     if errs:
         it.errors = errs
         return it
+    doc = legacy(doc)
     typ = type_key(doc.get("typ"))
     it.typ, it.label = typ, LABELS.get(typ, "")
     if typ not in LABELS:
@@ -199,12 +363,56 @@ def _item(f: dict, names: dict) -> Item:
         v, errs = todo_values(doc)
         it.title, it.meta, it.prio, it.errors, it.here = v["text"] or base, v["details"], v["prio"], errs, True
         return it
-    it.title = _s(doc.get("text") or doc.get("title") or doc.get("opis") or doc.get("dokument") or doc.get("kontrahent")) or base
-    missing = [n for n in files_of(doc, base, typ) if n not in names]
+    if typ in AS_ONLY:
+        it.title = _s(doc.get("text") or doc.get("title") or doc.get("opis") or doc.get("dokument") or doc.get("kontrahent")) or base
+        missing = [n for n in files_of(doc, base, typ) if n not in names]
+        if missing:
+            it.warnings.append("Brak pliku: " + ", ".join(missing))
+        it.warnings.append(AS_ONLY[typ])
+        return it
+    from . import liczniki, memo, vault_write
+    typ, v, files, errs = validate(doc, base)
+    it.title, it.meta, it.amount = summary(typ, v)
+    it.title = it.title or base
+    it.here = True
+    md = names.get(base + ".md")
+    if md:
+        try:
+            it.note = note_text(google.drive_text(md["id"], md.get("mimeType", "")))
+        except Exception:   # noqa: BLE001 — notatka jest tylko podglądem
+            pass
+    if doc.get("uwagi"):
+        it.note = (_s(doc.get("uwagi")) + ("\n" + it.note if it.note else ""))[:NOTE_MAX * 2]
+    if errs:
+        it.errors = errs
+        return it
+    missing = [n for n in files if n not in names]
     if missing:
-        it.warnings.append("Brak pliku: " + ", ".join(missing))
-    it.warnings.append("Ten typ zatwierdzasz w aplikacji vault (Apps Script).")
+        if _age_min(f) < WAIT_MIN:
+            return None   # załączniki jeszcze się wgrywają — nie pokazujemy
+        it.errors = [f"Brak pliku „{n}” w poczekalni" for n in missing]
+        return it
+    if typ == "memo":
+        try:
+            memo.clean(v["title"], v["message"], v["color"])
+        except ValueError as e:
+            it.errors = [str(e)]
+        return it
+    if typ == "licznik":
+        p = liczniki.plan(v, fresh=False)
+        it.errors, it.warnings, it.row = p["errors"], p["warnings"], p["row"]
+        return it
+    p = vault_write.plan(TAB_TYPES[typ][0], v, [{"name": n, "mime": MIME[_ext(n)]} for n in files], fresh=False)
+    it.errors, it.warnings, it.row, it.file_names = p["errors"], p["warnings"], p["row"], p["file_names"]
     return it
+
+
+def _age_min(f: dict) -> float:
+    try:
+        t = datetime.fromisoformat(str(f.get("modifiedTime")).replace("Z", "+00:00"))
+        return (datetime.now(timezone.utc) - t).total_seconds() / 60
+    except ValueError:
+        return 1e9
 
 
 def _set(item_id: str) -> tuple[str, dict, list[dict]]:
@@ -219,7 +427,9 @@ def _set(item_id: str) -> tuple[str, dict, list[dict]]:
     group = [j]
     try:
         doc, _ = parse(google.drive_text(j["id"], j.get("mimeType", "")))
-        extra = files_of(doc or {}, base, type_key((doc or {}).get("typ")))
+        doc = legacy(doc or {})
+        typ = type_key(doc.get("typ"))
+        extra = validate(doc, base)[2] if typ in TAB_TYPES else files_of(doc, base, typ)
     except Exception:   # noqa: BLE001
         extra = [base + ".pdf"]
     for n in extra + [base + ".md"]:
@@ -239,14 +449,47 @@ def approve(item_id: str) -> dict:
     doc, errs = parse(google.drive_text(j["id"], j.get("mimeType", "")))
     if errs:
         raise ValueError(errs[0])
+    doc = legacy(doc)
     typ = type_key(doc.get("typ"))
-    if typ not in LISTS:
-        raise ValueError(f"Typ „{LABELS.get(typ, typ)}” zatwierdzasz w aplikacji vault (Apps Script).")
-    v, errs = todo_values(doc)
+    if typ in LISTS:
+        v, errs = todo_values(doc)
+        if errs:
+            raise ValueError(errs[0])
+        res = add_to_list(typ, v)
+    elif typ in TAB_TYPES or typ in ("memo", "licznik"):
+        res = _approve_other(doc, j, group)
+    else:
+        raise ValueError(AS_ONLY.get(typ) or f"Nieznany typ „{_s(doc.get('typ'))}”")
+    _move(folder, DONE, group)
+    return res
+
+
+def _approve_other(doc: dict, j: dict, group: list[dict]) -> dict:
+    from . import liczniki, memo, vault_write
+    base = base_name(j["name"])
+    typ, v, files, errs = validate(doc, base)
     if errs:
         raise ValueError(errs[0])
-    res = add_to_list(typ, v)
-    _move(folder, DONE, group)
+    if typ == "memo":
+        n = memo.add(v["title"], v["message"], v["color"])
+        return {"tab": "Memo", "row": n.row}
+    if typ == "licznik":
+        return liczniki.add(v)
+    by_name = {f["name"]: f for f in group}
+    missing = [n for n in files if n not in by_name]
+    if missing:
+        raise ValueError(f"Brak pliku „{missing[0]}”")
+    data = [{"name": n, "mime": MIME[_ext(n)], "data": google.drive_bytes(by_name[n]["id"])} for n in files]
+    res = vault_write.commit(TAB_TYPES[typ][0], v, data)   # plan powtarzany na świeżym stanie; duplikat → wyjątek
+    md = by_name.get(base + ".md")
+    if md and res.get("files") and res.get("folder_id"):
+        try:   # notatka obok PDF w vault (ta sama nazwa bazowa); błąd tego kroku nie cofa zapisu
+            name = base_name(res["files"][0]["name"]) + ".md"
+            if not google.drive_list(name, res["folder_id"]):
+                google.drive_upload(name, google.drive_text(md["id"], md.get("mimeType", "")).encode("utf-8"), "text/markdown", res["folder_id"])
+                res["note"] = name
+        except Exception:   # noqa: BLE001
+            pass
     return res
 
 
