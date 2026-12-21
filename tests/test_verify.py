@@ -24,11 +24,10 @@ class _FakeDate(dt.date):
 
 @pytest.fixture
 def vg(monkeypatch):
-    from app.services import dom, memo, osobiste, vault_write
+    from app.services import dom, osobiste, vault_write
     osobiste._cache.clear()
     monkeypatch.setattr(vault_write, "_today", lambda: TODAY.isoformat())
     monkeypatch.setattr(dom, "_date", _FakeDate)
-    monkeypatch.setattr(memo, "date", _FakeDate)
     g = VirtualGoogle().install(monkeypatch)
     yield g
     osobiste._cache.clear()
@@ -181,19 +180,7 @@ def test_loty(vg, c):
     assert vg.formula("vault-samolot-pot-sp-aox", "JourneyBook", e["journey_wiersz"], 7) == z["journey_formuly"]["total Time"]
 
 
-# ───────────────────────────── Memo, To-Do, To-Buy ─────────────────────────────
-
-def test_memo(vg):
-    from app.services import memo
-    e = S["memo"]
-    items = memo.notes(refresh=True)["items"]
-    assert [{"wiersz": i.row, "tytul": i.title, "kolor": i.color} for i in items if not i.done] == e["aktywne"]
-    assert [{"wiersz": i.row, "tytul": i.title, "data": i.done} for i in items if i.done] == e["zrobione"]
-    d = e["dodaj"]
-    n = memo.add(d["title"], d["message"], d["color"])
-    assert n.row == d["wiersz"]
-    assert vg.display_row(DOM, "Memo", d["wiersz"]) == d["komorki"]
-
+# ───────────────────────────── To-Do, To-Buy ─────────────────────────────
 
 def test_listy(vg):
     from app.services import dom, poczekalnia as pcz

@@ -18,7 +18,6 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 - **Status faktur w vault**: po wystawieniu, przyjęciu przez KSeF i „Opłacona” kontener wpisuje w zakładce Faktury (vault-firma) kolumny „KSeF”, „Termin płatności” i „Zapłacono” (`services/sheet_status.py`; brakujące nagłówki dopisuje na końcu tabeli). Zaległe: `python -m app.cli sheet-status`.
 - **Dane dla Apps Script (vault/99-system)**: `kontrahenci.json` (po dodaniu, edycji i archiwizacji kontrahenta) i `gielda-wskazniki.json` (po każdym odświeżeniu wskaźników: surowe serie, panele ze „stanem wg progów”, uwagi o danych) — `services/vault_export.py`; plik podmieniany w miejscu. Ręcznie: `python -m app.cli vault-export`. Apps Script pokazuje je w Firma › Kontrahenci i Giełda › Wskaźniki (tylko odczyt).
 - **Faktury zakupowe → vault**: „Zapisz w vault” na fakturze zakupowej (albo `python -m app.cli purchases-to-vault --year 2026 [--dry-run]`) dopisuje wiersz w zakładce Faktury kosztowe z kolumną „KSeF” (bez dubli; istniejący wiersz tylko uzupełnia). „Opłacona” aktualizuje „Opłacone”, gdy wiersz już jest.
-- **Memo** (`/memo`, `app/services/memo.py`): karteczki z zakładki „Memo” w vault-dom — dodawanie, edycja, kolory, „Gotowe ✓” / „Przywróć”, Markdown (`static/md.js` = `md()` z aplikacji vault), powiększenie po kliknięciu, karteczki list To-Do/To-Buy.
 - **Giełda**: ręczna zmiana wolnych środków na karcie konta (wpłata, wypłata, ustaw saldo; brakująca waluta tworzy wiersz w `alokacja`) i „Sprawdź” ticker w formularzu nowej pozycji (notowanie z otwartych / watchlisty).
 - **＋ Dodaj** (`/dodaj`, `app/services/vault_write.py` — port `plan_`/`commitApi` z aplikacji vault): wpis z plikiem PDF/JPG/PNG
   w Dokumentach, Zdrowiu, Rachunkach, Umowach i polisach, Auto, CRS, Ubezpieczeniu, Podatkach i Fakturach kosztowych. Zakładki,
@@ -37,7 +36,7 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 - **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,
   ta sama skrzynka co w aplikacji vault (Apps Script). Zatwierdzane tutaj: To-Do i To-Buy (jak `todoAddApi`), typy z plikiem
   (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie — przez silnik „＋ Dodaj”, notatka
-  `<baza>.md` kopiowana obok zapisanego PDF), memo i licznik (`liczniki.add`), lot (formularz „✈ Lot” z uzupełnianiem braków). Walidacja i dawne typy (`sp-aox`,
+  `<baza>.md` kopiowana obok zapisanego PDF), licznik (`liczniki.add`), lot (formularz „✈ Lot” z uzupełnianiem braków). Walidacja i dawne typy (`sp-aox`,
   `certyfikat`…) jak `pczValidate_`/`pczLegacy_`. Faktury wystawione zatwierdza się w Apps Script. Po zapisie zestaw idzie do
   `00-inbox/przetworzone`, „Odrzuć” → `00-inbox/odrzucone`.
 

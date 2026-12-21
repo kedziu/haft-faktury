@@ -1,3 +1,5 @@
+import pytest
+
 from app.services import google, poczekalnia as pcz
 from app.services.dom import SHEET_ID as DOM
 
@@ -183,19 +185,20 @@ def test_validate_rules():
     assert files == ["a.jpg", "b.png"] and not e
 
 
-def test_memo_and_meter_are_approved_here(monkeypatch):
-    from app.services import liczniki, memo
-    d = _setup(monkeypatch, [("m.json", '{"typ": "memo", "title": "Kod do bramy", "message": "1234", "color": "Yellow"}'),
-                             ("l.json", '{"typ": "licznik", "medium": "prąd", "obiekt": "kaszubska", "od": "2026-10-01", '
-                                        '"do": "2026-11-30", "zuzycie": "312,5", "faktura": "E/11/1"}')])
+def test_meter_is_approved_here_and_memo_is_unknown(monkeypatch):
+    from app.services import liczniki
+    d = _setup(monkeypatch, [("l.json", '{"typ": "licznik", "medium": "prąd", "obiekt": "kaszubska", "od": "2026-10-01", '
+                                        '"do": "2026-11-30", "zuzycie": "312,5", "faktura": "E/11/1"}'),
+                             ("m.json", '{"typ": "memo", "title": "Kod do bramy", "message": "1234"}')])
     got = {}
-    monkeypatch.setattr(memo, "add", lambda t, m, c="": got.setdefault("memo", (t, m, c)) and type("N", (), {"row": 9})())
     monkeypatch.setattr(liczniki, "plan", lambda v, fresh=True: {"errors": [], "warnings": [], "row": 4})
     monkeypatch.setattr(liczniki, "add", lambda v: got.setdefault("licz", v) and {"tab": "Liczniki", "row": 4})
     items = {i.base: i for i in pcz.scan()["items"]}
-    assert items["m"].here and not items["m"].errors and items["l"].row == 4 and items["l"].title == "prąd · kaszubska"
-    assert pcz.approve("f0") == {"tab": "Memo", "row": 9} and got["memo"] == ("Kod do bramy", "1234", "yellow")
-    assert pcz.approve("f1") == {"tab": "Liczniki", "row": 4} and got["licz"]["zuzycie"] == "312,5"
+    assert items["l"].row == 4 and items["l"].title == "prąd · kaszubska"
+    assert items["m"].errors and "Nieznany typ" in items["m"].errors[0]   # Memo usunięte (2026-12-21)
+    assert pcz.approve("f0") == {"tab": "Liczniki", "row": 4} and got["licz"]["zuzycie"] == "312,5"
+    with pytest.raises(ValueError, match="Nieznany typ"):
+        pcz.approve("f1")
 
 
 def test_dashboard_shows_bill_with_note_and_approve(logged_in, monkeypatch):

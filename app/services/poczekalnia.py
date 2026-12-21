@@ -8,7 +8,7 @@ Kontener zatwierdza (jak `pczApproveApi` w Apps Script):
 - To-Do i To-Buy (zapis jak `todoAddApi`: pierwszy wiersz bez treści, priorytet w „compleated”, „#” tylko gdy pusty),
 - typy z plikiem (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie) przez silnik
   „＋ Dodaj” (`vault_write`: plan → upload → wiersz → weryfikacja); notatka `<baza>.md` trafia obok zapisanego PDF,
-- memo (`memo.add`) i licznik (`liczniki.add`).
+- licznik (`liczniki.add`).
 - lot: formularz „＋ Dodaj → ✈ Lot” z wartościami od agenta (braki do uzupełnienia), zapis przez `flight_write`.
 Faktury wystawione nadal zatwierdza się w aplikacji vault; odrzucić można każdy zestaw.
 """
@@ -31,7 +31,7 @@ FOLDER_MIME = "application/vnd.google-apps.folder"
 LISTS = {"to-do": ("To-Do", "task", "To-Do"), "to-buy": ("To-Buy", "item", "To-Buy")}
 LABELS = {"rachunek": "Rachunek", "umowa": "Umowa / polisa", "auto": "Auto", "faktura-wystawiona": "Faktura wystawiona",
           "faktura-firmowa": "Faktura kosztowa firmy", "podatki": "Podatki", "licznik": "Licznik", "zdrowie": "Zdrowie",
-          "dokument": "Dokument", "crs": "CRS", "ubezpieczenie": "Ubezpieczenie", "lot": "Lot", "memo": "Memo",
+          "dokument": "Dokument", "crs": "CRS", "ubezpieczenie": "Ubezpieczenie", "lot": "Lot",
           "to-do": "To-Do", "to-buy": "To-Buy", "sp-aox": "SP-AOX", "certyfikat": "Dokument", "uprawnienie": "Dokument",
           "licencja": "Dokument"}
 ALIASES = {"liczniki": "licznik", "odczyt": "licznik", "zuzycie": "licznik", "flight": "lot", "loty": "lot", "todo": "to-do",
@@ -139,12 +139,6 @@ def validate(doc: dict, base: str) -> tuple[str, dict, list[str], list[str]]:
     from . import vault_write
     typ = type_key(doc.get("typ"))
     errors: list[str] = []
-    if typ == "memo":
-        v = {k: _s(doc.get(k)) for k in ("title", "message", "color")}
-        v["color"] = v["color"].lower()
-        if not v["title"] and not v["message"]:
-            errors.append("Brak pola „title” lub „message”")
-        return typ, v, [], errors
     if typ == "licznik":
         return typ, {k: _s(doc.get(k)) for k in LICZNIK_KEYS}, [], errors
     tab, keys, req = TAB_TYPES[typ]
@@ -221,8 +215,6 @@ def summary(typ: str, v: dict) -> tuple[str, str, str]:
     if typ == "licznik":
         return (j(g("medium"), g("obiekt")), j(f"{g('od')} – {g('do')}" if g("od") and g("do") else "",
                 (g("zuzycie") + " " + g("jednostka")).strip() if g("zuzycie") else "", g("faktura")), "")
-    if typ == "memo":
-        return g("title") or cut(g("message"), 60), cut(g("message"), 120) if g("title") else "", ""
     return g("text"), cut(g("details"), 120), ""
 
 
@@ -373,7 +365,7 @@ def _item(f: dict, names: dict) -> Item:
             it.warnings.append("Brak pliku: " + ", ".join(missing))
         it.warnings.append(AS_ONLY[typ])
         return it
-    from . import liczniki, memo, vault_write
+    from . import liczniki, vault_write
     typ, v, files, errs = validate(doc, base)
     it.title, it.meta, it.amount = summary(typ, v)
     it.title = it.title or base
@@ -394,12 +386,6 @@ def _item(f: dict, names: dict) -> Item:
         if _age_min(f) < WAIT_MIN:
             return None   # załączniki jeszcze się wgrywają — nie pokazujemy
         it.errors = [f"Brak pliku „{n}” w poczekalni" for n in missing]
-        return it
-    if typ == "memo":
-        try:
-            memo.clean(v["title"], v["message"], v["color"])
-        except ValueError as e:
-            it.errors = [str(e)]
         return it
     if typ == "licznik":
         p = liczniki.plan(v, fresh=False)
@@ -517,7 +503,7 @@ def approve(item_id: str) -> dict:
         res = add_to_list(typ, v)
     elif typ == "lot":
         raise ValueError("Lot zatwierdzasz w „＋ Dodaj → ✈ Lot” (tam można uzupełnić braki).")
-    elif typ in TAB_TYPES or typ in ("memo", "licznik"):
+    elif typ in TAB_TYPES or typ == "licznik":
         res = _approve_other(doc, j, group)
     else:
         raise ValueError(AS_ONLY.get(typ) or f"Nieznany typ „{_s(doc.get('typ'))}”")
@@ -526,14 +512,11 @@ def approve(item_id: str) -> dict:
 
 
 def _approve_other(doc: dict, j: dict, group: list[dict]) -> dict:
-    from . import liczniki, memo, vault_write
+    from . import liczniki, vault_write
     base = base_name(j["name"])
     typ, v, files, errs = validate(doc, base)
     if errs:
         raise ValueError(errs[0])
-    if typ == "memo":
-        n = memo.add(v["title"], v["message"], v["color"])
-        return {"tab": "Memo", "row": n.row}
     if typ == "licznik":
         return liczniki.add(v)
     by_name = {f["name"]: f for f in group}

@@ -264,7 +264,6 @@
     "parent": "inbox",
     "text": {"typ": "licznik", "medium": "woda", "obiekt": "kaszubska-25", "od": "2026-10-01", "do": "2026-11-30", "zuzycie": 7.5, "faktura": "WK/2026/1130"}
    },
-   {"name": "memo_wifi.json", "parent": "inbox", "text": {"typ": "memo", "title": "Wi-Fi", "message": "hasło w szufladzie", "color": "BLUE"}},
    {
     "name": "todo_2026-12-20_rynny.json",
     "parent": "inbox",
