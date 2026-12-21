@@ -64,7 +64,6 @@
    "ostrzezenie": "Do uzupełnienia: lądowanie, funkcja"
   },
   {"plik": "lot_zla-data.json", "status": "error", "typ": "lot", "blad": "„date” musi mieć format RRRR-MM-DD"},
-  {"plik": "memo_wifi.json", "status": "ok", "typ": "memo", "tytul": "Wi-Fi"},
   {"plik": "nieznany_typ.json", "status": "error", "blad": "Nieznany typ „paragon”"},
   {
    "plik": "podatki_2026-12.json",
@@ -146,14 +145,6 @@
    "zakladka": "To-Do",
    "wiersz": 4,
    "komorki": {"#": "3", "task": "Wyczyścić rynny", "details": "", "compleated": "high"},
-   "przeniesione_do": "przetworzone"
-  },
-  {
-   "plik": "memo_wifi.json",
-   "arkusz": "vault-dom",
-   "zakladka": "Memo",
-   "wiersz": 4,
-   "komorki": {"#": "3", "title": "Wi-Fi", "message": "hasło w szufladzie", "compleated": "blue"},
    "przeniesione_do": "przetworzone"
   }
  ],
@@ -370,18 +361,6 @@
    "oczekiwane": {"blad": "Rodzaj lotu: wybierz wartość."}
   }
  ],
- "memo": {
-  "aktywne": [{"wiersz": 2, "tytul": "Kody", "kolor": "yellow"}, {"wiersz": 5, "tytul": "Lista", "kolor": ""}],
-  "zrobione": [{"wiersz": 3, "tytul": "Stara notatka", "data": "2026-10-01"}],
-  "wolny_wiersz": 4,
-  "dodaj": {
-   "title": "Wi-Fi",
-   "message": "hasło w szufladzie",
-   "color": "blue",
-   "wiersz": 4,
-   "komorki": {"#": "3", "title": "Wi-Fi", "message": "hasło w szufladzie", "compleated": "blue"}
-  }
- },
  "listy": {
   "todo_aktywne": ["Zamontuj termostat", "Odkurzyć strych", "Pomaluj płot"],
   "todo_wolny_wiersz": 4,
