@@ -39,7 +39,7 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   `<baza>.md` kopiowana obok zapisanego PDF), podatki (same kwoty), **przelew** (PDF potwierdzenia przelewu ZUS / PIT / VAT →
   `02-firma/rozliczenia/RRRR/RRRR-MM_przelew_{zus|pit|vat}.pdf` i link w kolumnie „Plik ZUS/PIT/VAT” zakładki Podatki,
   `vault_write.tax_proof_commit`; gdy każda kwota okresu ma PDF, status = „zapłacone”; od 2026 brak PDF przy zapłaconym okresie
-  to ostrzeżenie: 📎 przy kwotach w /taxes i lista „Brak potwierdzeń przelewu” w Firma › Przegląd),
+  to ostrzeżenie: spinacz przy kwotach (zielony = PDF jest, szary = brak) w /taxes i lista „Brak potwierdzeń przelewu” w Firma › Przegląd),
   licznik (`liczniki.add`), lot (formularz „✈ Lot” z uzupełnianiem braków). Walidacja i dawne typy (`sp-aox`,
   `certyfikat`…) jak `pczValidate_`/`pczLegacy_`. Faktury wystawione zatwierdza się w Apps Script. Po zapisie zestaw idzie do
   `00-inbox/przetworzone`, „Odrzuć” → `00-inbox/odrzucone`.
