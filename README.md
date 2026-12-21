@@ -35,8 +35,12 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   ukryta karta „Do zatwierdzenia”, gdy coś czeka, daje pasek z „Pokaż kartę”.
 - **Pulpit › Do zatwierdzenia** (`app/services/poczekalnia.py`): zestawy JSON od agentów (Grok, Gemini) z `vault/00-inbox`,
   ta sama skrzynka co w aplikacji vault (Apps Script). Zatwierdzane tutaj: To-Do i To-Buy (jak `todoAddApi`), typy z plikiem
-  (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie — przez silnik „＋ Dodaj”, notatka
-  `<baza>.md` kopiowana obok zapisanego PDF), licznik (`liczniki.add`), lot (formularz „✈ Lot” z uzupełnianiem braków). Walidacja i dawne typy (`sp-aox`,
+  (rachunek, umowa, auto, faktura-firmowa, zdrowie, dokument, crs, ubezpieczenie — przez silnik „＋ Dodaj”, notatka
+  `<baza>.md` kopiowana obok zapisanego PDF), podatki (same kwoty), **przelew** (PDF potwierdzenia przelewu ZUS / PIT / VAT →
+  `02-firma/rozliczenia/RRRR/RRRR-MM_przelew_{zus|pit|vat}.pdf` i link w kolumnie „Plik ZUS/PIT/VAT” zakładki Podatki,
+  `vault_write.tax_proof_commit`; gdy każda kwota okresu ma PDF, status = „zapłacone”; od 2026 brak PDF przy zapłaconym okresie
+  to ostrzeżenie: 📎 przy kwotach w /taxes i lista „Brak potwierdzeń przelewu” w Firma › Przegląd),
+  licznik (`liczniki.add`), lot (formularz „✈ Lot” z uzupełnianiem braków). Walidacja i dawne typy (`sp-aox`,
   `certyfikat`…) jak `pczValidate_`/`pczLegacy_`. Faktury wystawione zatwierdza się w Apps Script. Po zapisie zestaw idzie do
   `00-inbox/przetworzone`, „Odrzuć” → `00-inbox/odrzucone`.
 

@@ -204,10 +204,62 @@ def test_tax_fill_writes_only_empty_cells_without_file(fake):
 
 
 def test_row_without_file_gets_the_file(fake):
-    p = vw.plan("Podatki", {"okres": "2026-10", "zus": "1800"}, PDF)
-    assert p["action"] == "update" and p["row"] == 2 and p["warnings"] == ["Wiersz 2 istnieje bez pliku — zostanie uzupełniony."]
-    vw.commit("Podatki", {"okres": "2026-10", "zus": "1800"}, PDF)
-    assert fake.files[0]["name"] == "2026-10_podatki_zus-pit-28-vat.pdf" and (1, 5) in fake.fml["Podatki"]
+    v = {"nieruchomosc": "kaszubska-25", "kontrahent": "ORLEN", "data": "2026-10-03", "numer": "O/10/7", "kwota": "99", "oplacone": "DO ZAPŁATY"}
+    p = vw.plan("Rachunki", v, PDF)
+    assert p["action"] == "update" and p["row"] == 3 and p["warnings"] == ["Wiersz 3 istnieje bez pliku — zostanie uzupełniony."]
+    vw.commit("Rachunki", v, PDF)
+    assert fake.files[0]["name"] == "2026-10-03_rachunek_orlen_o-10-7.pdf" and (2, 6) in fake.fml["Rachunki"]
+
+
+def test_taxes_take_no_file(fake):
+    p = vw.plan("Podatki", {"okres": "2026-12", "zus": "1800"}, PDF)
+    assert "poczekalnię" in p["errors"][0] and p["folder"] == ""
+
+
+POD_PROOF = [["Okres", "ZUS (PLN)", "PIT-28 (PLN)", "VAT (PLN)", "Status", "Plik ZUS", "Plik PIT", "Plik VAT"],
+             ["2025-05", 2415.9, 2000, "", "zapłacone", "", "", ""],
+             ["2026-11", 3283.33, 4601, 12924, "zapłacone", "", "", ""],
+             ["2026-12", 3283.33, 4822, 13046.69, "", "", "", ""]]
+
+
+def test_tax_proofs_plan_commit_and_auto_paid(fake):
+    fake.tabs["Podatki"] = [list(r) for r in POD_PROOF]
+    fake.fml["Podatki"] = {(2, 5): '=HYPERLINK("https://drive.google.com/file/d/PROOFZUS0001/view";"PDF")'}
+    t = vw.read_table("Podatki")
+    st = vw.proof_state(t.rows[1], t)
+    assert st["required"] and st["missing"] == ["pit", "vat"] and not vw.proof_state(t.rows[0], t)["required"]
+    assert [x["okres"] for x in vw.proof_missing(t, "2026-12")] == ["2026-11"]   # 2026-12 jeszcze niezapłacony
+    p = vw.tax_proof_plan({"rodzaj": "PIT-28", "kwota": "4822", "data": "2027-01-19"})
+    assert (p["errors"], p["okres"], p["rodzaj"], p["row"], p["file_name"], p["folder"], p["will_pay"]) == \
+        ([], "2026-12", "pit", 4, "2026-12_przelew_pit.pdf", "firma/rozliczenia/2026", False)
+    assert any("wyliczony z daty" in w for w in p["warnings"])
+    assert any("różni się" in w for w in vw.tax_proof_plan({"okres": "2026-12", "rodzaj": "vat", "kwota": "13000"})["warnings"])
+    assert "ma już potwierdzenie" in vw.tax_proof_plan({"okres": "2026-11", "rodzaj": "zus", "kwota": "1"})["errors"][0]
+    assert "Brak okresu" in vw.tax_proof_plan({"okres": "2027-02", "rodzaj": "zus", "kwota": "1"})["errors"][0]
+    assert "zus, pit albo vat" in vw.tax_proof_plan({"okres": "2026-12", "rodzaj": "cit", "kwota": "1"})["errors"][0]
+    f = {"name": "potw.pdf", "mime": "application/pdf", "data": b"%PDF"}
+    r = vw.tax_proof_commit({"okres": "2026-11", "rodzaj": "pit", "kwota": 4601}, f)
+    assert r["row"] == 3 and not r["paid"] and fake.files[-1]["name"] == "2026-11_przelew_pit.pdf" and (2, 6) in fake.fml["Podatki"]
+    r = vw.tax_proof_commit({"okres": "2026-11", "rodzaj": "vat", "kwota": 12924}, f)
+    assert (2, 7) in fake.fml["Podatki"] and fake.tabs["Podatki"][2][4] == "zapłacone"
+    for k in ("zus", "pit"):
+        vw.tax_proof_commit({"okres": "2026-12", "rodzaj": k, "kwota": 1}, f)
+    assert fake.tabs["Podatki"][3][4] == ""
+    r = vw.tax_proof_commit({"okres": "2026-12", "rodzaj": "vat", "kwota": 13046.69}, f)
+    assert r["paid"] and fake.tabs["Podatki"][3][4] == "zapłacone"
+    n = len(fake.files)
+    with pytest.raises(vw.VaultError, match="ma już potwierdzenie"):
+        vw.tax_proof_commit({"okres": "2026-12", "rodzaj": "vat", "kwota": 1}, f)
+    assert len(fake.files) == n
+
+
+def test_tax_proof_failed_verification_trashes_file(fake):
+    fake.tabs["Podatki"] = [list(r) for r in POD_PROOF]
+    fake.fml["Podatki"] = {}
+    fake.fail_write = lambda tab, r, c, x: tab == "Podatki" and c == 6 and str(x).startswith("=")
+    with pytest.raises(Exception):
+        vw.tax_proof_commit({"okres": "2026-12", "rodzaj": "pit", "kwota": 4822}, {"name": "a.pdf", "mime": "application/pdf", "data": b"x"})
+    assert fake.trashed == [fake.files[-1]["id"]]
 
 
 def test_month_is_written_as_text_and_select_case_insensitive(fake):

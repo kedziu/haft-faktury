@@ -114,7 +114,13 @@ def dom(today: str | None = None) -> dict:
 def firma(today: str | None = None) -> dict:
     today = today or date.today().isoformat()
     year, ym = today[:4], today[:7]
-    inv, tax, cost = _rows("Faktury"), _rows("Podatki"), _rows("Faktury kosztowe")
+    inv, cost = _rows("Faktury"), _rows("Faktury kosztowe")
+    try:
+        tax_tbl = vw.read_table("Podatki", fresh=False)
+    except Exception:   # noqa: BLE001
+        tax_tbl = None
+    tax = tax_tbl.rows if tax_tbl else []
+    proof_miss = list(reversed(vw.proof_missing(tax_tbl, ym))) if tax_tbl else []   # zapłacone bez PDF przelewu, najnowsze pierwsze
     certs = [r for r in _rows("Dokumenty") if str(r["v"].get("obszar") or "").strip().lower() == "firma"]
     dk = lambda r: str(r["v"].get("dataWyst") or r["v"].get("okres") or "")  # noqa: E731
     this_year = lambda rows: [r for r in rows if dk(r)[:4] == year and dk(r)[:7] <= ym]  # noqa: E731
@@ -147,6 +153,11 @@ def firma(today: str | None = None) -> dict:
             {"text": f"Podatki za {x['v']['okres']} · {pln(x['sum'])}",
              "sub": f"ZUS {money(x['v'].get('zus'))} · PIT-28 {money(x['v'].get('pit'))} · VAT {money(x['v'].get('vat'))}",
              "right": f"termin {x['due']} ({x['d']} dni)", "level": level(x["d"]), "links": x["links"]} for x in unpaid[:6]]},
+    ] + ([
+        {"title": "Brak potwierdzeń przelewu", "href": "/taxes", "items": [
+            {"text": f"Podatki za {x['okres']}", "sub": "brak PDF: " + ", ".join(x["labels"]), "right": "dodaj przez poczekalnię",
+             "level": "soon", "links": []} for x in proof_miss[:8]]},
+    ] if proof_miss else []) + [
         {"title": "Ostatnie faktury", "href": "/", "items": [
             {"text": f"{r['v'].get('kontrahent', '')} · {dk(r)}", "sub": f"FV {r['v']['numer']}" if r["v"].get("numer") else "",
              "right": f"{money(r['v'].get('przychod'))} {r['v'].get('waluta', '')}", "level": "", "links": _links(r)} for r in inv_sorted[:6]]},

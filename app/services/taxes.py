@@ -1,7 +1,8 @@
 """Miesięczne obciążenia: ZUS, PIT-28 (ryczałt), VAT.
 
 Źródłem prawdy jest zakładka „Podatki” w arkuszu vault-firma (Google; odczyt z cache jak reszta arkuszy, zapis kwot i statusu z aplikacji — `write_field`/`toggle_paid`):
-okres, ZUS (PLN), PIT-28 (PLN), VAT (PLN), status („zapłacone” = opłacone), plik. Kwoty z arkusza są prawdą.
+okres, ZUS (PLN), PIT-28 (PLN), VAT (PLN), status („zapłacone” = opłacone), Plik ZUS / Plik PIT / Plik VAT (link do PDF
+potwierdzenia przelewu; dodawany z poczekalni, typ „przelew” — `vault_write.tax_proof_commit`). Kwoty z arkusza są prawdą.
 Dla miesięcy bez wpisu liczymy szacunek z faktur:
   * przychód = netto faktur w PLN (waluta × kurs z faktury), w miesiącu wcześniejszej z dat: sprzedaży / wystawienia,
   * PIT ≈ stawka ryczałtu × przychód, zaokrąglone do pełnych zł (bez odliczeń — księgowa może policzyć mniej),
@@ -15,7 +16,7 @@ Terminy: ZUS i PIT-28 — 20., VAT (JPK_V7M) — 25. dnia następnego miesiąca 
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -30,7 +31,7 @@ from .gdrive_sync import FIRMA_SHEET
 from .invoices import get_company
 from . import google
 from .dom import _col_letter
-from .osobiste import _cache as _ocache, _get, _table
+from .osobiste import _cache as _ocache, _get, _table, link_url
 
 ZERO = Decimal("0")
 TAB = "Podatki"
@@ -44,6 +45,8 @@ class SheetTax:
     vat: Decimal | None
     paid: bool
     note: str = ""
+    proofs: dict = field(default_factory=dict)   # rodzaj (zus|pit|vat) → URL PDF potwierdzenia przelewu
+    proof_cols: bool = False                     # arkusz ma kolumny „Plik ZUS/PIT/VAT”
 
 
 def _amount(raw: str) -> Decimal | None:
@@ -113,17 +116,24 @@ def toggle_paid(period: str, paid: bool | None = None) -> bool:
 
 def sheet_periods(refresh: bool = False) -> dict[str, SheetTax]:
     """Okresy z zakładki Podatki (kolumny po nagłówkach): okres → kwoty i status. Puste komórki = brak kwoty."""
-    shown, _ = _table(TAB, refresh, FIRMA_SHEET, links=False)
+    shown, forms = _table(TAB, refresh, FIRMA_SHEET)
+    cols = bool(shown) and all(PROOF_COLS[k] in shown[0] for k in PROOF_COLS)
     out: dict[str, SheetTax] = {}
-    for r in shown:
+    for r, f in zip(shown, forms):
         m = re.match(r"^(\d{4})-(\d{2})", _get(r, "okres"))
         if not m:
             continue
         status = _get(r, "status").lower()
+        proofs = {k: link_url(_get(f, h)) for k, h in PROOF_COLS.items() if link_url(_get(f, h))}
         out[f"{m.group(1)}-{m.group(2)}"] = SheetTax(
             _amount(_get(r, "zus (pln)", "zus")), _amount(_get(r, "pit-28 (pln)", "pit-28", "pit")),
-            _amount(_get(r, "vat (pln)", "vat")), status.startswith(("zapłac", "zaplac", "opłac", "oplac")))
+            _amount(_get(r, "vat (pln)", "vat")), status.startswith(("zapłac", "zaplac", "opłac", "oplac")),
+            proofs=proofs, proof_cols=cols)
     return out
+
+
+PROOF_COLS = {"zus": "plik zus", "pit": "plik pit", "vat": "plik vat"}
+PROOF_FROM = "2026-01"   # od tego okresu brak PDF przy kwocie to ostrzeżenie (jak TAX_PROOF.FROM w Apps Script)
 
 
 ZUS_BASE_2026 = Decimal("5652.00")
@@ -168,6 +178,17 @@ class TaxRow:
     paid: bool
     note: str
     stored: bool
+    proofs: dict = field(default_factory=dict)   # rodzaj → URL PDF potwierdzenia przelewu
+    proof_required: bool = False                 # okres od PROOF_FROM i arkusz ma kolumny „Plik …”
+
+    def proof_missing(self, kind: str) -> bool:
+        """Kwota wpisana w arkuszu (nie szacunek) > 0 i brak PDF potwierdzenia — tylko dla okresów od PROOF_FROM."""
+        a = getattr(self, kind)
+        return self.proof_required and self.stored and not a.estimated and (a.value or ZERO) > 0 and kind not in self.proofs
+
+    @property
+    def proofs_missing(self) -> list[str]:
+        return [k for k in ("zus", "pit", "vat") if self.proof_missing(k)]
 
     @property
     def total(self) -> Decimal:
@@ -235,5 +256,6 @@ def year_rows(db: Session, year: int, today: date | None = None, sheet: dict | N
             # wpisana kwota jest prawdą; puste pole w niezapłaconym okresie nadal pokazuje szacunek
             return Amount(v) if v is not None or t.paid else Amount(est[name], est[name] is not None)
 
-        rows.append(TaxRow(p, rev, pick("zus"), pick("pit"), pick("vat"), t.paid, t.note, True))
+        rows.append(TaxRow(p, rev, pick("zus"), pick("pit"), pick("vat"), t.paid, t.note, True,
+                           proofs=t.proofs, proof_required=t.proof_cols and p >= PROOF_FROM))
     return list(reversed(rows))
