@@ -98,11 +98,29 @@ def test_taxes_sheet_parsing(monkeypatch):
                          ["2026-09", "2 618,87", "6 738,00", "", "do zapłaty", ""],
                          ["", "1", "", "", "", ""]]}
     monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
+    monkeypatch.setattr(osobiste.google, "sheet_links", lambda s, r: shown[r.split("!")[0]])
     osobiste._cache.clear()
     p = tx.sheet_periods()
     assert set(p) == {"2026-10", "2026-09"}
     assert p["2026-10"].zus == D("2618.87") and p["2026-10"].vat == D("12846.11") and p["2026-10"].paid is True
     assert p["2026-09"].vat is None and p["2026-09"].paid is False
+    assert p["2026-10"].proofs == {} and p["2026-10"].proof_cols is False   # stary układ (kolumna „Plik”)
+
+
+def test_taxes_proof_links(monkeypatch):
+    from app.services import osobiste, taxes as tx
+    head = ["Okres", "ZUS (PLN)", "PIT-28 (PLN)", "VAT (PLN)", "Status", "Plik ZUS", "Plik PIT", "Plik VAT"]
+    shown = [head, ["2026-11", "3 283,33", "4 601,00", "12 924,00", "zapłacone", "PDF", "", ""]]
+    forms = [head, ["2026-11", "3 283,33", "4 601,00", "12 924,00", "zapłacone", '=HYPERLINK("https://drive.google.com/file/d/ZUS1234567890/view";"PDF")', "", ""]]
+    monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown)
+    monkeypatch.setattr(osobiste.google, "sheet_links", lambda s, r: forms)
+    osobiste._cache.clear()
+    p = tx.sheet_periods()["2026-11"]
+    assert p.proof_cols and p.proofs == {"zus": "https://drive.google.com/file/d/ZUS1234567890/view"}
+    row = tx.TaxRow("2026-11", D(0), tx.Amount(D("3283.33")), tx.Amount(D("4601")), tx.Amount(D("12924")), True, "", True,
+                    proofs=p.proofs, proof_required=True)
+    assert row.proofs_missing == ["pit", "vat"] and not row.proof_missing("zus")
+    osobiste._cache.clear()
 
 
 def test_taxes_page_survives_sheet_error(logged_in, monkeypatch):
@@ -163,3 +181,14 @@ def test_taxes_toggle_paid_writes_status(logged_in, monkeypatch):
     f.writes.clear()
     logged_in.post("/taxes/2026-11/paid", follow_redirects=False)           # brak wiersza → nowy, „zapłacone”
     assert f.writes == [("Podatki!A3", "2026-11", True), ("Podatki!E3", "zapłacone", True)]
+
+
+def test_taxes_page_shows_proof_icons(logged_in, monkeypatch):
+    from app.services import taxes as tx
+    sheet = {"2026-11": tx.SheetTax(D("3283.33"), D("4601"), D("12924"), True, proofs={"zus": "https://drive.google.com/file/d/ZUS1234567890/view"}, proof_cols=True),
+             "2025-11": tx.SheetTax(D("100"), None, None, True, proof_cols=True)}
+    monkeypatch.setattr(tx, "sheet_periods", lambda refresh=False: sheet)
+    html = logged_in.get("/taxes?year=2026").text
+    assert 'href="https://drive.google.com/file/d/ZUS1234567890/view"' in html
+    assert html.count('class="proof miss"') == 2 and "brak PDF" in html
+    assert 'class="proof' not in logged_in.get("/taxes?year=2025").text   # przed 2026 nie wymagamy

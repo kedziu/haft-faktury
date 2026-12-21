@@ -1,6 +1,6 @@
 {
  "opis": "Scenariusze weryfikacyjne na atrapie vault.json: wejście i oczekiwany wynik, wspólne dla obu aplikacji. Klucze `as` / `kontener` = różnica zamierzona albo znany rozjazd (opisany w `rozjazdy`).",
- "wersja": 1,
+ "wersja": 2,
  "podatki_do_zaplaty": {
   "okresy": [
    {"okres": "2026-10", "termin": "2026-11-20", "termin_vat": "2026-11-25", "suma": 17831.98},
@@ -18,6 +18,7 @@
    "kafelki": {"Przychód 2026": "38 250,00 EUR", "Podatki do zapłaty": "2", "Koszty 2026": "820,00 PLN + 145,00 EUR", "Najbliższy certyfikat": "2030-06-13"},
    "listy": {
     "Podatki do zapłaty": ["Podatki za 2026-10", "Podatki za 2026-12"],
+    "Brak potwierdzeń przelewu": ["Podatki za 2026-11"],
     "Ostatnie faktury": ["Baltic Power", "Baltic Power", "Baltic Power"],
     "Certyfikaty — terminy": ["GWO Sea Survival"]
    }
@@ -66,13 +67,31 @@
   {"plik": "lot_zla-data.json", "status": "error", "typ": "lot", "blad": "„date” musi mieć format RRRR-MM-DD"},
   {"plik": "nieznany_typ.json", "status": "error", "blad": "Nieznany typ „paragon”"},
   {
-   "plik": "podatki_2026-12.json",
+   "plik": "podatki_2027-01.json",
    "status": "ok",
    "typ": "podatki",
-   "pliki": ["2026-12_podatki_zus-pit-28-vat.pdf"],
+   "pliki": [],
+   "wiersz": 6,
+   "tytul": "Podatki za 2027-01",
+   "ostrzezenie": "Uzupełnienie wiersza 6"
+  },
+  {
+   "plik": "przelew_vat_2026-12.json",
+   "status": "ok",
+   "typ": "przelew",
+   "pliki": ["2026-12_przelew_vat.pdf"],
    "wiersz": 5,
-   "tytul": "Podatki za 2026-12",
-   "ostrzezenie": "Wiersz 5 istnieje bez pliku"
+   "tytul": "Przelew VAT za 2026-12",
+   "ostrzezenie": "okres 2026-12 zostanie oznaczony jako „zapłacone”"
+  },
+  {"plik": "przelew_zus_2026-11.json", "status": "error", "typ": "przelew", "blad": "Okres 2026-11 ma już potwierdzenie przelewu ZUS (wiersz 4)."},
+  {
+   "plik": "przelew_pit_2026-11.json",
+   "status": "ok",
+   "typ": "przelew",
+   "pliki": ["2026-11_przelew_pit.pdf"],
+   "wiersz": 4,
+   "ostrzezenie": "Kwota przelewu 2 400,00 zł różni się od kwoty PIT-28 w arkuszu (2 401,00 zł)."
   },
   {"plik": "rachunek_duplikat.json", "status": "error", "typ": "rachunek", "blad": "Taki wpis już istnieje (wiersz 3, z plikiem)."},
   {
@@ -137,6 +156,15 @@
     "Plik": "PDF"
    },
    "utworzone": ["vault/04-dom/kaszubska-25/rachunki/2026/2026-12-10_rachunek_energa_4384902000-fes-00070.pdf", "vault/04-dom/kaszubska-25/rachunki/2026/2026-12-10_rachunek_energa_4384902000-fes-00070.md"],
+   "przeniesione_do": "przetworzone"
+  },
+  {
+   "plik": "przelew_vat_2026-12.json",
+   "arkusz": "vault-firma",
+   "zakladka": "Podatki",
+   "wiersz": 5,
+   "komorki": {"Okres": "2026-12", "Status": "zapłacone", "Plik ZUS": "PDF", "Plik PIT": "PDF", "Plik VAT": "PDF"},
+   "utworzone": ["vault/02-firma/rozliczenia/2026/2026-12_przelew_vat.pdf"],
    "przeniesione_do": "przetworzone"
   },
   {
@@ -272,7 +300,7 @@
    "oczekiwane": {
     "akcja": "update",
     "wiersz": 6,
-    "folder": "rozliczenia/2027",
+    "folder": "",
     "pliki": [],
     "uzupelnia": ["pit"],
     "ostrzezenie": "Uzupełnienie wiersza 6: PIT-28 (PLN) = 2500"
@@ -280,7 +308,7 @@
    "zapis": {
     "arkusz": "vault-firma",
     "wiersz": 6,
-    "komorki": {"Okres": "2027-01", "ZUS (PLN)": "2618,87", "PIT-28 (PLN)": "2500", "VAT (PLN)": "", "Status": "", "Plik": ""},
+    "komorki": {"Okres": "2027-01", "ZUS (PLN)": "2618,87", "PIT-28 (PLN)": "2500", "VAT (PLN)": "", "Status": "", "Plik ZUS": "", "Plik PIT": "", "Plik VAT": ""},
     "utworzone": []
    }
   },

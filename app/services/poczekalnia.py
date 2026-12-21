@@ -6,8 +6,9 @@ z pola `pliki`, domyślnie `<baza>.pdf`, + opcjonalna notatka `<baza>.md`). Nic 
 
 Kontener zatwierdza (jak `pczApproveApi` w Apps Script):
 - To-Do i To-Buy (zapis jak `todoAddApi`: pierwszy wiersz bez treści, priorytet w „compleated”, „#” tylko gdy pusty),
-- typy z plikiem (rachunek, umowa, auto, faktura-firmowa, podatki, zdrowie, dokument, crs, ubezpieczenie) przez silnik
-  „＋ Dodaj” (`vault_write`: plan → upload → wiersz → weryfikacja); notatka `<baza>.md` trafia obok zapisanego PDF,
+- typy z plikiem (rachunek, umowa, auto, faktura-firmowa, zdrowie, dokument, crs, ubezpieczenie) i podatki (same kwoty)
+  przez silnik „＋ Dodaj” (`vault_write`: plan → upload → wiersz → weryfikacja); notatka `<baza>.md` trafia obok zapisanego PDF,
+- przelew: PDF potwierdzenia przelewu ZUS/PIT/VAT → kolumna „Plik ZUS/PIT/VAT” w Podatkach (`vault_write.tax_proof_commit`),
 - licznik (`liczniki.add`).
 - lot: formularz „＋ Dodaj → ✈ Lot” z wartościami od agenta (braki do uzupełnienia), zapis przez `flight_write`.
 Faktury wystawione nadal zatwierdza się w aplikacji vault; odrzucić można każdy zestaw.
@@ -30,14 +31,16 @@ FOLDER_MIME = "application/vnd.google-apps.folder"
 # typy jak w PCZ.TYPES (Apps Script); kind todo = zatwierdzane tutaj
 LISTS = {"to-do": ("To-Do", "task", "To-Do"), "to-buy": ("To-Buy", "item", "To-Buy")}
 LABELS = {"rachunek": "Rachunek", "umowa": "Umowa / polisa", "auto": "Auto", "faktura-wystawiona": "Faktura wystawiona",
-          "faktura-firmowa": "Faktura kosztowa firmy", "podatki": "Podatki", "licznik": "Licznik", "zdrowie": "Zdrowie",
+          "faktura-firmowa": "Faktura kosztowa firmy", "podatki": "Podatki", "przelew": "Potwierdzenie przelewu",
+          "licznik": "Licznik", "zdrowie": "Zdrowie",
           "dokument": "Dokument", "crs": "CRS", "ubezpieczenie": "Ubezpieczenie", "lot": "Lot",
           "to-do": "To-Do", "to-buy": "To-Buy", "sp-aox": "SP-AOX", "certyfikat": "Dokument", "uprawnienie": "Dokument",
           "licencja": "Dokument"}
 ALIASES = {"liczniki": "licznik", "odczyt": "licznik", "zuzycie": "licznik", "flight": "lot", "loty": "lot", "todo": "to-do",
            "tobuy": "to-buy", "faktura-kosztowa": "rachunek", "rachunki": "rachunek", "polisa": "umowa", "umowy": "umowa",
-           "podatek": "podatki", "faktura-kosztowa-firma": "faktura-firmowa", "faktura-firmy": "faktura-firmowa"}
-WITH_FILES = {"rachunek", "umowa", "auto", "faktura-wystawiona", "faktura-firmowa", "podatki", "zdrowie", "dokument", "crs",
+           "podatek": "podatki", "faktura-kosztowa-firma": "faktura-firmowa", "faktura-firmy": "faktura-firmowa",
+           "przelewy": "przelew", "potwierdzenie": "przelew", "potwierdzenie-przelewu": "przelew"}
+WITH_FILES = {"rachunek", "umowa", "auto", "faktura-wystawiona", "faktura-firmowa", "przelew", "zdrowie", "dokument", "crs",
               "ubezpieczenie", "sp-aox", "certyfikat", "uprawnienie", "licencja"}
 # typy zapisywane przez silnik „＋ Dodaj”: typ → (zakładka, pola JSON, wymagane) — jak PCZ.TYPES (kind tab) w Apps Script
 TAB_TYPES = {
@@ -52,6 +55,7 @@ TAB_TYPES = {
     "crs": ("CRS", ("data", "numer", "zakres"), ("data", "numer")),
     "ubezpieczenie": ("Ubezpieczenie", ("numer", "wazneDo", "dataPliku"), ("numer", "wazneDo")),
 }
+PRZELEW_KEYS = ("okres", "rodzaj", "kwota", "data")
 LICZNIK_KEYS = ("medium", "obiekt", "od", "do", "zuzycie", "jednostka", "oddane", "magazynPo", "faktura", "uwagi")
 AS_ONLY = {"faktura-wystawiona": "Fakturę wystawioną zatwierdzasz w aplikacji vault."}
 MIME = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png"}
@@ -141,6 +145,25 @@ def validate(doc: dict, base: str) -> tuple[str, dict, list[str], list[str]]:
     errors: list[str] = []
     if typ == "licznik":
         return typ, {k: _s(doc.get(k)) for k in LICZNIK_KEYS}, [], errors
+    if typ == "przelew":
+        v = {k: _s(doc.get(k)) for k in PRZELEW_KEYS}
+        k = vault_write.proof_kind(v["rodzaj"])
+        if not v["rodzaj"]:
+            errors.append("Brak pola „rodzaj”")
+        elif not k:
+            errors.append("„rodzaj” musi być zus, pit albo vat")
+        v["rodzaj"] = k or v["rodzaj"]
+        if not v["kwota"]:
+            errors.append("Brak pola „kwota”")
+        elif not isinstance(doc.get("kwota"), (int, float)) and not re.match(r"^\d+([.,]\d{1,2})?$", v["kwota"]):
+            errors.append("„kwota” musi być liczbą (np. 3283.33), bez waluty i spacji")
+        if not v["okres"] and not v["data"]:
+            errors.append("Podaj „okres” (RRRR-MM, za który miesiąc) albo „data” przelewu")
+        if v["okres"] and not vault_write.PERIOD_RE.match(v["okres"]):
+            errors.append("„okres” musi mieć format RRRR-MM")
+        if v["data"] and not re.match(r"^\d{4}-\d{2}-\d{2}$", v["data"]):
+            errors.append("„data” musi mieć format RRRR-MM-DD")
+        return typ, v, *_attachments(doc, base, typ, errors)
     tab, keys, req = TAB_TYPES[typ]
     v = {k: _s(doc.get(k)) for k in keys}
     t = vault_write.TABS[tab]
@@ -168,6 +191,13 @@ def validate(doc: dict, base: str) -> tuple[str, dict, list[str], list[str]]:
     if typ == "faktura-firmowa":
         v["waluta"] = v["waluta"].upper()
         v["oplacone"] = v["oplacone"].upper() or "DO ZAPŁATY"
+    return typ, v, *_attachments(doc, base, typ, errors)
+
+
+def _attachments(doc: dict, base: str, typ: str, errors: list[str]) -> tuple[list[str], list[str]]:
+    """(nazwy załączników, błędy): pole `pliki` albo `<baza>.pdf`; typy bez plików (np. podatki) — brak załączników."""
+    if typ not in WITH_FILES:
+        return [], errors
     p = doc.get("pliki")
     files: list[str] = []
     if p is not None and (not isinstance(p, list) or not p or any(not isinstance(x, str) or not x.strip() or re.search(r"[\\/]", x) for x in p)):
@@ -177,7 +207,7 @@ def validate(doc: dict, base: str) -> tuple[str, dict, list[str], list[str]]:
     if len(files) > 1 and typ != "zdrowie":
         errors.append("Ten typ przyjmuje jeden plik")
     errors += [f"Plik „{n}”: dozwolone .pdf, .jpg, .png" for n in files if _ext(n) not in MIME]
-    return typ, v, files, errors
+    return files, errors
 
 
 def _ext(name: str) -> str:
@@ -203,6 +233,9 @@ def summary(typ: str, v: dict) -> tuple[str, str, str]:
         return j(g("kontrahent"), g("okres")), j(g("dataWyst"), "FV " + g("numer") if g("numer") else ""), _money(g("kwota"), g("waluta")) if g("kwota") else ""
     if typ == "zdrowie":
         return g("badanie"), j(g("data"), g("kategoria")), ""
+    if typ == "przelew":
+        return ("Przelew " + {"zus": "ZUS", "pit": "PIT-28", "vat": "VAT"}.get(g("rodzaj"), g("rodzaj")) + (" za " + g("okres") if g("okres") else ""),
+                "zapłacono " + g("data") if g("data") else "", _money(g("kwota")) if g("kwota") else "")
     if typ == "podatki":
         return "Podatki za " + g("okres"), j(*(f"{l} {g(k)}" for k, l in (("zus", "ZUS"), ("pit", "PIT-28"), ("vat", "VAT")) if g(k))), ""
     if typ == "crs":
@@ -391,6 +424,13 @@ def _item(f: dict, names: dict) -> Item:
         p = liczniki.plan(v, fresh=False)
         it.errors, it.warnings, it.row = p["errors"], p["warnings"], p["row"]
         return it
+    if typ == "przelew":
+        p = vault_write.tax_proof_plan(v, _ext(files[0]), fresh=False)
+        it.errors, it.warnings, it.row = p["errors"], p["warnings"], p["row"]
+        it.file_names = [p["file_name"]] if p["file_name"] else []
+        if p["okres"]:
+            it.title = summary(typ, {**v, "okres": p["okres"]})[0]
+        return it
     p = vault_write.plan(TAB_TYPES[typ][0], v, [{"name": n, "mime": MIME[_ext(n)]} for n in files], fresh=False)
     it.errors, it.warnings, it.row, it.file_names = p["errors"], p["warnings"], p["row"], p["file_names"]
     return it
@@ -474,7 +514,7 @@ def _set(item_id: str) -> tuple[str, dict, list[dict]]:
         doc, _ = parse(google.drive_text(j["id"], j.get("mimeType", "")))
         doc = legacy(doc or {})
         typ = type_key(doc.get("typ"))
-        extra = validate(doc, base)[2] if typ in TAB_TYPES else files_of(doc, base, typ)
+        extra = validate(doc, base)[2] if typ in TAB_TYPES or typ == "przelew" else files_of(doc, base, typ)
     except Exception:   # noqa: BLE001
         extra = [base + ".pdf"]
     for n in extra + [base + ".md"]:
@@ -503,7 +543,7 @@ def approve(item_id: str) -> dict:
         res = add_to_list(typ, v)
     elif typ == "lot":
         raise ValueError("Lot zatwierdzasz w „＋ Dodaj → ✈ Lot” (tam można uzupełnić braki).")
-    elif typ in TAB_TYPES or typ == "licznik":
+    elif typ in TAB_TYPES or typ in ("licznik", "przelew"):
         res = _approve_other(doc, j, group)
     else:
         raise ValueError(AS_ONLY.get(typ) or f"Nieznany typ „{_s(doc.get('typ'))}”")
@@ -524,7 +564,10 @@ def _approve_other(doc: dict, j: dict, group: list[dict]) -> dict:
     if missing:
         raise ValueError(f"Brak pliku „{missing[0]}”")
     data = [{"name": n, "mime": MIME[_ext(n)], "data": google.drive_bytes(by_name[n]["id"])} for n in files]
-    res = vault_write.commit(TAB_TYPES[typ][0], v, data)   # plan powtarzany na świeżym stanie; duplikat → wyjątek
+    if typ == "przelew":
+        res = vault_write.tax_proof_commit(v, data[0])   # plan powtarzany na świeżym stanie; drugie potwierdzenie → wyjątek
+    else:
+        res = vault_write.commit(TAB_TYPES[typ][0], v, data)   # plan powtarzany na świeżym stanie; duplikat → wyjątek
     md = by_name.get(base + ".md")
     if md and res.get("files") and res.get("folder_id"):
         try:   # notatka obok PDF w vault (ta sama nazwa bazowa); błąd tego kroku nie cofa zapisu

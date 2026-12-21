@@ -42,7 +42,7 @@ def has(items, sub: str) -> bool:
 
 
 def test_fixture_version():
-    assert VirtualGoogle().fx["wersja"] == 1 and S["wersja"] == 1 and VirtualGoogle().today == TODAY.isoformat()
+    assert VirtualGoogle().fx["wersja"] == 2 and S["wersja"] == 2 and VirtualGoogle().today == TODAY.isoformat()
 
 
 # ───────────────────────────── Firma: podatki do zapłaty ─────────────────────────────

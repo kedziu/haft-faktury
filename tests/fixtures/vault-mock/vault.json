@@ -1,6 +1,6 @@
 {
  "opis": "Wspólna atrapa vault dla testów weryfikacyjnych obu aplikacji (google-vault: tests/verify.test.js, haft-faktury: tests/test_verify.py). Plik identyczny w obu repo — zmieniaj w obu naraz. Dane zmyślone.",
- "wersja": 1,
+ "wersja": 2,
  "today": "2026-12-20",
  "cell_format": "komórka: tekst | liczba | {date: RRRR-MM-DD} | {time: GG:MM} | {f: formuła, v: wartość, d: tekst wyświetlany} | {v, d}",
  "spreadsheets": {
@@ -72,12 +72,12 @@
      ["2026-10-20", "Baltic Power", "EUR", 12750, "04-2026", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/fv000000004/view\";\"PDF\")", "d": "PDF"}, "", "", ""]
     ],
     "Podatki": [
-     ["Okres", "ZUS (PLN)", "PIT-28 (PLN)", "VAT (PLN)", "Status", "Plik"],
-     ["2026-09", 2618.87, 6738, 12740.25, "zapłacone", ""],
-     ["2026-10", 2618.87, 2367, 12846.11, "do zapłaty", ""],
-     ["2026-11", 2618.87, 2401, 12900.5, "zapłacone", ""],
-     ["2026-12", 2618.87, 2450, 13010, "", ""],
-     ["2027-01", 2618.87, "", "", "", ""]
+     ["Okres", "ZUS (PLN)", "PIT-28 (PLN)", "VAT (PLN)", "Status", "Plik ZUS", "Plik PIT", "Plik VAT"],
+     ["2026-09", 2618.87, 6738, 12740.25, "zapłacone", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/przelew0901/view\";\"PDF\")", "d": "PDF"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/przelew0902/view\";\"PDF\")", "d": "PDF"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/przelew0903/view\";\"PDF\")", "d": "PDF"}],
+     ["2026-10", 2618.87, 2367, 12846.11, "do zapłaty", "", "", ""],
+     ["2026-11", 2618.87, 2401, 12900.5, "zapłacone", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/przelew1101/view\";\"PDF\")", "d": "PDF"}, "", ""],
+     ["2026-12", 2618.87, 2450, 13010, "", {"f": "=HYPERLINK(\"https://drive.google.com/file/d/przelew1201/view\";\"PDF\")", "d": "PDF"}, {"f": "=HYPERLINK(\"https://drive.google.com/file/d/przelew1202/view\";\"PDF\")", "d": "PDF"}, ""],
+     ["2027-01", 2618.87, "", "", "", "", "", ""]
     ],
     "Faktury kosztowe": [
      ["Okres", "Kontrahent", "Waluta", "Kwota", "VAT", "Numer", "Plik", "Opłacone"],
@@ -226,8 +226,13 @@
     }
    },
    {"name": "fv-firmowa_hotel.pdf", "parent": "inbox", "bytes": "pdf"},
-   {"name": "podatki_2026-12.json", "parent": "inbox", "text": {"typ": "podatki", "okres": "2026-12"}},
-   {"name": "podatki_2026-12.pdf", "parent": "inbox", "bytes": "pdf"},
+   {"name": "podatki_2027-01.json", "parent": "inbox", "text": {"typ": "podatki", "okres": "2027-01", "pit": 2500}},
+   {"name": "przelew_vat_2026-12.json", "parent": "inbox", "text": {"typ": "przelew", "okres": "2026-12", "rodzaj": "vat", "kwota": 13010, "data": "2027-01-22"}},
+   {"name": "przelew_vat_2026-12.pdf", "parent": "inbox", "bytes": "pdf"},
+   {"name": "przelew_zus_2026-11.json", "parent": "inbox", "text": {"typ": "przelew", "rodzaj": "ZUS", "kwota": 2618.87, "data": "2026-12-15"}},
+   {"name": "przelew_zus_2026-11.pdf", "parent": "inbox", "bytes": "pdf"},
+   {"name": "przelew_pit_2026-11.json", "parent": "inbox", "text": {"typ": "przelew", "okres": "2026-11", "rodzaj": "pit", "kwota": 2400}},
+   {"name": "przelew_pit_2026-11.pdf", "parent": "inbox", "bytes": "pdf"},
    {
     "name": "zdrowie_usg.json",
     "parent": "inbox",

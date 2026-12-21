@@ -37,7 +37,7 @@ class F:
     key: str
     label: str
     header: tuple = ()
-    type: str = "text"          # text | date | month | number | select | file | formula
+    type: str = "text"          # text | date | month | number | select | file | formula | proof (link do potwierdzenia przelewu)
     required: bool = False
     required_with_file: bool = False
     options: tuple = ()
@@ -48,6 +48,8 @@ class F:
     default: str = ""
     default_today: bool = False
     formula: Callable | None = None   # (wiersz, kolumny {klucz: litera}, separator) -> formuła
+    proof: str = ""             # type proof: rodzaj przelewu (zus | pit | vat)
+    optional: bool = False      # brak kolumny w arkuszu nie jest błędem
 
 
 @dataclass
@@ -252,8 +254,11 @@ TABS: dict[str, Tab] = {t.name: t for t in [
         F("pit", "PIT-28 (PLN)", ("pit-28 (pln)", "pit-28", "podatek / pit-28 (pln)"), "number"),
         F("vat", "VAT (PLN)", ("vat (pln)", "vat"), "number"),
         F("status", "Status", ("status",), "select", options=("do zapłaty", "zapłacone"), default="do zapłaty"),
-        F("plik", "Plik", ("plik",), "file"),
-    ], lambda v: ["rozliczenia", _year(v["okres"])], lambda v, ext, i, n: f"{v['okres']}_podatki_zus-pit-28-vat{ext}",
+        # potwierdzenia przelewów (HYPERLINK do PDF w 02-firma/rozliczenia/RRRR) — zapis tylko przez tax_proof_commit
+        F("plikZus", "Plik ZUS", ("plik zus",), "proof", proof="zus", optional=True),
+        F("plikPit", "Plik PIT", ("plik pit", "plik pit-28"), "proof", proof="pit", optional=True),
+        F("plikVat", "Plik VAT", ("plik vat",), "proof", proof="vat", optional=True),
+    ], lambda v: [], lambda v, ext, i, n: f"{v['okres']}_podatki{ext}",
         lambda v: v.get("okres") or ""),
     Tab("Faktury kosztowe", "📑", "Firma", FIRMA, ("okres",), "desc", lambda v: v.get("okres") or "", [
         F("okres", "Okres (RRRR-MM)", ("okres",), "month", required=True),
@@ -300,8 +305,13 @@ class Table:
         return {k: col_letter(c) for k, c in self.cols.items()}
 
     @property
+    def fields(self) -> list:
+        """Pola zakładki, których kolumny są w arkuszu (opcjonalne bez kolumny pomijamy)."""
+        return [f for f in self.tab.sheet_fields if f.key in self.cols]
+
+    @property
     def columns(self) -> list[str]:
-        return [f.label for f in sorted(self.tab.sheet_fields, key=lambda f: self.cols[f.key])]
+        return [f.label for f in sorted(self.fields, key=lambda f: self.cols[f.key])]
 
 
 def _cell(g: list, r: int, c: int):
@@ -316,7 +326,7 @@ def _norm_value(f: F, raw, disp: str):
     if f.type == "number":
         n = parse_num(raw)
         return "" if n is None else n
-    return str(disp if f.type in ("file", "formula") else raw if raw is not None else "").strip()
+    return str(disp if f.type in ("file", "formula", "proof") else raw if raw is not None else "").strip()
 
 
 def read_table(name: str, fresh: bool = True) -> Table:
@@ -337,16 +347,21 @@ def read_table(name: str, fresh: bool = True) -> Table:
         idx = next((hdr.index(h) for h in f.header if h in hdr), -1)
         if idx < 0:
             idx = next((i for i, x in enumerate(hdr) if any(x.startswith(h) for h in f.header)), -1)
+        if idx < 0 and f.optional:
+            continue
         if idx < 0:
             raise VaultError(f"Brak kolumny „{f.header[0]}” w zakładce {name}")
         cols[f.key] = idx + 1
     tbl = Table(t, head + 1, cols)
-    order = sorted(t.sheet_fields, key=lambda f: cols[f.key])
+    present = tbl.fields
+    order = sorted(present, key=lambda f: cols[f.key])
     for r in range(head + 1, len(disp)):
-        if not any(str(_cell(disp, r, cols[f.key] - 1)).strip() for f in t.sheet_fields if f.type != "formula"):
+        if not any(str(_cell(disp, r, cols[f.key] - 1)).strip() for f in present if f.type != "formula"):
             break
-        v = {f.key: _norm_value(f, _cell(raw, r, cols[f.key] - 1), _cell(disp, r, cols[f.key] - 1)) for f in t.sheet_fields}
-        tbl.rows.append({"row": r + 1, "v": v, "links": parse_links(_cell(fml, r, cols["plik"] - 1)),
+        v = {f.key: _norm_value(f, _cell(raw, r, cols[f.key] - 1), _cell(disp, r, cols[f.key] - 1)) for f in present}
+        proofs = {f.proof: parse_links(_cell(fml, r, cols[f.key] - 1)) for f in present if f.type == "proof"}
+        links = parse_links(_cell(fml, r, cols["plik"] - 1)) if "plik" in cols else [l for k in proofs for l in proofs[k]]
+        tbl.rows.append({"row": r + 1, "v": v, "links": links, "proofs": proofs,
                          "display": [str(_cell(disp, r, cols[f.key] - 1)) for f in order]})
     return tbl
 
@@ -355,7 +370,7 @@ def read_table(name: str, fresh: bool = True) -> Table:
 
 def _fill_keys(t: Tab, dup: dict, v: dict) -> list[str]:
     empty = lambda x: x == "" or x is None  # noqa: E731
-    return [f.key for f in t.fields if not f.form_only and f.type not in ("file", "formula")
+    return [f.key for f in t.fields if not f.form_only and f.type not in ("file", "formula", "proof")
             and not empty(v.get(f.key)) and empty(dup["v"].get(f.key))]
 
 
@@ -371,7 +386,7 @@ def _insert_position(t: Tab, rows: list, v: dict, header_row: int) -> int:
 def clean_values(t: Tab, values: dict, n_files: int, errors: list) -> dict:
     v = {}
     for f in t.fields:
-        if f.type in ("formula", "file"):
+        if f.type in ("formula", "file", "proof"):
             continue
         x = str(values.get(f.key) or "").strip()
         if t.name == "Zdrowie" and f.key == "kategoria" and norm(x) in ZDROWIE_CAT:
@@ -413,7 +428,11 @@ def plan(name: str, values: dict, files: list[dict] | None = None, fresh: bool =
     files = files or []
     errors, warnings = [], []
     v = clean_values(t, values, len(files), errors)
-    if not any(f.multiple for f in t.fields if f.type == "file") and len(files) > 1:
+    has_file = any(f.type == "file" for f in t.fields)
+    if files and not has_file:
+        errors.append("Podatki nie przyjmują pliku — potwierdzenia przelewów dodaje się przez poczekalnię (typ „przelew”)."
+                      if name == "Podatki" else "Ta zakładka nie przyjmuje plików")
+    elif not any(f.multiple for f in t.fields if f.type == "file") and len(files) > 1:
         errors.append("Ta zakładka przyjmuje jeden plik na wiersz")
     if any(not FILE_MIME.match(f.get("mime") or "") for f in files):
         warnings.append("Konwencja zakłada PDF lub JPG/PNG")
@@ -422,6 +441,7 @@ def plan(name: str, values: dict, files: list[dict] | None = None, fresh: bool =
     if not errors:
         k = t.dup_key(v)
         dup = next((r for r in tbl.rows if t.dup_key(r["v"]) == k), None)
+        dup_links = dup["links"] if dup and has_file else []   # Podatki: linki to potwierdzenia przelewów, nie plik wiersza
         renewal = None
         if t.renew_key and files:
             nk = t.renew_key(v)
@@ -440,13 +460,13 @@ def plan(name: str, values: dict, files: list[dict] | None = None, fresh: bool =
                             "link do pliku zostanie zastąpiony (stary plik zostaje na Drive).")
         elif errors:
             pass
-        elif dup and (dup["links"] or not files) and (fill := _fill_keys(t, dup, v)):
+        elif dup and (dup_links or not files) and (fill := _fill_keys(t, dup, v)):
             action, row, skip_files = "update", dup["row"], True
             warnings.append(f"Uzupełnienie wiersza {row}: " + ", ".join(f"{t.field(x).label} = {v[x]}" for x in fill)
                             + (" (plik już jest w wierszu — nie wgrywam ponownie)." if files else "."))
         elif dup:
-            if dup["links"] or not files:
-                errors.append(f"Taki wpis już istnieje (wiersz {dup['row']}{', z plikiem' if dup['links'] else ''}).")
+            if dup_links or not files:
+                errors.append(f"Taki wpis już istnieje (wiersz {dup['row']}{', z plikiem' if dup_links else ''}).")
             else:
                 action, row = "update", dup["row"]
                 warnings.append(f"Wiersz {row} istnieje bez pliku — zostanie uzupełniony.")
@@ -459,10 +479,10 @@ def plan(name: str, values: dict, files: list[dict] | None = None, fresh: bool =
     if row:
         neighbours = [{"row": r["row"], "display": r["display"]} for r in tbl.rows
                       if abs(r["row"] - row) <= 1 or (action == "insert" and r["row"] == row - 1)]
-    order = sorted(t.sheet_fields, key=lambda f: tbl.cols[f.key])
+    order = sorted(tbl.fields, key=lambda f: tbl.cols[f.key])
     n_up = 0 if skip_files else len(files)
     preview = ["(formuła)" if f.type == "formula" else (f"{n_up} pliki" if n_up > 1 else "PDF" if n_up else "") if f.type == "file"
-               else ("" if v.get(f.key) in ("", None) else _show(v[f.key])) for f in order]
+               else "" if f.type == "proof" else ("" if v.get(f.key) in ("", None) else _show(v[f.key])) for f in order]
     return {"tab": name, "action": action, "row": row, "values": v, "fill": fill, "skip_files": skip_files,
             "errors": errors, "warnings": warnings, "folder": "/".join([t.area.lower()] + folder) if folder else "",
             "folder_parts": folder, "file_names": names, "columns": tbl.columns, "preview": preview, "neighbours": neighbours}
@@ -494,7 +514,9 @@ def _set_formula(sid: str, cell: str, build: Callable) -> None:
 
 def _write_row(t: Tab, tbl: Table, row: int, v: dict, links: list, is_update: bool) -> None:
     sid, L = t.sheet[0], tbl.letters
-    for f in t.sheet_fields:
+    for f in tbl.fields:
+        if f.type == "proof":
+            continue   # potwierdzenia przelewów pisze tylko tax_proof_commit
         cell = f"{t.name}!{L[f.key]}{row}"
         if f.type == "formula":
             if not is_update:
@@ -520,7 +542,7 @@ def _diff(t: Tab, got: dict, want: dict) -> list[str]:
     """Pola zapisane przez nas, które po odczycie różnią się od planu (etykiety)."""
     out = []
     for f in t.sheet_fields:
-        if f.type in ("file", "formula") or want.get(f.key) in ("", None):
+        if f.type in ("file", "formula", "proof") or want.get(f.key) in ("", None):
             continue
         a, b = got.get(f.key), want[f.key]
         same = (isinstance(a, float) and abs(a - float(b)) < 0.005) if f.type == "number" else norm(a) == norm(b)
@@ -618,3 +640,176 @@ def form(name: str) -> dict:
          "options": list(f.options), "multiple": f.multiple, "form_only": f.form_only,
          "default": _today() if f.default_today else f.default, "suggestions": sugg.get(f.key, [])}
         for f in t.fields if f.type != "formula"]}
+
+
+# ─────────────────────────── Podatki: potwierdzenia przelewów (jak taxProof* w Code.gs) ───────────────────────────
+# Każdy przelew ZUS / PIT-28 / VAT ma PDF z banku: kolumny „Plik ZUS”, „Plik PIT”, „Plik VAT” w zakładce Podatki, pliki
+# w 02-firma/rozliczenia/RRRR jako `RRRR-MM_przelew_{zus|pit|vat}.pdf`. Okres dostaje status „zapłacone”, gdy każda kwota
+# > 0 ma swoje potwierdzenie. Od okresu PROOF_FROM brak PDF przy zapłaconej kwocie to ostrzeżenie. Pliki przychodzą przez
+# poczekalnię (typ „przelew”).
+
+PROOF_FROM = "2026-01"
+PROOF_KINDS = ("zus", "pit", "vat")
+PROOF_LABEL = {"zus": "ZUS", "pit": "PIT-28", "vat": "VAT"}
+PERIOD_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def proof_key(kind: str) -> str:
+    return "plik" + kind.capitalize()
+
+
+def proof_kind(x) -> str:
+    """Rodzaj przelewu z tekstu („ZUS”, „PIT-28”, „VAT-7”, „JPK”) → zus | pit | vat albo ''."""
+    k = re.sub(r"[\s_]", "-", norm(x))
+    return "zus" if k.startswith("zus") else "pit" if k.startswith("pit") else "vat" if k.startswith(("vat", "jpk")) else ""
+
+
+def proof_period_from_date(d: str) -> str:
+    """Okres, za który zapłacono przelewem z dnia `d`: miesiąc poprzedni."""
+    m = re.match(r"^(\d{4})-(\d{2})", str(d or ""))
+    if not m:
+        return ""
+    y, mo = int(m.group(1)), int(m.group(2)) - 1
+    if mo < 1:
+        y, mo = y - 1, 12
+    return f"{y}-{mo:02d}"
+
+
+def _num(x) -> float:
+    return x if isinstance(x, float) else 0.0
+
+
+def proof_state(r: dict, tbl: Table | None = None) -> dict:
+    """Stan potwierdzeń wiersza Podatków: need, have, missing, complete, required."""
+    okres, pr = str(r["v"].get("okres") or "")[:7], r.get("proofs") or {}
+    need = [k for k in PROOF_KINDS if _num(r["v"].get(k)) > 0]
+    have = [k for k in PROOF_KINDS if pr.get(k)]
+    missing = [k for k in need if k not in have]
+    cols = tbl is None or all(proof_key(k) in (getattr(tbl, "cols", None) or {}) for k in PROOF_KINDS)
+    return {"need": need, "have": have, "missing": missing, "complete": bool(need) and not missing,
+            "required": cols and bool(re.match(r"^\d{4}-\d{2}$", okres)) and okres >= PROOF_FROM}
+
+
+def _paid(status) -> bool:
+    return norm(status).startswith(("zapłac", "zaplac", "opłac", "oplac"))
+
+
+def proof_missing(tbl: Table, ym: str) -> list[dict]:
+    """Okresy od PROOF_FROM (nie późniejsze niż `ym`) oznaczone jako zapłacone, w których kwocie brakuje PDF przelewu."""
+    out = []
+    if not getattr(tbl, "cols", None):
+        return out
+    for r in tbl.rows:
+        st, okres = proof_state(r, tbl), str(r["v"].get("okres") or "")[:7]
+        if st["required"] and st["missing"] and okres <= ym and _paid(r["v"].get("status")):
+            out.append({"okres": okres, "missing": st["missing"], "labels": [PROOF_LABEL[k] for k in st["missing"]]})
+    return out
+
+
+def _money_pl(x: float) -> str:
+    return f"{x:,.2f}".replace(",", " ").replace(".", ",")
+
+
+def tax_proof_plan(values: dict, ext: str = "pdf", fresh: bool = True) -> dict:
+    """Plan dołączenia potwierdzenia: values = {okres?, rodzaj, kwota, data?}. Nic nie zapisuje."""
+    errors, warnings = [], []
+    rodzaj = proof_kind(values.get("rodzaj"))
+    data = str(values.get("data") or "").strip()
+    okres = str(values.get("okres") or "").strip()[:7]
+    if not okres and data:
+        okres = proof_period_from_date(data)
+        if okres:
+            warnings.append(f"Okres {okres} wyliczony z daty przelewu ({data}).")
+    if not rodzaj:
+        errors.append("„rodzaj” musi być zus, pit albo vat")
+    if not PERIOD_RE.match(okres):
+        errors.append("Okres musi mieć format RRRR-MM (albo podaj datę przelewu)")
+    if data and not re.match(r"^\d{4}-\d{2}-\d{2}$", data):
+        errors.append("„data” musi mieć format RRRR-MM-DD")
+    kw = str("" if values.get("kwota") is None else values.get("kwota")).strip()
+    kwota = parse_num(kw) if kw else None
+    if kw and kwota is None:
+        errors.append("„kwota” musi być liczbą (np. 3283.33)")
+    out = {"errors": errors, "warnings": warnings, "row": None, "okres": okres, "rodzaj": rodzaj, "file_name": "",
+           "folder_parts": [], "folder": "", "will_pay": False}
+    if errors:
+        return out
+    tbl = read_table("Podatki", fresh)
+    key = proof_key(rodzaj)
+    if key not in tbl.cols:
+        errors.append(f"Brak kolumny „{TABS['Podatki'].field(key).label}” w zakładce Podatki")
+        return out
+    r = next((x for x in tbl.rows if str(x["v"].get("okres"))[:7] == okres), None)
+    if not r:
+        errors.append(f"Brak okresu {okres} w zakładce Podatki — najpierw wpisz kwoty.")
+        return out
+    out["row"] = r["row"]
+    if r["proofs"].get(rodzaj):
+        errors.append(f"Okres {okres} ma już potwierdzenie przelewu {PROOF_LABEL[rodzaj]} (wiersz {r['row']}).")
+        return out
+    in_sheet = _num(r["v"].get(rodzaj))
+    if not in_sheet:
+        warnings.append(f"W arkuszu nie ma kwoty {PROOF_LABEL[rodzaj]} za {okres}.")
+    elif kwota is None:
+        warnings.append(f"Brak kwoty przelewu — nie da się porównać z arkuszem ({_money_pl(in_sheet)} zł).")
+    elif abs(kwota - in_sheet) >= 0.005:
+        warnings.append(f"Kwota przelewu {_money_pl(kwota)} zł różni się od kwoty {PROOF_LABEL[rodzaj]} w arkuszu ({_money_pl(in_sheet)} zł).")
+    after = dict(r, proofs={**r["proofs"], rodzaj: [{"url": "new"}]})
+    st = proof_state(after, tbl)
+    out["will_pay"] = st["complete"] and not _paid(r["v"].get("status"))
+    if out["will_pay"]:
+        warnings.append(f"To ostatnie brakujące potwierdzenie — okres {okres} zostanie oznaczony jako „zapłacone”.")
+    elif st["missing"]:
+        warnings.append("Po zapisie zostanie brak potwierdzenia: " + ", ".join(PROOF_LABEL[k] for k in st["missing"]) + ".")
+    out["folder_parts"] = ["rozliczenia", okres[:4]]
+    out["folder"] = "firma/rozliczenia/" + okres[:4]
+    out["file_name"] = f"{okres}_przelew_{rodzaj}.{(ext or 'pdf').lower()}"
+    return out
+
+
+def tax_proof_commit(values: dict, file: dict) -> dict:
+    """Plan → upload PDF → HYPERLINK w kolumnie „Plik …” → weryfikacja odczytem → status „zapłacone”, gdy komplet.
+    file = {"name", "mime", "data": bytes}. Przy błędzie plik idzie do kosza, a komórka linku jest czyszczona."""
+    t = TABS["Podatki"]
+    sid = t.sheet[0]
+    created, cell = None, None
+    with _lock:
+        try:
+            p = tax_proof_plan(values, ext_of(file.get("name"), file.get("mime") or ""))
+            if p["errors"]:
+                raise VaultError("\n".join(p["errors"]))
+            if not file.get("data"):
+                raise VaultError("Brak pliku potwierdzenia.")
+            folder = _folder_id(t.sheet[1], p["folder_parts"])
+            d = google.drive_upload(sanitize_file_name(p["file_name"]), file["data"], file.get("mime") or "application/pdf", folder)
+            created = d["id"]
+            tbl = read_table("Podatki")
+            L = tbl.letters
+            cell = f"Podatki!{L[proof_key(p['rodzaj'])]}{p['row']}"
+            _set_formula(sid, cell, lambda sep: f'=HYPERLINK("{drive_url(created)}"{sep}"PDF")')
+            back = next((r for r in read_table("Podatki").rows if r["row"] == p["row"]), None)
+            if not back or str(back["v"].get("okres"))[:7] != p["okres"] or not any(
+                    l["url"] == drive_url(created) for l in back["proofs"].get(p["rodzaj"], [])):
+                raise VaultError(f"Weryfikacja nie powiodła się — link w wierszu {p['row']} zakładki Podatki.")
+            paid = False
+            if p["will_pay"]:
+                google.sheet_update(sid, f"Podatki!{L['status']}{p['row']}", [["zapłacone"]], raw=True)
+                back = next((r for r in read_table("Podatki").rows if r["row"] == p["row"]), None)
+                paid = bool(back) and norm(back["v"].get("status")) == "zapłacone"
+        except Exception:
+            if created:
+                try:
+                    google.drive_trash(created)
+                except Exception:
+                    pass
+                if cell:
+                    try:
+                        google.sheet_update(sid, cell, [[""]], raw=True)
+                    except Exception:
+                        pass
+            raise
+    _invalidate(sid, "Podatki")
+    return {"ok": True, "tab": "Podatki", "row": p["row"], "okres": p["okres"], "rodzaj": p["rodzaj"], "paid": paid,
+            "warnings": p["warnings"], "folder": p["folder"], "folder_id": folder,
+            "files": [{"name": p["file_name"], "url": drive_url(created)}],
+            "sheet_url": f"https://docs.google.com/spreadsheets/d/{sid}/edit#gid={google.sheet_gid(sid, 'Podatki')}&range=A{p['row']}"}
