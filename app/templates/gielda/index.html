@@ -7,8 +7,8 @@
 {% set today = svc.today() %}
 {% macro close_btn(p, l) %}<button type="button" class="mini close-btn" data-row="{{ l.row }}" data-ticker="{{ p.ticker }}" data-name="{{ p.name }}" data-cur="{{ p.cur }}" data-qty="{{ l.qty }}" data-bank="{{ l.bank_name }}">Zamknij</button>{% endmacro %}
 <div class="toolbar">{% if tab in ('podsumowanie', 'wskazniki') %}<span class="sp"></span>{% else %}{% if tab == 'otwarte' %}<form class="search"><input type="hidden" name="tab" value="otwarte"><input type="search" name="q" value="{{ q }}" placeholder="Szukaj spółki lub tickera (Enter)" aria-label="Szukaj"></form>{% else %}{{ search('#rows', 'Szukaj transakcji' if tab == 'zamkniete' else 'Szukaj…') }}{% endif %}{% endif %}
-  {% if tab == 'zamkniete' %}<div class="chips" style="margin:0">{% for y in (2026, 2025) %}<a class="chip{{ ' on' if y == year }}" href="?tab=zamkniete&year={{ y }}">{{ y }}</a>{% endfor %}</div>{% endif %}
-  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("gielda:zamkniete:" ~ year if tab == "zamkniete" else "gielda:" ~ tab) }}</div>
+  {% if tab == 'zamkniete' %}<div class="chips" style="margin:0">{% for y in years %}<a class="chip{{ ' on' if y == year }}" href="?tab=zamkniete&year={{ y }}">{{ y }}</a>{% endfor %}</div>{% endif %}
+  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("gielda:zamkniete" if tab == "zamkniete" else "gielda:" ~ tab, years.get(year)) }}</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'wskazniki' %}

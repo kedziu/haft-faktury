@@ -43,7 +43,15 @@ def label(c: str) -> str:
     return LABELS.get(c, c)
 
 
-def table(kind: str, year: int = 2026, refresh: bool = False) -> list[dict]:
+def closed_tabs(refresh: bool = False) -> dict[int, int]:
+    """Zakładki zamknieteRRRR: {rok: gid}, od najnowszego."""
+    with google.fresh(refresh):
+        tabs = google.sheet_tabs(SHEET_ID)
+    out = {int(m.group(1)): gid for t, gid in tabs if (m := re.match(r"^zamkniete(\d{4})$", t))}
+    return dict(sorted(out.items(), reverse=True))
+
+
+def table(kind: str, year: int = 0, refresh: bool = False) -> list[dict]:
     tab = {"zamkniete": f"zamkniete{year}"}.get(kind, kind)
     shown, _ = _table(tab, refresh, SHEET_ID, last="U1000", links=False)
     key = {"otwarte": "nazwa", "watchlist": "nazwa", "zamkniete": "nazwa", "obligacje": "obligacja"}[kind]

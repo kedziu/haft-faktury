@@ -96,17 +96,18 @@ SHEET_TABS = {
     "dom:liczniki": ("Liczniki", _DOM, 273723920), "dom:todo": ("To-Do", _DOM, 4), "dom:tobuy": ("To-Buy", _DOM, 5),
     "gielda:podsumowanie": ("alokacja", _GIEL, 740892958), "gielda:otwarte": ("otwarte", _GIEL, 659575295),
     "gielda:watchlist": ("watchlist", _GIEL, 1845552336), "gielda:obligacje": ("obligacje", _GIEL, 1002),
-    "gielda:zamkniete:2026": ("zamknięte 2026", _GIEL, 135689084), "gielda:zamkniete:2025": ("zamknięte 2025", _GIEL, 165987707),
+    "gielda:zamkniete": ("zamknięte", _GIEL, 135689084),   # gid podaje strona: osobna zakładka na każdy rok
     "firma:faktury": ("Faktury", _FIRMA, 0), "firma:zakupowe": ("Faktury kosztowe", _FIRMA, 1), "firma:podatki": ("Podatki", _FIRMA, 2),
 }
 
 
-def sheet_link(key: str) -> Markup:
+def sheet_link(key: str, tab_gid: int | None = None) -> Markup:
     """Przycisk „Otwórz arkusz ↗” do właściwej zakładki arkusza w Google (pusty, gdy nie ma takiej zakładki)."""
     hit = SHEET_TABS.get(key)
     if not hit:
         return Markup("")
     name, sid, gid = hit
+    gid = gid if tab_gid is None else tab_gid
     return Markup(f'<a class="btn" href="{_G}{sid}/edit#gid={gid}" target="_blank" rel="noopener" title="Arkusz {escape(name)} w Google">Otwórz arkusz ↗</a>')
 
 

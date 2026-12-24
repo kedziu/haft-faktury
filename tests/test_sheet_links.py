@@ -5,6 +5,7 @@ def test_sheet_links(logged_in, monkeypatch):
     from app.services import google, osobiste
     monkeypatch.setattr(google, "sheet_values", lambda *a, **k: [])
     monkeypatch.setattr(google, "sheet_links", lambda *a, **k: [])
+    monkeypatch.setattr(google, "sheet_tabs", lambda *a: [["zamkniete2026", 135689084], ["zamkniete2025", 165987707]])
     osobiste._cache.clear()
     for url, frag in [("/dom?tab=umowy", "gid=1"), ("/dom?tab=liczniki", "gid=273723920"), ("/osobiste?tab=zdrowie", "gid=0"),
                       ("/osobiste?tab=dokumenty", "gid=1"), ("/osobiste?tab=bio", "gid=1202"),

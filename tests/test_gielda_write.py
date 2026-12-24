@@ -1,4 +1,5 @@
 """Giełda: zapis (nowa pozycja, zamknięcie, watchlista, wolne środki) na atrapie arkusza w pamięci."""
+import datetime as dt
 import re
 
 import pytest
@@ -67,10 +68,39 @@ def fk(monkeypatch):
     monkeypatch.setattr(google, "sheet_values", lambda s, r, formatted=True: f.read(r))
     monkeypatch.setattr(google, "sheet_links", lambda s, r: f.read(r, formulas=True))
     monkeypatch.setattr(google, "sheet_update", f.update)
-    monkeypatch.setattr(google, "sheet_gid", lambda s, t: 1)
+    gids = {"zamkniete2026": 26}
+    monkeypatch.setattr(google, "sheet_gid", lambda s, t: gids.get(t, 1))
+    monkeypatch.setattr(google, "sheet_tabs", lambda s: [[t, gids.get(t, 1)] for t in f.grid])
+
+    def batch(sid, reqs):   # tyle z API, ile używa _closed_tab: kopia zakładki, kopiowanie formuł, czyszczenie zakresu
+        f.batches.append(reqs)
+        for q in reqs:
+            (kind, a), = q.items()
+            if kind == "duplicateSheet":
+                src = next(t for t, g in gids.items() if g == a["sourceSheetId"])
+                gids[a["newSheetName"]] = a["newSheetId"]
+                f.grid[a["newSheetName"]] = [list(r) for r in f.grid[src]]
+                continue
+            r = a["destination" if kind == "copyPaste" else "range"]
+            g = f.grid[next(t for t, x in gids.items() if x == r["sheetId"])]
+            if kind == "copyPaste":
+                s = a["source"]
+                d = r["startRowIndex"] - s["startRowIndex"]
+                for c in range(s["startColumnIndex"], s["endColumnIndex"]):
+                    v = g[s["startRowIndex"]][c]
+                    row = g[r["startRowIndex"]]
+                    row.extend([""] * (c + 1 - len(row)))
+                    row[c] = re.sub(r"([A-Z])(\d+)", lambda m: m[1] + str(int(m[2]) + d), v)
+            else:
+                assert a["fields"] == "userEnteredValue" and "rows" not in a
+                for row in g[r["startRowIndex"]:r.get("endRowIndex")]:
+                    for c in range(r["startColumnIndex"], min(len(row), r.get("endColumnIndex", 99))):
+                        row[c] = ""
+    f.batches = []
+    monkeypatch.setattr(google, "sheet_batch", batch)
 
     def copy(sid, gid, src, dst, c1, c2):
-        g = f.grid["otwarte"]
+        g = f.grid[next((t for t, x in gids.items() if x == gid), "otwarte")]
         f.copies.append((src, dst, c1, c2))
         while len(g) < dst:
             g.append([])
@@ -128,6 +158,45 @@ def test_close_partial_and_full(fk):
     assert r["cash"]["after"] == 47000 + 1400
     r = wr.close_position({"row": 2, "ticker": "NYSE:CAT", "qty": "4", "price": "710", "date": "2026-12-08", "cash": False})
     assert r["remaining"] == 0 and fk.grid["otwarte"][1][:7] == [""] * 7 and r["cash"] is None
+
+
+def test_close_in_new_year_creates_tab(fk, monkeypatch, logged_in):
+    class Jan(dt.date):
+        @classmethod
+        def today(cls):
+            return cls(2027, 1, 5)
+    monkeypatch.setattr(wr, "date", Jan)
+    head = fk.grid["zamkniete2026"][0]
+    fk.grid["zamkniete2026"] = [head, ["", "", "", "Ręczny", "X:Y", "USD", 1, 1, 1, 1, 0],
+                                ["", "", "", "NexGen", "NYSE:NXE", "USD", 7.1, 600, 6.3, 600, "=(I3-G3)*J3", "=I3/G3-1", "=GOOGLEFINANCE(E3)", "", "uwaga"]]
+    sale = {"row": 2, "ticker": "NYSE:CAT", "qty": "1", "price": "700", "cash": False}
+    r = wr.close_position({**sale, "date": "2026-12-30"})   # wpisana w styczniu, sprzedana w grudniu
+    assert r["closed_tab"] == "zamkniete2026" and not r["tab_created"] and r["closed_row"] == 4
+    old = [list(x) for x in fk.grid["zamkniete2026"]]
+    with pytest.raises(wr.WriteError, match="zamkniete2028"):
+        wr.close_position({**sale, "date": "2028-01-04"})
+    with pytest.raises(wr.WriteError, match="więcej niż"):
+        wr.close_position({**sale, "qty": "99", "date": "2027-01-04"})
+    assert "zamkniete2027" not in fk.grid   # błąd danych nie tworzy zakładki
+    r = wr.close_position({**sale, "date": "2027-01-04"})
+    assert (r["closed_tab"], r["tab_created"], r["closed_row"], r["remaining"]) == ("zamkniete2027", True, 2, 4.0)
+    new = fk.grid["zamkniete2027"]
+    assert new[0] == head and new[1][3:5] == ["Caterpilar", "NYSE:CAT"]
+    assert new[1][10:13] == ["=(I2-G2)*J2", "=I2/G2-1", "=GOOGLEFINANCE(E2)"]
+    assert all(v == "" for row in new[2:] for v in row) and fk.grid["zamkniete2026"] == old
+    r = wr.close_position({**sale, "date": "2027-01-05"})
+    assert not r["tab_created"] and r["closed_row"] == 3 and new[2][10] and len(fk.batches) == 1
+    z = logged_in.get("/gielda?tab=zamkniete").text   # domyślnie najnowszy rok, starszy z przełącznika
+    assert "Caterpilar" in z and "NexGen" not in z and "gid=20270001" in z and "year=2026" in z
+    assert "NexGen" in logged_in.get("/gielda?tab=zamkniete&year=2026").text
+
+
+def test_close_new_year_without_formulas(fk, monkeypatch):
+    fk.grid["zamkniete2025"] = fk.grid.pop("zamkniete2026")
+    fk.grid["zamkniete2025"][1][10] = 5
+    with pytest.raises(wr.WriteError, match="brak formuły"):
+        wr.close_position({"row": 2, "ticker": "NYSE:CAT", "qty": "1", "price": "1", "date": dt.date.today().isoformat()})
+    assert fk.grid["otwarte"][1][6] == 6 and not fk.batches
 
 
 def test_close_checks(fk):

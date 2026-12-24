@@ -159,6 +159,9 @@ def fresh(flag: bool = True):
 
 def _fetch(args: list):
     kind, sid, rng, formatted = args
+    if kind == "t":
+        d = _get(f"https://sheets.googleapis.com/v4/spreadsheets/{sid}", fields="sheets.properties(sheetId,title)")
+        return [[s["properties"]["title"], s["properties"]["sheetId"]] for s in d.get("sheets", [])]
     if kind == "l":
         return _get(f"https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/{rng}", valueRenderOption="FORMULA").get("values", [])
     return _get(f"https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/{rng}",
@@ -239,6 +242,11 @@ def sheet_links(spreadsheet_id: str, rng: str) -> list[list]:
     return _cached(["l", spreadsheet_id, rng, True])
 
 
+def sheet_tabs(spreadsheet_id: str) -> list[list]:
+    """Zakładki arkusza w kolejności: [[nazwa, gid], …]. Z cache."""
+    return _cached(["t", spreadsheet_id, "", True])
+
+
 # --- zapis (Drive + Sheets) ---------------------------------------------------
 
 def _req(method: str, url: str, **kw) -> dict:
@@ -280,6 +288,11 @@ def sheet_gid(spreadsheet_id: str, title: str) -> int:
         if s["properties"]["title"] == title:
             return s["properties"]["sheetId"]
     raise GoogleError(f"Brak zakładki {title}")
+
+
+def sheet_batch(spreadsheet_id: str, requests_: list[dict]) -> None:
+    """Kilka zmian w jednym zapisie: albo udają się wszystkie, albo żadna."""
+    _req("POST", f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}:batchUpdate", json={"requests": requests_})
 
 
 def sheet_insert_row(spreadsheet_id: str, gid: int, index0: int) -> None:
