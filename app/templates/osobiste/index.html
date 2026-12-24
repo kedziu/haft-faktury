@@ -13,6 +13,8 @@
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab in ('bio', 'treningi') %}
+{% if watch and watch.error %}<div class="flash bad">Dopisywanie danych z zegarka nie powiodło się ({{ watch.when }}): {{ watch.error }}</div>{% endif %}
+{% if watch %}{% for w in watch.warnings %}<div class="flash bad">Dane z zegarka: {{ w }}</div>{% endfor %}{% endif %}
 {% if not error %}
 <link rel="stylesheet" href="/static/zdrowie.css?v={{ static_v }}">
 <div id="gymBox" data-view="{{ tab }}"></div>
@@ -37,6 +39,6 @@
   {% else %}<tr><td colspan="5" class="empty">Brak dokumentów.</td></tr>{% endfor %}</tbody>
 </table>
 {% endif %}
-<p class="muted">Dane czytane na żywo z arkusza vault-osobiste w Google{% if tab in ('bio', 'treningi') %}, z zakładek BIO i Treningi{% endif %} (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu).{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
+<p class="muted">Dane czytane na żywo z arkusza vault-osobiste w Google{% if tab in ('bio', 'treningi') %}, z zakładek BIO i Treningi{% endif %} (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu).{% if watch and watch.ok %} Dane z zegarka sprawdzone {{ watch.when }}.{% endif %}{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
 <script src="/static/chipfilter.js"></script>
 {% endblock %}

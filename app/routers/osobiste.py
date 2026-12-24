@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, Request
 
 from ..auth import require_user
-from ..services import google, osobiste as svc, trening
+from ..services import google, health_sync, osobiste as svc, trening
 from ..templating import templates
 from .common import pop_flash
 
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/osobiste", dependencies=[Depends(require_user)])
 
 @router.get("")
 def index(request: Request, tab: str = "dokumenty", area: str = "", q: str = "", refresh: int = 0):
-    ctx = {"tab": tab, "area": area, "q": q, "error": None, "docs": [], "items": [], "areas": [], "gym": None,
+    ctx = {"tab": tab, "area": area, "q": q, "error": None, "docs": [], "items": [], "areas": [], "gym": None, "watch": None,
            "flashes": pop_flash(request)}
     try:
         if tab == "zdrowie":
@@ -20,6 +20,7 @@ def index(request: Request, tab: str = "dokumenty", area: str = "", q: str = "",
                 items = [h for h in items if q.lower() in f"{h.title} {h.category}".lower()]
             ctx["items"] = items
         elif tab in ("bio", "treningi"):
+            ctx["watch"] = health_sync.status()
             try:
                 ctx["gym"] = trening.load(bool(refresh))
             except google.GoogleError as e:

@@ -289,6 +289,13 @@ def sheet_insert_row(spreadsheet_id: str, gid: int, index0: int) -> None:
                              "inheritFromBefore": False}}]})
 
 
+def sheet_insert_col(spreadsheet_id: str, gid: int, index0: int, inherit_before: bool = True) -> None:
+    """Wstawia pustą kolumnę przed kolumną o indeksie 0-based index0 (format z lewej albo z prawej strony)."""
+    _req("POST", f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}:batchUpdate", json={"requests": [
+        {"insertDimension": {"range": {"sheetId": gid, "dimension": "COLUMNS", "startIndex": index0, "endIndex": index0 + 1},
+                             "inheritFromBefore": inherit_before}}]})
+
+
 def sheet_update(spreadsheet_id: str, rng: str, values: list[list], raw: bool = True) -> None:
     from urllib.parse import quote
     _req("PUT", f"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheet_id}/values/{quote(rng)}"

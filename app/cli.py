@@ -22,6 +22,7 @@
   python -m app.cli purchases-to-vault [--year 2026] [--dry-run] # faktury zakupowe KSeF → zakładka Faktury kosztowe
   python -m app.cli vault-export                               # kontrahenci.json i gielda-wskazniki.json → vault/99-system (dla Apps Script)
   python -m app.cli sheet-status                               # KSeF / termin / „Zapłacono” w zakładce Faktury dla faktur 2026+
+  python -m app.cli health-sync [--dry-run]                    # zegarek (Health Sync na Dysku) → BIO i Treningi, stare pliki do archiwum
   python -m app.cli google-check                               # test: czyta arkusz vault-osobiste
 """
 import argparse
@@ -71,6 +72,8 @@ def main(argv=None):
     ga = sub.add_parser("google-auth-code")
     ga.add_argument("redirected", help="adres z paska po zalogowaniu (http://localhost/?code=…) lub sam kod")
     sub.add_parser("google-check")
+    hs = sub.add_parser("health-sync")
+    hs.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostałoby zrobione")
     gs = sub.add_parser("gdrive-sync")
     gs.add_argument("--dry-run", action="store_true", help="tylko pokaż, co zostałoby zrobione")
     pv = sub.add_parser("purchases-to-vault", help="faktury zakupowe z KSeF → zakładka Faktury kosztowe (vault-firma)")
@@ -382,6 +385,13 @@ def main(argv=None):
         from .services import google
         google.exchange_code(args.redirected)
         print("Token Google zapisany w secrets/google_token.json")
+    elif args.cmd == "health-sync":
+        from .services import health_sync
+        rep = health_sync.run(dry=args.dry_run)
+        print("\n".join(rep["changes"] + ["UWAGA: " + w for w in rep["warnings"]]) or "Arkusz bez zmian")
+        print(f"Pliki do archiwum: {rep['archived']}" + (" (podgląd, nic nie zapisano)" if args.dry_run else ""))
+        if not rep["ok"]:
+            sys.exit("BŁĄD: " + rep["error"])
     elif args.cmd == "gdrive-sync":
         from .db import SessionLocal
         from .services import gdrive_sync

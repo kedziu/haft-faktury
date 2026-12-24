@@ -19,10 +19,13 @@ async def lifespan(_app):
     google.warm()  # tło: odśwież cache arkuszy z dysku (strony działają od razu)
     from .services import wskazniki as wsk
     wsk.start_worker()  # tło: dane do Giełda › Wskaźniki (FRED/Yahoo), tylko gdy jest klucz FRED
+    from .services import health_sync
+    health_sync.start_worker()  # tło: dane z zegarka (Health Sync na Dysku) → BIO i Treningi, tylko gdy jest token Google
     ksef_sync.start_worker()  # tło: ponawianie i rozliczanie kolejki KSeF (tylko gdy jest token)
     yield
     ksef_sync.stop_worker()
     wsk.stop_worker()
+    health_sync.stop_worker()
 
 
 app = FastAPI(title="Faktury — Haft", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
