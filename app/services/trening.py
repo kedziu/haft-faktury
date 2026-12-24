@@ -51,17 +51,21 @@ def _at(row: list, i: int) -> str:
 
 
 def bio(rows: list[list]) -> list[dict]:
-    """Zakładka „BIO” → [{date, sleepMin, hrv, rhr, cut}]; date = dzień obudzenia."""
+    """Zakładka „BIO” → [{date, sleepMin, deep, rem, light, steps, hrv, rhr, cut}]; date = dzień obudzenia, light = reszta snu (None bez faz)."""
     head = [str(h).strip().lower() for h in (rows[0] if rows else [])]
 
     def col(name: str) -> int:
         return next((i for i, h in enumerate(head) if h.startswith(name)), -1)
+    c_deep, c_rem, c_steps = col("sen głęboki"), col("sen rem"), col("kroki")
     c_date, c_sleep, c_rhr, c_hrv, c_note = (col(n) for n in ("data", "sen razem", "tętno spoczynkowe", "hrv", "uwagi"))
     out = []
     for r in rows[1:] if c_date >= 0 else []:
         day, sleep = parse_date(_at(r, c_date)), _min(_at(r, c_sleep))
+        deep, rem = _min(_at(r, c_deep)), _min(_at(r, c_rem))
+        light = None if None in (sleep, deep, rem) or deep + rem > sleep else sleep - deep - rem
         if day:
-            out.append({"date": day, "sleepMin": sleep, "hrv": _num(_at(r, c_hrv)), "rhr": _num(_at(r, c_rhr)),
+            out.append({"date": day, "sleepMin": sleep, "deep": deep, "rem": rem, "light": light, "steps": _num(_at(r, c_steps)),
+                        "hrv": _num(_at(r, c_hrv)), "rhr": _num(_at(r, c_rhr)),
                         "cut": sleep is not None and (sleep < CUT_SLEEP_MIN or "ucięt" in _at(r, c_note).lower())})
     return out
 
@@ -175,6 +179,7 @@ def stats(days: list[dict], train: list[dict], today: date) -> dict | None:
         # dzień bez wiersza między pierwszym a ostatnim wpisem = wolny (0); poza tym zakresem nie wiadomo (None)
         none = 0 if trained and trained[0] <= d <= trained[-1] else None
         out.append({"date": d.isoformat(), "score": r["score"], "level": r["level"], "sleepMin": n.get("sleepMin"),
+                    "deep": n.get("deep"), "rem": n.get("rem"), "light": n.get("light"), "steps": n.get("steps"),
                     "cut": n.get("cut", False), "hrv": n.get("hrv"), "rhr": n.get("rhr"), "sets": s["sets"] if s else none, "volume": s["volume"] if s else none,
                     "cardio": s["cardio"] if s else none, "groups": s["groups"] if s else []})
     last = max(nights) if nights else today

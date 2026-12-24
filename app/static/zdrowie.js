@@ -34,26 +34,38 @@ const GYM_ROWS = [
   { k: 'hrv', t: 'HRV', u: 'ms', kind: 'line', c: 'r', avg: true, f: v => lcNf(v, 0) },
   { k: 'rhr', t: 'Tętno spoczynkowe', u: '/min', kind: 'line', c: 'r', avg: true, f: v => lcNf(v, 0) },
 ];
-const GYM_VIEW = {   // widok → tytuł wykresu i jego wiersze: BIO tylko regeneracja, Treningi porównanie z treningiem
-  bio: ['Regeneracja dzień po dniu', GYM_ROWS.filter(g => g.c === 'r')],
+const GYM_PHASE = [['deep', 'głęboki', 's1'], ['rem', 'REM', 's2'], ['light', 'lekki', 's3']];   // od dołu słupka; lekki = sen razem − głęboki − REM
+const gymPart = (g, d) => (g.k === 'sleepMin' && d.cut) || (g.k === 'steps' && d.now);   // wartość niepełna: ucięty sen albo kroki z trwającego dnia (jaśniejszy słupek, poza średnią)
+const GYM_VIEW = {   // widok → tytuł wykresu i jego wiersze: BIO sen z fazami i kroki, Treningi porównanie z regeneracją
+  bio: ['Sen i kroki dzień po dniu', [
+    { k: 'sleepMin', t: 'Sen', u: 'h', kind: 'stack', c: 'r', h: 190, tick: 120, avg: true, f: gymH },
+    { k: 'steps', t: 'Kroki', u: '', kind: 'bar', c: 'r', h: 110, tick: 5000, avg: true, f: v => lcNf(v, 0) }]],
   treningi: ['Trening kontra regeneracja', GYM_ROWS],
 };
 /** Wąskie wykresy na wspólnej osi dni (każdy ma własną skalę, więc nie ma dwóch osi na jednym wykresie). */
 function gymChart(days, W, rows) {
-  const L = 38, R = 12, T = 20, PH = 46, RH = T + PH + 10, H = RH * rows.length + 18, slot = (W - L - R) / days.length, bw = Math.min(18, slot * .62), cx = i => L + slot * (i + .5);
+  const L = 38, R = 12, T = 20, top = [0], slot = (W - L - R) / days.length, bw = Math.min(18, slot * .62), cx = i => L + slot * (i + .5);
+  rows.forEach((g, r) => top.push(top[r] + T + (g.h || 46) + 10));
+  const H = top[rows.length] + 18;
   let s = '';
   rows.forEach((g, r) => {
-    const y0 = r * RH + T, vals = days.filter(d => d[g.k] !== null && !(g.k === 'sleepMin' && d.cut)).map(d => d[g.k]);
+    const PH = g.h || 46, y0 = top[r] + T, has = days.filter(d => d[g.k] !== null), full = has.filter(d => !gymPart(g, d)).map(d => d[g.k]), vals = full.length ? full : has.map(d => d[g.k]);
     let lo = g.lo, hi = g.hi;
-    if (g.kind === 'bar') { lo = 0; hi = Math.max.apply(null, vals.concat([1])) * 1.05; }
+    if (g.kind !== 'line') { lo = 0; hi = Math.max.apply(null, has.map(d => d[g.k]).concat([1])) * 1.05; }
     else if (lo === undefined) { const a = Math.min.apply(null, vals), b = Math.max.apply(null, vals), p = Math.max((b - a) * .15, 1); lo = a - p; hi = b + p; }
     const y = v => y0 + PH * (1 - (v - lo) / (hi - lo || 1));
     s += `<text x="0" y="${y0 - 9}" class="gy-t">${g.t} <tspan class="lc-t">${g.u}</tspan></text><line x1="${L}" x2="${W - R}" y1="${y0 + PH}" y2="${y0 + PH}" class="lc-g"/>`;
     if (!vals.length) return;
     const mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
-    const ticks = g.kind === 'bar' ? [mx] : g.k === 'score' ? [100, 0] : [mx, mn];
-    ticks.forEach(v => s += `<text x="${L - 6}" y="${y(v) + 3.5}" class="lc-t" text-anchor="end">${g.k === 'volume' ? lcNf(v / 1000, 1) + 't' : g.f(v)}</text>`);
-    if (g.kind === 'bar') days.forEach((d, i) => { const v = d[g.k]; if (!v) return; const h = y0 + PH - y(v), q = Math.min(4, h, bw / 2), x = cx(i) - bw / 2; s += `<path d="M${x} ${y0 + PH}V${y(v) + q}q0 ${-q} ${q} ${-q}h${bw - 2 * q}q${q} 0 ${q} ${q}V${y0 + PH}Z" class="gy-b${g.c}${g.k === 'sleepMin' && d.cut ? ' cut' : ''}"/>`; });
+    const ticks = g.tick ? Array.from({ length: Math.floor(hi / g.tick) }, (_, i) => (i + 1) * g.tick) : g.kind === 'bar' ? [mx] : g.k === 'score' ? [100, 0] : [mx, mn];
+    ticks.forEach(v => s += (g.tick ? `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="lc-g"/>` : '') + `<text x="${L - 6}" y="${y(v) + 3.5}" class="lc-t" text-anchor="end">${g.k === 'volume' ? lcNf(v / 1000, 1) + 't' : g.k === 'steps' ? v : g.f(v)}</text>`);
+    const bar = (i, a, b, cls, round) => { const y1 = y(a), y2 = y(b), q = round ? Math.min(4, y1 - y2, bw / 2) : 0, x = cx(i) - bw / 2; s += `<path d="M${x} ${y1}V${y2 + q}q0 ${-q} ${q} ${-q}h${bw - 2 * q}q${q} 0 ${q} ${q}V${y1}Z" class="${cls}${gymPart(g, days[i]) ? ' cut' : ''}"/>`; };
+    if (g.kind !== 'line') days.forEach((d, i) => {
+      if (!d[g.k]) return;
+      if (g.kind !== 'stack' || d.light === null) { bar(i, 0, d[g.k], g.kind === 'stack' ? 'gy-b0' : 'gy-b' + g.c, true); return; }   // noc bez faz: jeden szary słupek
+      const gap = (hi - lo) / PH * 1.5; let a = 0;
+      GYM_PHASE.forEach(([k, , cls], j) => { const b = a + d[k]; if (d[k]) bar(i, a + (a ? gap : 0), Math.max(b, a + gap), 'gy-b' + cls, j === 2); a = b; });
+    });
     if (g.avg) { const a = vals.reduce((p, v) => p + v, 0) / vals.length; s += `<line x1="${L}" x2="${W - R}" y1="${y(a)}" y2="${y(a)}" class="gy-a"/><text x="${W - R}" y="${y0 - 7}" class="lc-t" text-anchor="end">śr. ${g.f(a)}</text>`; }
     if (g.kind === 'line') {
       let p = '', pen = false; days.forEach((d, i) => { const v = d[g.k]; if (v === null) { pen = false; return; } p += (pen ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
@@ -70,7 +82,7 @@ function gymBind(box, days, rows) {
   const show = i => {
     cur = Math.max(0, Math.min(days.length - 1, i)); const d = days[cur], W = host.clientWidth, x = 38 + (W - 50) / days.length * (cur + .5), line = host.querySelector('.gy-x');
     line.setAttribute('x1', x); line.setAttribute('x2', x); line.setAttribute('visibility', 'visible');
-    tip.innerHTML = `<b>${gymDay(d.date)}</b>` + rows.map(g => `<div><i class="gy-k ${g.c}"></i><strong>${d[g.k] === null ? '—' : g.f(d[g.k])}</strong> ${g.t}${g.k === 'sleepMin' && d.cut ? ' (ucięty zapis)' : ''}</div>`).join('') + (rows !== GYM_ROWS ? '' : `<small>${d.sets === null ? 'brak wpisu o treningu' : esc(d.groups.join(', ')) || 'bez treningu'}</small>`);
+    tip.innerHTML = `<b>${gymDay(d.date)}</b>` + rows.map(g => `<div>${g.kind === 'stack' ? '' : `<i class="gy-k ${g.c}"></i>`}<strong>${d[g.k] === null ? '—' : g.f(d[g.k])}</strong> ${g.t}${gymPart(g, d) ? g.k === 'steps' ? ' (dzień trwa)' : ' (ucięty zapis)' : ''}</div>${g.kind === 'stack' && d.light !== null ? GYM_PHASE.map(p => `<div><i class="gy-k ${p[2]}"></i><strong>${gymH(d[p[0]])}</strong> ${p[1]}, ${Math.round(d[p[0]] / d.sleepMin * 100)}%</div>`).join('') : ''}`).join('') + (rows !== GYM_ROWS ? '' : `<small>${d.sets === null ? 'brak wpisu o treningu' : esc(d.groups.join(', ')) || 'bez treningu'}</small>`);
     tip.hidden = false; const w = tip.offsetWidth; tip.style.left = Math.max(0, x + 14 + w > W ? x - 14 - w : x + 14) + 'px';
   };
   const hide = () => { tip.hidden = true; const l = host.querySelector('.gy-x'); if (l) l.setAttribute('visibility', 'hidden'); };
@@ -86,10 +98,12 @@ async function gymLoad(box, view) {
   try { d = await api('gymApi'); } catch (e) { box.innerHTML = err(e); return; }
   if (!box.isConnected) return;
   if (!d) { box.innerHTML = '<div class="note">Brak danych do pokazania: zakładka BIO w arkuszu vault-osobiste jest pusta albo jej nie ma.</div>'; return; }
-  const cell = (g, x) => x[g.k] === null ? '—' : g.f(x[g.k]) + (g.k === 'sleepMin' && x.cut ? '*' : '');
-  box.innerHTML = `<div class="gy${bio ? '' : ' one'}">${bio ? gymCard(d) : ''}<section class="card"><header class="card-h"><h2>${title}</h2>${bio ? '' : '<span class="lc-leg" style="margin:0"><span><i class="gy-k t"></i>trening</span><span><i class="gy-k r"></i>regeneracja</span></span>'}</header>
+  d.days.forEach(x => x.now = x.date === d.today);
+  const cols = bio ? [rows[0]].concat(GYM_PHASE.map(p => ({ k: p[0], t: 'Sen ' + p[1], u: 'h', f: gymH })), rows[1]) : rows;
+  const cell = (g, x) => x[g.k] === null ? '—' : g.f(x[g.k]) + (gymPart(g, x) ? '*' : '');
+  box.innerHTML = `<div class="gy${bio ? '' : ' one'}">${bio ? gymCard(d) : ''}<section class="card"><header class="card-h"><h2>${title}</h2><span class="lc-leg" style="margin:0">${(bio ? GYM_PHASE : [[, 'trening', 't'], [, 'regeneracja', 'r']]).map(p => `<span><i class="gy-k ${p[2]}"></i>${p[1]}</span>`).join('')}</span></header>
       <div class="gy-w"><div class="gy-c"></div><div class="gy-tip" hidden></div></div>
-      <details class="gy-tab"><summary>Tabela dni</summary><div class="tablewrap"><table><thead><tr><th>Dzień</th>${rows.map(g => `<th class="num">${g.t}${g.u ? ` (${g.u})` : ''}</th>`).join('')}</tr></thead><tbody>${d.days.slice().reverse().map(x => `<tr><td class="mono">${gymDay(x.date)}</td>${rows.map(g => `<td class="num mono">${cell(g, x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">* ucięty zapis snu, pominięty w średnich</p></details></section></div>`;
+      <details class="gy-tab"><summary>Tabela dni</summary><div class="tablewrap"><table><thead><tr><th>Dzień</th>${cols.map(g => `<th class="num">${g.t}${g.u ? ` (${g.u})` : ''}</th>`).join('')}</tr></thead><tbody>${d.days.slice().reverse().map(x => `<tr><td class="mono">${gymDay(x.date)}</td>${cols.map(g => `<td class="num mono">${cell(g, x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">* ${bio ? 'ucięty zapis snu albo kroki z trwającego dnia, pominięte' : 'ucięty zapis snu, pominięty'} w średnich</p></details></section></div>`;
   gymBind(box, d.days, rows);
   return d;
 }

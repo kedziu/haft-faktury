@@ -280,7 +280,8 @@ def test_gotowosc_i_trening(vg):
     r, e = trening.load(today=TODAY), S["gotowosc"]
     assert (r["late"], r["ready"]["date"], r["ready"]["score"], r["ready"]["level"]) == (e["late"], e["data"], e["wynik"], e["poziom"])
     assert {p["key"]: p["pts"] for p in r["ready"]["parts"]} == e["punkty"]
-    for key, want in (("score", "wyniki"), ("sets", "serie"), ("volume", "objetosc"), ("cardio", "kardio")):
+    for key, want in (("score", "wyniki"), ("sets", "serie"), ("volume", "objetosc"), ("cardio", "kardio"), ("steps", "kroki")):
         assert {d["date"]: d[key] for d in r["days"]} == e[want], key
+    assert {d["date"]: None if d["light"] is None else [d["deep"], d["rem"], d["light"]] for d in r["days"]} == e["fazy_snu"]
     assert [d["date"] for d in r["days"] if d["cut"]] == e["uciete"]
     assert next(d for d in r["days"] if d["date"] == "2026-12-09")["groups"] == e["grupy_2026-12-09"]
