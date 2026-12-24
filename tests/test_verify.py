@@ -273,14 +273,17 @@ def test_wskazniki_json_ma_ksztalt_czytany_przez_apps_script(vg, wdb):  # noqa: 
     assert all(isinstance(v, str) for p in good for s in p["series"] for v in s["ch"].values() if v is not None)
 
 
-# ───────────────────────────── Zdrowie: gotowość i trening (BIO + Treningi) ─────────────────────────────
+# ───────────────────────────── BIO i Treningi ─────────────────────────────
 
-def test_gotowosc_i_trening(vg):
+def test_bio_i_treningi(vg):
     from app.services import trening
-    r, e = trening.load(today=TODAY), S["gotowosc"]
-    assert (r["late"], r["ready"]["date"], r["ready"]["score"], r["ready"]["level"]) == (e["late"], e["data"], e["wynik"], e["poziom"])
-    assert {p["key"]: p["pts"] for p in r["ready"]["parts"]} == e["punkty"]
-    for key, want in (("score", "wyniki"), ("sets", "serie"), ("volume", "objetosc"), ("cardio", "kardio")):
-        assert {d["date"]: d[key] for d in r["days"]} == e[want], key
+    r, e = trening.load(today=TODAY), S["bio_treningi"]
+    assert {d["date"]: None if d["light"] is None else [d["deep"], d["rem"], d["light"]] for d in r["days"]} == e["fazy_snu"]
+    assert {d["date"]: d["steps"] for d in r["days"]} == e["kroki"]
+    assert {d["date"]: d["train"] for d in r["days"] if d["train"] is not None} == e["czas_treningu"]
     assert [d["date"] for d in r["days"] if d["cut"]] == e["uciete"]
-    assert next(d for d in r["days"] if d["date"] == "2026-12-09")["groups"] == e["grupy_2026-12-09"]
+    groups = r["training"]["groups"]
+    assert {g["name"]: [g["min"], g["prevMin"]] if g["name"] == "Kardio" else [g["sets"], g["prevSets"]] for g in groups} == e["tydzien"]
+    items = {x["name"]: x for g in groups for x in g["items"]}
+    assert {k: {"miara": x["kind"], "wyniki": {p["date"]: p["value"] for p in x["points"]}, "zmiana": x["change"]} for k, x in items.items()} == e["postep"]
+    assert {k: items[k]["points"][-1]["set"] for k in e["ostatnie_serie"]} == e["ostatnie_serie"]
