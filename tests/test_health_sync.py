@@ -123,6 +123,21 @@ def test_newer_sleep_file_wins_over_overlapping_older():
     assert len(data.sleep) == 4
 
 
+def test_awake_and_active_calories(g):
+    g.books[SHEET_ID].tabs["BIO"].rows[0] += [vmock.cell_from("Wybudzenia (min)"), vmock.cell_from("Wybudzenia (liczba)"), vmock.cell_from("Aktywne kalorie (kcal)")]
+    a = "2026.12.24 05:"
+    put(g, "Sleep", "Sleep 2026.12.23 00.00 Health Connect.csv",
+        sleep(*NIGHT_24, (a + "10:00", 720, "awake"), (a + "22:00", 60, "awake"), (a + "23:00", 540, "light"), (a + "32:00", 900, "awake")))
+    for day, kcal in (("23", "488.13"), ("24", "605.7")):
+        put(g, "Energy burned", f"Energy burned 2026.12.{day} Health Connect.csv",
+            "Date,Time,Active calories,Resting calories,Total calories\n" f'2026.12.{day} 00:00:00,00:00:00,"{kcal}","0.0","394.0"\n')
+    run()
+    r = rows(g)
+    assert (r[D(2026, 12, 24)]["Wybudzenia (min)"], r[D(2026, 12, 24)]["Wybudzenia (liczba)"],
+            r[D(2026, 12, 24)]["Aktywne kalorie (kcal)"]) == (13, 1, 606)
+    assert (r[D(2026, 12, 23)].get("Wybudzenia (min)", ""), r[D(2026, 12, 23)]["Aktywne kalorie (kcal)"]) == ("", 488)
+
+
 def test_note_keeps_owner_text():
     old = "Dzień niepełny: kroki do 13:58, tętno spoczynkowe pojawi się 25.12. Trening od 11:50. Ból głowy."
     v = {"train": 0.04, "note": ["Treningi: TRAINING 11:50 (59 min)."]}

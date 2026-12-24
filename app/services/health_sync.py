@@ -42,9 +42,11 @@ STATE_FILE = BASE_DIR / "data" / "health_sync.json"
 EPOCH = dt.date(1899, 12, 30)
 DAY = dt.timedelta(days=1)
 
-KINDS = {"Sleep": "sleep", "Steps": "steps", "RHR": "rhr", "HRV": "hrv", "Oxygen saturation": "spo2"}
-COLS = {"sleep": "sen razem", "deep": "sen głęboki", "rem": "sen rem", "onset": "zaśnięcie", "rhr": "tętno spoczynkowe",
-        "hrv": "hrv", "spo2": "spo", "steps": "kroki", "train": "trening: czas", "train_avg": "trening: średnie",
+KINDS = {"Sleep": "sleep", "Steps": "steps", "RHR": "rhr", "HRV": "hrv", "Oxygen saturation": "spo2",
+         "Energy burned": "kcal"}
+COLS = {"sleep": "sen razem", "deep": "sen głęboki", "rem": "sen rem", "onset": "zaśnięcie", "awake": "wybudzenia (min", "awake_n": "wybudzenia (liczba",
+        "rhr": "tętno spoczynkowe",
+        "hrv": "hrv", "spo2": "spo", "steps": "kroki", "kcal": "aktywne kalorie", "train": "trening: czas", "train_avg": "trening: średnie",
         "train_max": "trening: maks", "note": "uwagi"}
 
 
@@ -146,7 +148,7 @@ class Data:
 
     def __init__(self):
         self.sleep: list[tuple[dt.datetime, int, str]] = []
-        self.points: dict[str, dict[dt.date, dict[dt.datetime, float]]] = {k: {} for k in ("steps", "rhr", "hrv", "spo2")}
+        self.points: dict[str, dict[dt.date, dict[dt.datetime, float]]] = {k: {} for k in ("steps", "rhr", "hrv", "spo2", "kcal")}
         self.acts: dict[dt.datetime, dict] = {}
 
     def add(self, f: File, text: str) -> None:
@@ -160,7 +162,7 @@ class Data:
                 self.acts.setdefault(_ts(a["Date"]), a)
             return
         need = 4 if f.kind == "Sleep" else 3
-        if head[:1] != ["Date"] or len(head) < need:
+        if head[:1] != ["Date"] or len(head) < need or (f.kind == "Energy burned" and head[2] != "Active calories"):
             raise ValueError("nieznany nagłówek")
         if f.kind == "Sleep":
             new = [(_ts(r[0]), int(float(r[2])), r[3].strip().lower()) for r in rows[1:]]
@@ -200,6 +202,14 @@ def _half_up(x: float, digits: int = 0) -> float:
     return int(x * k + 0.5) / k
 
 
+def _awake(stages: list) -> tuple[int, int]:
+    """(minuty, liczba) wybudzeń: czuwanie między zaśnięciem a ostateczną pobudką; kolejne wpisy awake to jedno wybudzenie."""
+    asleep = [i for i, (_, _, st) in enumerate(stages) if st != "awake"]
+    night = stages[asleep[0]:asleep[-1]] if asleep else []
+    count = sum(st == "awake" and night[i - 1][2] != "awake" for i, (_, _, st) in enumerate(night))
+    return sum(q for _, q, st in night if st == "awake") // 60, count
+
+
 def bio_days(data: Data, days: list[dt.date]) -> dict[dt.date, dict]:
     """Dzień → {klucz z COLS: wartość jak w arkuszu (czas = ułamek doby)}; brak klucza = brak danych. note = lista naszych zdań."""
     nights, naps = data.nights()
@@ -220,6 +230,7 @@ def bio_days(data: Data, days: list[dt.date]) -> dict[dt.date, dict]:
             v["deep"], v["rem"] = m["deep"] / 1440, m["rem"] / 1440
             on = next((s for x, _, _ in N for s, _, st in x if st != "awake"), N[0][1])
             v["onset"] = (on.hour * 60 + on.minute) / 1440
+            v["awake"], v["awake_n"] = _awake([s for x, _, _ in N for s in x])
             span = (N[0][1], N[-1][2])
             if len(N) > 1:
                 note.append("Sen w częściach: " + ", ".join(f"{a:%H:%M}–{b:%H:%M}" for _, a, b in N) + ".")
@@ -238,6 +249,8 @@ def bio_days(data: Data, days: list[dt.date]) -> dict[dt.date, dict]:
             v["rhr"] = rhr[max(rhr)]
         if steps := data.points["steps"].get(d):
             v["steps"] = int(sum(steps.values()))
+        if kcal := data.points["kcal"].get(d):   # tylko Active calories; Resting i Total w plikach są błędne
+            v["kcal"] = int(_half_up(sum(kcal.values())))
         if A := data.activities(d):
             sec = [int(_float(a["Elapsed time"])) for _, a in A]
             hr = [(h, s) for (_, a), s in zip(A, sec) if (h := _float(a.get("Average heart rate"))) > 0 and s > 0]
