@@ -30,7 +30,7 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   (SE, Day, dowódca; SP-AOX → Acro), duplikat = data + rejestracja + start. Weryfikacja odczytem, przy błędzie wpisane komórki
   są czyszczone. Lot z poczekalni: „Uzupełnij i zatwierdź →” na karcie otwiera ten formularz z wartościami od agenta.
 - **Osobiste: BIO i Treningi** (`/osobiste?tab=bio`, `/osobiste?tab=treningi`, `app/services/trening.py` — port `src/Trening.gs`, rysuje `app/static/zdrowie.js`):
-  BIO = sen z fazami, kroki i czas treningów, Treningi = lista ćwiczeń według partii z postępem i wykresem wybranego ćwiczenia; dane z zakładek BIO i Treningi
+  BIO = sen z fazami, kroki, czas treningów i masa ciała, Treningi = lista ćwiczeń według partii z postępem i wykresem wybranego ćwiczenia; dane z zakładek BIO i Treningi
   w vault-osobiste (tylko odczyt). Zmiana liczenia albo wyglądu = w obu repo naraz (scenariusz `bio_treningi` w atrapie).
 - **Przeglądy** (`/dom/przeglad`, `/firma/przeglad`, `/osobiste/przeglad`, `app/services/overview.py` — port `domApi`,
   `firmaOverviewApi`, `osobisteApi`): kafelki i listy jak „📊 Przegląd” w aplikacji vault. **Uprawnienia** (`/samolot/uprawnienia`,
