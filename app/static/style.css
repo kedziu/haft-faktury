@@ -260,7 +260,7 @@ a.tvl { color: inherit; text-decoration: none; } a.tvl:hover { color: var(--acce
 }
 /* telefon: menu i sekcje w jednym przewijanym rzędzie, mniejsze liczby w kafelkach */
 @media (max-width: 640px) {
-  main { padding-top: 16px; } .bar { gap: 8px; } nav a { padding: 7px 8px; } .brand { font-size: 15px; } .ext form { display: none; }
+  main { padding-top: 16px; } .bar { gap: 8px; } nav a { padding: 7px 8px; } .ext form { display: none; }
   .chips.cats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; } .chips.cats > * { flex: none; }
   .addtabs .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; } .addtabs .chips > .muted { flex-basis: 4.2rem; }
   .toolbar .sp { display: none; } .toolbar .search { flex-basis: 100%; }

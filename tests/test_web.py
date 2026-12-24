@@ -74,7 +74,7 @@ def test_settings_numbering(logged_in):
 def test_settings_title_clean(logged_in):
     html = logged_in.get("/settings").text
     title = html.split("<title>")[1].split("</title>")[0]
-    assert title == "Ustawienia — Haft"
+    assert title == "Ustawienia — Vault"
     assert "import-efakturka" not in html
 
 

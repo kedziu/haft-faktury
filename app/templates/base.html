@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Faktury{% endblock %} — Haft</title>
+<title>{% block title %}Faktury{% endblock %} — Vault</title>
 <script>try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
 </head>
@@ -12,7 +12,7 @@
 {% set path = request.url.path %}
 {% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors', '/firma')) %}
 <header class="topbar"><div class="wrap bar">
-  <a class="brand" href="/pulpit">Haft · Faktury</a>
+  <a class="brand" href="/pulpit">Vault</a>
   <nav>
     {% for href, label, on in [('/pulpit', 'Pulpit', path.startswith('/pulpit')), ('/osobiste/przeglad', 'Osobiste', path.startswith('/osobiste')), ('/dom/przeglad', 'Dom', path.startswith('/dom')),
        ('/samolot', 'Samolot', path.startswith('/samolot')), ('/firma/przeglad', 'Firma', firma), ('/gielda', 'Giełda', path.startswith('/gielda')), ('/settings', 'Ustawienia', path.startswith('/settings'))] %}
