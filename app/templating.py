@@ -26,22 +26,15 @@ def _qty(v):
     return s.rstrip("0").rstrip(".") if "." in s else s
 
 
-# kolory etykiet jak TAG_FIXED i tag() w aplikacji Apps Script (google-vault, src/Index.html): znane wartości na stałe, reszta z hasha
-_TAG_FIXED = {"licencje": (205,), "auto": (280,), "ubezpieczenia": (0, 0), "ubezpieczenie": (0, 0), "certyfikaty": (45,), "crs": (170,),
-              "inne": (0, 0), "opłacone": (140,), "zapłacone": (140,), "zapłacona": (140,), "do zapłaty": (20,), "wyniki laboratoryjne": (160,),
-              "badania obrazowe": (225,), "płatowiec": (195,), "silnik": (265,), "śmigło": (95,)}
+# kolory etykiet jak TAG_FIXED i tag() w aplikacji Apps Script (google-vault, src/Index.html): znane wartości na stałe, reszta z sumy znaków
+_TAG_FIXED = {"osobiste": "0", "firma": "1", "samolot": "2", "dom": "3", "auto": "4", "alior": "4", "alior obligacje": "4", "inne": "7",
+              "opłacone": "ok", "zapłacone": "ok", "zapłacona": "ok", "do zapłaty": "warn"}
 
 
-def _taghue(text) -> str:
-    """Kolor etykiety jako zmienne CSS (--h, opcjonalnie --s) — ten sam tekst ma ten sam kolor w obu aplikacjach."""
+def _tagcls(text) -> str:
+    """Klasa koloru etykiety (t0–t7, tok, twarn) — ten sam tekst ma ten sam kolor w obu aplikacjach."""
     t = str(text).strip().lower()
-    hue = _TAG_FIXED.get(t)
-    if hue is None:
-        x = 0
-        for c in t:
-            x = (x * 31 + ord(c)) & 0xFFFFFFFF
-        hue = ((x * 47) % 360,)
-    return f"--h:{hue[0]}" + (f";--s:{hue[1]}%" if len(hue) > 1 else "")
+    return "t" + _TAG_FIXED.get(t, str(sum(ord(c) for c in t) % 8))
 
 
 _TV_EX = {"WSE": "GPW", "LON": "LSE", "ETR": "XETR", "FRA": "FWB", "EPA": "EURONEXT", "AMS": "EURONEXT", "EBR": "EURONEXT",
@@ -63,7 +56,7 @@ def tv_url(ticker) -> str:
 
 
 templates.env.filters["tvurl"] = tv_url
-templates.env.filters["taghue"] = _taghue
+templates.env.filters["tagcls"] = _tagcls
 templates.env.filters["pln"] = lambda v: format_pln(v).replace(".", ",")   # na stronach przecinek dziesiętny; „money” (PDF faktury) bez zmian
 templates.env.filters["money"] = format_money
 

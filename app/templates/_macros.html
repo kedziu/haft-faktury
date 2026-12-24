@@ -1,7 +1,7 @@
 {# Wspólne elementy: chip sekcji, kolorowa etykieta (ten sam kolor co w aplikacji Apps Script), bank, dni do terminu, pliki, odśwież #}
 {% macro chip(href, label, on) %}<a class="chip{{ ' on' if on }}" href="{{ href }}">{{ label }}</a>{% endmacro %}
-{% macro tag(text, title='') %}{% if text %}<span class="tag" style="{{ (title or text) | taghue }}"{% if title %} title="{{ title }}"{% endif %}>{{ text }}</span>{% endif %}{% endmacro %}
-{% macro chipf(keys) %}{% for k in keys %}<button type="button" class="tag chipf" style="{{ k | taghue }}" data-k="{{ k }}" title="Kliknij, żeby ukryć/pokazać: {{ k }}">{{ k }}</button>{% endfor %}{% endmacro %}
+{% macro tag(text, title='') %}{% if text %}<span class="tag {{ (title or text) | tagcls }}"{% if title %} title="{{ title }}"{% endif %}>{{ text }}</span>{% endif %}{% endmacro %}
+{% macro chipf(keys) %}{% for k in keys %}<button type="button" class="tag chipf {{ k | tagcls }}" data-k="{{ k }}" title="Kliknij, żeby ukryć/pokazać: {{ k }}">{{ k }}</button>{% endfor %}{% endmacro %}
 {% macro bank(key, name='') %}{% if key %}<span class="bk" title="{{ name or key }}">{{ key }}</span>{% endif %}{% endmacro %}
 {% macro days(d) %}{% if d.days_left is not none %}<span class="pill p-{{ d.level }}">{{ d.days_left }}</span>{% else %}<span class="muted">—</span>{% endif %}{% endmacro %}
 {% macro search(target, label='Szukaj…') %}<input type="search" class="search rowfilter" data-target="{{ target }}" placeholder="{{ label }}" aria-label="Szukaj" autocomplete="off">{% endmacro %}
