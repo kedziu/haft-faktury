@@ -11,6 +11,7 @@ from ..models import NumberSeries
 from ..services import invoices as svc
 from ..services.validators import is_valid_nip, normalize_nip
 from ..templating import templates
+from . import android
 from .common import flash, pop_flash, redirect
 
 router = APIRouter(prefix="/settings", dependencies=[Depends(require_user)])
@@ -26,7 +27,7 @@ def show(request: Request, db: Session = Depends(get_db)):
     series = db.get(NumberSeries, year)
     return templates.TemplateResponse(request, "settings.html", {
         "c": svc.get_company(db), "year": year, "last_seq": series.last_seq if series else 0,
-        "next_number": svc.peek_next_number(db, year), "flashes": pop_flash(request),
+        "next_number": svc.peek_next_number(db, year), "flashes": pop_flash(request), "android": android.release(),
     })
 
 

@@ -8,7 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import __version__
 from .auth import LoginRequired, check_credentials, login_redirect
 from .config import settings
-from .routers import contractors, dashboard, dodaj, dom, overview, gielda, invoices, osobiste, purchases, samolot, taxes, wskazniki, settings as settings_router
+from .routers import android, contractors, dashboard, dodaj, dom, overview, gielda, invoices, osobiste, purchases, samolot, taxes, wskazniki, settings as settings_router
 from .routers.common import redirect
 from .templating import templates
 
@@ -80,3 +80,4 @@ app.include_router(overview.router)
 app.include_router(samolot.router)
 app.include_router(gielda.router)
 app.include_router(settings_router.router)
+app.include_router(android.router)

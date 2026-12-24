@@ -99,7 +99,11 @@ uvicorn app.main:app --reload
 pytest
 ```
 
-Aplikacja na telefon: osobne repo kedziu/vault-android.
+Wszystkie trzy aplikacje naraz (Apps Script, kontener, telefon) aktualizuje komenda `vault-update` (`deploy/update-all.sh`,
+instalowana przez `install.sh`). Błąd jednej nie zatrzymuje pozostałych, na końcu jest podsumowanie. Aplikacja na telefon ma
+osobne repo kedziu/vault-android: komenda pobiera z niego gotowy, podpisany APK do `/opt/vault-android`, kontener podaje go pod
+`/android/vault.apk`, a telefon po otwarciu aplikacji sam proponuje instalację. Przy pierwszym uruchomieniu komenda tworzy klucz
+do tego repo i pokazuje, gdzie go dodać.
 
 ## Serwer (LXC 102 „invoice”, 192.168.123.102)
 

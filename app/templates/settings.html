@@ -43,5 +43,8 @@
     <button class="btn">Ustaw</button>
   </div>
 </form>
+{% if android %}<section class="card">
+  <div class="card-h"><h2>Aplikacja na telefon</h2><a class="btn" href="/android/vault.apk">Pobierz {{ android.versionName }}</a></div>
+</section>{% endif %}
 <form method="post" action="/logout"><button>Wyloguj</button></form>
 {% endblock %}
