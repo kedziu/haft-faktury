@@ -38,7 +38,7 @@
 {% elif path.startswith('/osobiste') %}
 <div class="subnav">
   <a href="/osobiste/przeglad" class="{{ 'on' if path == '/osobiste/przeglad' }}">Przegląd</a>
-  {% for k, label in [('dokumenty', 'Dokumenty'), ('zdrowie', 'Zdrowie')] %}<a href="/osobiste?tab={{ k }}" class="{{ 'on' if path == '/osobiste' and (qtab or 'dokumenty') == k }}">{{ label }}</a>{% endfor %}
+  {% for k, label in [('dokumenty', 'Dokumenty'), ('zdrowie', 'Zdrowie'), ('bio', 'BIO'), ('treningi', 'Treningi')] %}<a href="/osobiste?tab={{ k }}" class="{{ 'on' if path == '/osobiste' and (qtab or 'dokumenty') == k }}">{{ label }}</a>{% endfor %}
 </div>
 {% elif path.startswith('/dom') %}
 <div class="subnav">

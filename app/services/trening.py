@@ -1,4 +1,4 @@
-"""Osobiste › Zdrowie: gotowość na dziś i trening kontra regeneracja (tylko odczyt).
+"""Osobiste › BIO i Treningi: gotowość na dziś i trening kontra regeneracja (tylko odczyt).
 
 Port `src/Trening.gs` z aplikacji vault (google-vault); wspólny scenariusz `gotowosc` w tests/fixtures/vault-mock pilnuje
 zgodności. Źródło: zakładki „BIO” (zegarek) i „Treningi” (siłownia) w vault-osobiste, jeden wiersz = jeden dzień.

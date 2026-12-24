@@ -12,14 +12,14 @@
 </div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
-{% if tab == 'zdrowie' %}
-{% if gym_error %}<div class="flash bad">Nie udało się odczytać zakładek BIO i Treningi: {{ gym_error }}</div>{% endif %}
-{% if gym %}
+{% if tab in ('bio', 'treningi') %}
+{% if not error %}
 <link rel="stylesheet" href="/static/zdrowie.css?v={{ static_v }}">
-<div id="gymBox"></div>
+<div id="gymBox" data-view="{{ tab }}"></div>
 <script type="application/json" id="gymData">{{ gym | tojson }}</script>
 <script src="/static/zdrowie.js?v={{ static_v }}"></script>
 {% endif %}
+{% elif tab == 'zdrowie' %}
 <table class="list">
   <thead><tr><th>Data</th><th>Kategoria</th><th>Badanie</th><th>Plik</th></tr></thead>
   <tbody>{% for h in items %}
@@ -37,6 +37,6 @@
   {% else %}<tr><td colspan="5" class="empty">Brak dokumentów.</td></tr>{% endfor %}</tbody>
 </table>
 {% endif %}
-<p class="muted">Dane czytane na żywo z arkusza vault-osobiste w Google{% if tab == 'zdrowie' %}, karty z zakładek BIO i Treningi{% endif %} (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu). „Pozostało” liczy aplikacja z daty „Ważne do”.</p>
+<p class="muted">Dane czytane na żywo z arkusza vault-osobiste w Google{% if tab in ('bio', 'treningi') %}, z zakładek BIO i Treningi{% endif %} (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu).{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
 <script src="/static/chipfilter.js"></script>
 {% endblock %}
