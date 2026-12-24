@@ -70,8 +70,8 @@ templates.env.filters["amt"] = _amt
 templates.env.filters["nrb"] = format_nrb
 templates.env.filters["qty"] = _qty
 templates.env.filters["vat_label"] = lambda code: VAT_RATES.get(code, (None, code))[1]
-# wersja plików statycznych = czas modyfikacji style.css → przeglądarka pobiera nowy CSS po wdrożeniu
-templates.env.globals["static_v"] = int((STATIC_DIR / "style.css").stat().st_mtime)
+# wersja plików statycznych = najnowszy czas modyfikacji w static/ → przeglądarka pobiera nowy CSS i JS po wdrożeniu
+templates.env.globals["static_v"] = int(max(f.stat().st_mtime for f in STATIC_DIR.rglob("*") if f.is_file()))
 templates.env.globals.update(PAYMENT_STATUS=PAYMENT_STATUS, INVOICE_STATUS=INVOICE_STATUS, VAT_RATES=VAT_RATES)
 
 
