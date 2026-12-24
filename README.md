@@ -54,6 +54,10 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   `certyfikat`…) jak `pczValidate_`/`pczLegacy_`. Faktury wystawione zatwierdza się w Apps Script. Po zapisie zestaw idzie do
   `00-inbox/przetworzone`, „Odrzuć” → `00-inbox/odrzucone`.
 
+## Wygląd (wspólny z aplikacją vault)
+
+`app/static/style.css` ma te same zmienne kolorów, krój (IBM Plex, pliki w `app/static/fonts/`, licencja OFL) i wielkości co `src/Index.html` w google-vault; zasady są w jego `CLAUDE.md`, sekcja „Wygląd”. Zmiana wyglądu = w obu repo naraz. Strona nadpisuje w szablonie bloki `h1`, `sub` i `content`; sekcje (chipy) rysuje `base.html`, wspólne elementy (`search`, `refresh`, `days`, `tag`, `files`) są w `_macros.html`. Szeroka tabela zawsze w `<div class="tablewrap">` (pilnuje tego `tests/test_style.py`). Kwoty na stronach mają przecinek (filtry `pln`, `amt`), PDF faktury zostaje przy kropce (`money`).
+
 ## Testy weryfikacyjne (wspólne z aplikacją vault)
 
 `tests/test_verify.py` sprawdza kontener na wspólnej atrapie vault `tests/fixtures/vault-mock/` (arkusze i Dysk w `vault.json`,

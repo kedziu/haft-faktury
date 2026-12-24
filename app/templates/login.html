@@ -9,7 +9,8 @@
 </head>
 <body class="center">
 <form method="post" action="/login" class="card login">
-  <h1>Haft · Faktury</h1>
+  <span class="brand"><i></i>Vault <small>kontener</small></span>
+  <h1>Logowanie</h1>
   {% if not configured %}<div class="flash bad">Hasło nie jest skonfigurowane (INVOICE_ADMIN_PASSWORD_HASH w .env).</div>{% endif %}
   {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
   <input type="hidden" name="next" value="{{ next }}">
@@ -17,6 +18,6 @@
   <label>Hasło <input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Zaloguj</button>
 </form>
-<script src="/static/theme.js"></script>
+<script src="/static/theme.js?v={{ static_v }}"></script>
 </body>
 </html>

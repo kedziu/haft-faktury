@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Ustawienia{% endblock %}
+{% block h1 %}Ustawienia{% endblock %}
+{% block sub %}Dane do faktur, podatki i numeracja.{% endblock %}
 {% block content %}
-<h1>Ustawienia</h1>
-
 <form method="post" action="/settings" class="card">
-  <h2>Dane sprzedawcy</h2>
+  <div class="card-h"><h2>Dane sprzedawcy</h2></div>
   <div class="grid">
     <label class="wide">Nazwa firmy <input name="name" value="{{ c.name }}"></label>
     <label>NIP <input name="nip" value="{{ c.nip }}" inputmode="numeric"></label>
@@ -17,12 +17,12 @@
     <label class="wide">Numer konta <span class="row acc"><input name="bank_account" value="{{ c.bank_account }}"> <select name="bank_currency"><option value="">—</option>{% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if c.bank_currency == cur }}>{{ cur }}</option>{% endfor %}</select></span></label>
     <label class="wide">Rachunek VAT (MPP) <span class="row acc"><input name="vat_bank_account" value="{{ c.vat_bank_account }}"> <select name="vat_bank_currency"><option value="">—</option>{% for cur in ("PLN", "EUR", "USD") %}<option value="{{ cur }}" {{ "selected" if c.vat_bank_currency == cur }}>{{ cur }}</option>{% endfor %}</select></span></label>
   </div>
-  <h2>Podatki</h2>
+  <div class="formh"><h2>Podatki</h2></div>
   <div class="grid">
     <label>Stawka ryczałtu (%) <input name="pit_rate" inputmode="decimal" value="{{ c.pit_rate }}"></label>
     <label>ZUS miesięcznie — poza 2026 (zł) <input name="zus_monthly" inputmode="decimal" value="{{ c.zus_monthly }}"></label>
   </div>
-  <h2>Domyślne wartości faktury</h2>
+  <div class="formh"><h2>Domyślne wartości faktury</h2></div>
   <div class="grid">
     <label>Miejsce wystawienia <input name="place_of_issue" value="{{ c.place_of_issue }}"></label>
     <label>Osoba wystawiająca <input name="issuer_name" value="{{ c.issuer_name }}"></label>
@@ -32,12 +32,12 @@
     <label class="wide">Domyślne uwagi <input name="default_notes" value="{{ c.default_notes }}"></label>
     <label class="wide">Tekst pod logo na PDF <textarea name="tagline" rows="3">{{ c.tagline }}</textarea></label>
   </div>
-  <div class="row actions"><button class="primary">Zapisz</button></div>
+  <div class="actions"><button class="primary">Zapisz</button></div>
 </form>
 
 <form method="post" action="/settings/numbering" class="card">
-  <h2>Numeracja</h2>
-  <p>Wpisz numer <b>ostatniej</b> faktury wystawionej w innym programie, żeby numeracja była ciągła.
+  <div class="card-h"><h2>Numeracja</h2></div>
+  <p class="formh" style="margin:0">Wpisz numer <b>ostatniej</b> faktury wystawionej w innym programie, żeby numeracja była ciągła.
      Następna faktura: <b>{{ next_number }}</b>.</p>
   <div class="grid compact">
     <label>Rok <input type="number" name="year" value="{{ year }}"></label>
@@ -45,5 +45,5 @@
     <button class="btn">Ustaw</button>
   </div>
 </form>
-
+<form method="post" action="/logout"><button>Wyloguj</button></form>
 {% endblock %}

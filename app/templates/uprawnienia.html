@@ -1,19 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import files %}
+{% from "_macros.html" import files, days, refresh, search %}
 {% block title %}Uprawnienia{% endblock %}
+{% block sub %}Dokumenty z obszarem „{{ obszar }}” (zakładka Dokumenty w vault-osobiste).{% endblock %}
 {% block content %}
-<div class="row between">
-  <h1>{{ 'Samolot' if obszar == 'samolot' else 'Firma' }} · Uprawnienia</h1>
-  <div class="row"><a href="/dodaj?tab=Dokumenty">＋ Dodaj</a><a href="?refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
-</div>
+<div class="toolbar">{{ search('#rows', 'Szukaj w Uprawnieniach…') }}{{ refresh('?refresh=1') }}{{ sheet_link("osobiste:dokumenty") }}<a class="btn primary" href="/dodaj?tab=Dokumenty">+ Dodaj</a></div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
-<table class="list">
-  <thead><tr><th>Dokument</th><th>Ważne do</th><th>Pozostało</th><th>Plik</th></tr></thead>
-  <tbody>{% for d in docs %}
-    <tr><td>{{ d.name }}</td><td>{{ d.valid_raw }}</td>
-        <td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-        <td>{{ files(d.links, d.file, d.url) }}</td></tr>
+<section class="card"><div class="tablewrap"><table class="list">
+  <thead><tr><th>Dokument</th><th>Ważne do</th><th class="r">Pozostało (dni)</th><th>Plik</th></tr></thead>
+  <tbody id="rows">{% for d in docs %}
+    <tr><td>{{ d.name }}</td><td class="d">{{ d.valid_raw }}</td><td class="r">{{ days(d) }}</td><td>{{ files(d.links, d.file, d.url) }}</td></tr>
   {% else %}<tr><td colspan="4" class="empty">Brak dokumentów z obszarem „{{ obszar }}”.</td></tr>{% endfor %}</tbody>
-</table>
-<p class="muted">Widok zakładki Dokumenty (vault-osobiste) z obszarem „{{ obszar }}” — tylko odczyt; „＋ Dodaj” prowadzi do Dokumentów.</p>
+</table></div></section>
 {% endblock %}

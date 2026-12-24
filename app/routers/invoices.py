@@ -53,7 +53,7 @@ def _form_from_invoice(inv: Invoice) -> dict:
         "payment_method": inv.payment_method.value,
         "payment_due_date": inv.payment_due_date.isoformat() if inv.payment_due_date else "",
         "split_payment": inv.split_payment, "notes": inv.notes, "items": items,
-        "language": inv.language, "currency": inv.currency, "fx_rate": f"{inv.fx_rate:.4f}" if inv.fx_rate else "", "fx_note": inv.fx_note,
+        "language": inv.language, "currency": inv.currency, "fx_rate": f"{inv.fx_rate:.4f}" if inv.fx_rate else "", "fx_note": inv.fx_note or "",
     }
 
 

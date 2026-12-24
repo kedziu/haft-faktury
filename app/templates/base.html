@@ -1,3 +1,4 @@
+{% from "_macros.html" import chip %}
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -8,59 +9,61 @@
 <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
 </head>
 <body>
-<header class="topbar">
-  <a class="logo" href="/pulpit">Haft · Faktury</a>
-  {% set path = request.url.path %}
-  {% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors', '/settings', '/firma')) %}
+{% set path = request.url.path %}
+{% set firma = path == '/' or path.startswith(('/invoices', '/purchases', '/taxes', '/contractors', '/firma')) %}
+<header class="topbar"><div class="wrap bar">
+  <a class="brand" href="/pulpit"><i></i>Vault <small>kontener</small></a>
   <nav>
-    <a href="/pulpit" class="{{ 'on' if path.startswith('/pulpit') }}">Pulpit</a>
-    <a href="/" class="{{ 'on' if firma }}">Firma</a>
-    <a href="/osobiste" class="{{ 'on' if path.startswith('/osobiste') }}">Osobiste</a>
-    <a href="/dom" class="{{ 'on' if path.startswith('/dom') }}">Dom</a>
-    <a href="/samolot" class="{{ 'on' if path.startswith('/samolot') }}">Samolot</a>
-    <a href="/gielda" class="{{ 'on' if path.startswith('/gielda') }}">Giełda</a>
-    <a href="/dodaj" class="{{ 'on' if path.startswith('/dodaj') }}">＋ Dodaj</a>
-    <button type="button" id="theme" title="Jasny / ciemny" aria-label="Przełącz motyw">◐</button>
-    <form method="post" action="/logout" class="inline"><button class="link">Wyloguj</button></form>
+    {% for href, label, on in [('/pulpit', 'Pulpit', path.startswith('/pulpit')), ('/osobiste/przeglad', 'Osobiste', path.startswith('/osobiste')), ('/dom/przeglad', 'Dom', path.startswith('/dom')),
+       ('/samolot', 'Samolot', path.startswith('/samolot')), ('/firma/przeglad', 'Firma', firma), ('/gielda', 'Giełda', path.startswith('/gielda')), ('/settings', 'Ustawienia', path.startswith('/settings'))] %}
+    <a href="{{ href }}" class="{{ 'on' if on }}">{{ label }}</a>{% endfor %}
+    <a href="/dodaj" class="navadd {{ 'on' if path.startswith('/dodaj') }}">＋ Dodaj</a>
   </nav>
-</header>
+  <div class="ext">
+    <button type="button" id="theme" title="Jasny / ciemny" aria-label="Przełącz motyw">◐</button>
+    <form method="post" action="/logout" class="inline"><button>Wyloguj</button></form>
+  </div>
+</div></header>
 {% set qtab = request.query_params.get('tab') %}
-{% if firma %}
-<div class="subnav">
-  <a href="/firma/przeglad" class="{{ 'on' if path == '/firma/przeglad' }}">Przegląd</a>
-  <a href="/" class="{{ 'on' if path == '/' or path.startswith('/invoices') }}">Faktury</a>
-  <a href="/purchases" class="{{ 'on' if path.startswith('/purchases') }}">Faktury zakupowe</a>
-  <a href="/taxes" class="{{ 'on' if path.startswith('/taxes') }}">Podatki</a>
-  <a href="/contractors" class="{{ 'on' if path.startswith('/contractors') }}">Kontrahenci</a>
-  <a href="/firma/uprawnienia" class="{{ 'on' if path == '/firma/uprawnienia' }}">Uprawnienia</a>
-  <a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">Ustawienia</a>
-</div>
-{% elif path.startswith('/osobiste') %}
-<div class="subnav">
-  <a href="/osobiste/przeglad" class="{{ 'on' if path == '/osobiste/przeglad' }}">Przegląd</a>
-  {% for k, label in [('dokumenty', 'Dokumenty'), ('zdrowie', 'Zdrowie'), ('bio', 'BIO'), ('treningi', 'Treningi')] %}<a href="/osobiste?tab={{ k }}" class="{{ 'on' if path == '/osobiste' and (qtab or 'dokumenty') == k }}">{{ label }}</a>{% endfor %}
-</div>
-{% elif path.startswith('/dom') %}
-<div class="subnav">
-  <a href="/dom/przeglad" class="{{ 'on' if path == '/dom/przeglad' }}">Przegląd</a>
-  {% for k, label in [('rachunki', 'Rachunki'), ('liczniki', 'Liczniki'), ('umowy', 'Umowy i polisy'), ('auto', 'Auto'), ('todo', 'To-Do'), ('tobuy', 'To-Buy')] %}<a href="/dom?tab={{ k }}" class="{{ 'on' if path == '/dom' and (qtab or 'rachunki') == k }}">{{ label }}</a>{% endfor %}
-</div>
-{% elif path.startswith('/samolot') %}
-<div class="subnav">
-  {% for k, label in [('przeglad', 'Przegląd'), ('logbook', 'Logbook'), ('pot', 'POT SP-AOX'), ('crs', 'CRS'), ('ubezp', 'Ubezpieczenie')] %}<a href="/samolot?tab={{ k }}" class="{{ 'on' if path == '/samolot' and (qtab or 'przeglad') == k }}">{{ label }}</a>{% endfor %}
-  <a href="/samolot/uprawnienia" class="{{ 'on' if path == '/samolot/uprawnienia' }}">Uprawnienia</a>
-</div>
-{% elif path.startswith('/gielda') %}
-<div class="subnav">
-  {% for k, label in [('podsumowanie', 'Podsumowanie'), ('otwarte', 'Otwarte'), ('watchlist', 'Watchlist'), ('zamkniete', 'Zamknięte'), ('obligacje', 'Obligacje'), ('wskazniki', 'Wskaźniki')] %}<a href="/gielda?tab={{ k }}" class="{{ 'on' if (qtab or 'podsumowanie') == k }}">{{ label }}</a>{% endfor %}
-</div>
-{% endif %}
 <main>
+  <h1>{% block h1 %}{{ 'Firma' if firma else 'Osobiste' if path.startswith('/osobiste') else 'Dom' if path.startswith('/dom') else 'Samolot' if path.startswith('/samolot') else 'Giełda' if path.startswith('/gielda') else 'Dodaj' if path.startswith('/dodaj') else 'Vault' }}{% endblock %}</h1>
+  <p class="sub">{% block sub %}{% endblock %}</p>
+  {# sekcje kategorii: te same nazwy i kolejność co CATS / CHIP_LABEL w aplikacji Apps Script #}
+  {% if firma %}
+  <div class="chips cats">
+    {{ chip('/firma/przeglad', 'Przegląd', path == '/firma/przeglad') }}
+    {{ chip('/', 'Faktury wystawione', path == '/' or path.startswith('/invoices')) }}
+    {{ chip('/taxes', 'Podatki', path.startswith('/taxes')) }}
+    {{ chip('/purchases', 'Faktury zakupowe', path.startswith('/purchases')) }}
+    {{ chip('/firma/uprawnienia', 'Uprawnienia', path == '/firma/uprawnienia') }}
+    {{ chip('/contractors', 'Kontrahenci', path.startswith('/contractors')) }}
+  </div>
+  {% elif path.startswith('/osobiste') %}
+  <div class="chips cats">
+    {{ chip('/osobiste/przeglad', 'Przegląd', path == '/osobiste/przeglad') }}
+    {% for k, label in [('zdrowie', 'Zdrowie'), ('bio', 'BIO'), ('treningi', 'Treningi'), ('dokumenty', 'Dokumenty')] %}{{ chip('/osobiste?tab=' ~ k, label, path == '/osobiste' and (qtab or 'dokumenty') == k) }}{% endfor %}
+  </div>
+  {% elif path.startswith('/dom') %}
+  <div class="chips cats">
+    {{ chip('/dom/przeglad', 'Przegląd', path == '/dom/przeglad') }}
+    {% for k, label in [('rachunki', 'Rachunki'), ('liczniki', 'Liczniki'), ('umowy', 'Umowy i polisy'), ('auto', 'Auto'), ('todo', 'To-Do'), ('tobuy', 'To-Buy')] %}{{ chip('/dom?tab=' ~ k, label, path == '/dom' and (qtab or 'rachunki') == k) }}{% endfor %}
+  </div>
+  {% elif path.startswith('/samolot') %}
+  <div class="chips cats">
+    {% for k, label in [('przeglad', 'Przegląd'), ('logbook', 'Logbook'), ('pot', 'POT'), ('crs', 'CRS'), ('ubezp', 'Ubezpieczenie')] %}{{ chip('/samolot?tab=' ~ k, label, path == '/samolot' and (qtab or 'przeglad') == k) }}{% endfor %}
+    {{ chip('/samolot/uprawnienia', 'Uprawnienia', path == '/samolot/uprawnienia') }}
+  </div>
+  {% elif path.startswith('/gielda') %}
+  <div class="chips cats">
+    {% for k, label in [('podsumowanie', 'Podsumowanie'), ('otwarte', 'Otwarte'), ('watchlist', 'Watchlist'), ('zamkniete', 'Zamknięte'), ('obligacje', 'Obligacje'), ('wskazniki', 'Wskaźniki')] %}{{ chip('/gielda?tab=' ~ k, label, (qtab or 'podsumowanie') == k) }}{% endfor %}
+  </div>
+  {% endif %}
   {% for kind, msg in flashes or [] %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
 {% block scripts %}{% endblock %}
-<script src="/static/theme.js"></script>
+<script src="/static/theme.js?v={{ static_v }}"></script>
 <script src="/static/tablesort.js?v={{ static_v }}"></script>
+<script src="/static/rowfilter.js?v={{ static_v }}"></script>
 </body>
 </html>
