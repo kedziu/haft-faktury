@@ -22,6 +22,7 @@ chmod 600 .env
 chown -R invoice:invoice data .env
 
 install -m 644 deploy/invoice.service /etc/systemd/system/invoice.service
+ln -sf /opt/invoice/deploy/update-all.sh /usr/local/bin/vault-update   # jedna komenda dla wszystkich trzech aplikacji
 systemctl daemon-reload
 systemctl enable --now invoice
 systemctl restart invoice

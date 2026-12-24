@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     admin_user: str = "admin"
     admin_password_hash: str = ""
     session_https_only: bool = False
+    android_dir: str = "/opt/vault-android/wydanie"  # vault.apk i wersja.json z repo kedziu/vault-android
 
     # KSeF
     ksef_env: str = "test"  # test | demo | prod
