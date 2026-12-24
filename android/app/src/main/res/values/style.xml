@@ -1,0 +1,13 @@
+<resources>
+    <!-- te same kolory co zmienne panel, ink, muted i accent w app/static/style.css -->
+    <color name="panel">#ffffff</color>
+    <color name="ink">#1d1d1f</color>
+    <color name="muted">#6b6b70</color>
+    <color name="accent">#b3122e</color>
+    <style name="Vault" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowBackground">@color/panel</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+</resources>
