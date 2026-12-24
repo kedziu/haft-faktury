@@ -98,23 +98,24 @@ def _short(x: float) -> str:
     return f"{x:g}".replace(".", ",")
 
 
-def best(text: str) -> dict[str, tuple[float, str]]:
-    """Najlepszy wynik dnia w każdej mierze: min = suma minut, s = najdłuższa seria, kg = szacowana siła (Epley: kg × (1 + powt./30)),
-    reps = najwięcej powtórzeń w serii. „+10×8” to masa ciała, więc liczą się powtórzenia."""
-    out: dict[str, tuple[float, str]] = {}
+def best(text: str) -> dict[str, tuple[float, float, str]]:
+    """Najlepszy wynik dnia w każdej mierze: min = suma minut, s = najdłuższa seria, kg = największy ciężar,
+    reps = najwięcej powtórzeń w serii. Wynik to (wartość, powtórzenia, seria): przy równym ciężarze lepsza jest seria z większą
+    liczbą powtórzeń. „+10×8” to masa ciała, więc liczą się powtórzenia."""
+    out: dict[str, tuple[float, float, str]] = {}
 
-    def put(kind: str, value: float, label: str):
-        if kind not in out or value > out[kind][0]:
-            out[kind] = (value, label)
+    def put(kind: str, value: float, label: str, reps: float = 0):
+        if kind not in out or (value, reps) > out[kind][:2]:
+            out[kind] = (value, reps, label)
     for plus, w, w_text, reps, unit in _items(text):
         if unit == "min":
-            put("min", out.get("min", (0, ""))[0] + sum(reps), "")
+            put("min", out.get("min", (0,))[0] + sum(reps), "")
             continue
         for r in reps:
             if unit == "s":
                 put("s", r, "")
             elif w is not None and not plus:
-                put("kg", _round((w * (1 + r / 30) if r > 1 else w) * 10) / 10, f"{w_text}×{_short(r)}")
+                put("kg", w, f"{w_text}×{_short(r)}", r)
             else:
                 put("reps", r, f"+{w_text}×{_short(r)}" if w is not None else "")
     return out
@@ -157,9 +158,14 @@ def progress(rows: list[list], today: date) -> dict | None:
                 g["prevSets"], g["prevMin"] = g["prevSets"] + sets, g["prevMin"] + minutes
         last, _, top = done[-1]
         kind = next(k for k in ("min", "s", "kg", "reps") if k in top)
-        points = [{"date": d.isoformat(), "value": b[kind][0], "set": b[kind][1]} for d, _, b in done
-                  if kind in b and d >= last - timedelta(days=PROG_DAYS)]
-        g["items"].append({"name": name, "kind": kind, "points": points, "recent": [{"date": d.isoformat(), "text": x} for d, x, _ in done[:-4:-1]],
+        scored = [(d, b[kind]) for d, _, b in done if kind in b]
+
+        def point(x: tuple) -> dict:
+            return {"date": x[0].isoformat(), "value": x[1][0], "set": x[1][2]}
+        points = [point(x) for x in scored if x[0] >= last - timedelta(days=PROG_DAYS)]
+        record = point(max(scored, key=lambda x: x[1][:2]))   # wszystkie treningi; przy remisie pierwszy
+        g["items"].append({"name": name, "kind": kind, "points": points, "record": record,
+                           "recent": [{"date": d.isoformat(), "text": x} for d, x, _ in done[:-4:-1]],
                            "change": _round((points[-1]["value"] / points[0]["value"] - 1) * 100) if len(points) > 1 else None,
                            "old": last < today - timedelta(days=OLD_DAYS)})
     return {"oldDays": OLD_DAYS, "groups": list(groups.values())} if groups else None

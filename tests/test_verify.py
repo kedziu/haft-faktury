@@ -285,5 +285,6 @@ def test_bio_i_treningi(vg):
     groups = r["training"]["groups"]
     assert {g["name"]: [g["min"], g["prevMin"]] if g["name"] == "Kardio" else [g["sets"], g["prevSets"]] for g in groups} == e["tydzien"]
     items = {x["name"]: x for g in groups for x in g["items"]}
-    assert {k: {"miara": x["kind"], "wyniki": {p["date"]: p["value"] for p in x["points"]}, "zmiana": x["change"]} for k, x in items.items()} == e["postep"]
+    assert {k: {"miara": x["kind"], "wyniki": {p["date"]: p["value"] for p in x["points"]}, "zmiana": x["change"],
+                "rekord": list(x["record"].values())} for k, x in items.items()} == e["postep"]
     assert {k: items[k]["points"][-1]["set"] for k in e["ostatnie_serie"]} == e["ostatnie_serie"]

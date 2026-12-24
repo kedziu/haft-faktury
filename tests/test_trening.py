@@ -13,8 +13,8 @@ def test_cell(text, want):
 
 
 @pytest.mark.parametrize("text,want", [
-    ("45×16/12, 50×6", {"kg": (69, "45×16")}), ("2,5x10, 5×1", {"kg": (5, "5×1")}), ("12/10/8", {"reps": (12, "")}), ("+10×8/6", {"reps": (8, "+10×8")}),
-    ("5×30/45 s", {"s": (45, "")}), ("25/10 min", {"min": (35, "")}), ("notatka", {})])
+    ("45×16/12, 50×6", {"kg": (50, 6, "50×6")}), ("45×10/16/12", {"kg": (45, 16, "45×16")}), ("2,5x10, 5×1", {"kg": (5, 1, "5×1")}), ("12/10/8", {"reps": (12, 0, "")}), ("+10×8/6", {"reps": (8, 0, "+10×8")}),
+    ("5×30/45 s", {"s": (45, 0, "")}), ("25/10 min", {"min": (35, 0, "")}), ("notatka", {})])
 def test_best(text, want):
     assert trening.best(text) == want
 
@@ -28,9 +28,16 @@ def test_progress_any_exercise_set():
                           ["2026-12-23", "3", "", "", "5×15", "", "15"], ["2026-12-30", "", "", "90×10"], []], date(2026, 12, 24))
     assert [(g["name"], g["sets"], g["prevSets"]) for g in r["groups"]] == [("Nogi", 1, 0), ("Plecy", 2, 0), ("Inne", 1, 0)]
     rdl, hack = r["groups"][0]["items"]
-    assert ([p["value"] for p in rdl["points"]], rdl["change"], rdl["old"]) == ([53.3, 66.7], 25, False)   # 1.10 poza oknem 56 dni
+    assert ([p["value"] for p in rdl["points"]], rdl["change"], rdl["old"]) == ([40, 50], 25, False)   # 1.10 poza oknem 56 dni
     assert [x["date"] for x in rdl["recent"]] == ["2026-12-21", "2026-12-01", "2026-10-01"]
     assert (hack["old"], hack["change"]) == (True, None)
+
+
+def test_record_from_all_trainings():
+    def rec(*rows):
+        return trening.progress([["Data", "Klatka: Wyciskanie"], *rows], date(2026, 12, 24))["groups"][0]["items"][0]["record"]
+    assert rec(["2026-01-10", "60×3"], ["2026-12-20", "50×10"]) == {"date": "2026-01-10", "value": 60, "set": "60×3"}
+    assert rec(["2026-12-01", "45×10"], ["2026-12-10", "45×16"], ["2026-12-20", "45×16"]) == {"date": "2026-12-10", "value": 45, "set": "45×16"}
 
 
 def test_progress_first_week_has_no_previous():
@@ -64,7 +71,7 @@ def test_own_tabs_show_charts(logged_in, monkeypatch, tab):
     today = date.today().isoformat()
     tabs = {"BIO": [["Data", "Sen razem", "HRV (ms)"], [today, "7:30", "80"]], "Treningi": [["Data", "Nogi: Przysiad"], [today, "50×10"]]}
     html = _page(logged_in, monkeypatch, tabs.get, tab)
-    assert f'id="gymBox" data-view="{tab}"' in html and '"value": 66.7' in html and "Morfologia" not in html
+    assert f'id="gymBox" data-view="{tab}"' in html and '"record": ' in html and "Morfologia" not in html
 
 
 def test_health_tab_has_only_medical_tests(logged_in, monkeypatch):
