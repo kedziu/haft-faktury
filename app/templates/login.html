@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Logowanie — Haft</title>
+<title>Logowanie — Vault</title>
 <script>try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
 </head>
 <body class="center">
 <form method="post" action="/login" class="card login">
-  <span class="brand">Haft · Faktury</span>
+  <span class="brand">Vault</span>
   <h1>Logowanie</h1>
   {% if not configured %}<div class="flash bad">Hasło nie jest skonfigurowane (INVOICE_ADMIN_PASSWORD_HASH w .env).</div>{% endif %}
   {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
