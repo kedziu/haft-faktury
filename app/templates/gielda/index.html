@@ -1,32 +1,30 @@
 {% extends "base.html" %}
-{% from "_macros.html" import tag %}
+{% from "_macros.html" import bank, refresh, search %}
 {% block title %}Giełda{% endblock %}
+{% block sub %}Portfel, watchlista i wskaźniki z arkusza Giełda; ceny liczy GOOGLEFINANCE.{% endblock %}
 {% block content %}
 {% macro cash_box(label) %}<label class="chk"><input type="checkbox" name="cash" value="1" checked> {{ label }}</label>{% endmacro %}
 {% set today = svc.today() %}
 {% macro close_btn(p, l) %}<button type="button" class="mini close-btn" data-row="{{ l.row }}" data-ticker="{{ p.ticker }}" data-name="{{ p.name }}" data-cur="{{ p.cur }}" data-qty="{{ l.qty }}" data-bank="{{ l.bank_name }}">Zamknij</button>{% endmacro %}
-<div class="row between"><h1>Giełda</h1><div class="row">{{ sheet_link("gielda:zamkniete:" ~ year if tab == "zamkniete" else "gielda:" ~ tab) }}<a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div></div>
-{% if tab not in ('podsumowanie', 'wskazniki') %}
-<div class="row"><form method="get" class="row inline"><input type="hidden" name="tab" value="{{ tab }}">
-  {% if tab == 'zamkniete' %}<select name="year" onchange="this.form.submit()"><option {{ 'selected' if year == 2026 }}>2026</option><option {{ 'selected' if year == 2025 }}>2025</option></select>{% endif %}
-  <input name="q" value="{{ q }}" placeholder="szukaj…"></form></div>
-{% endif %}
+<div class="toolbar">{% if tab in ('podsumowanie', 'wskazniki') %}<span class="sp"></span>{% else %}{% if tab == 'otwarte' %}<form class="search"><input type="hidden" name="tab" value="otwarte"><input type="search" name="q" value="{{ q }}" placeholder="Szukaj spółki lub tickera (Enter)" aria-label="Szukaj"></form>{% else %}{{ search('#rows', 'Szukaj transakcji' if tab == 'zamkniete' else 'Szukaj…') }}{% endif %}{% endif %}
+  {% if tab == 'zamkniete' %}<div class="chips" style="margin:0">{% for y in (2026, 2025) %}<a class="chip{{ ' on' if y == year }}" href="?tab=zamkniete&year={{ y }}">{{ y }}</a>{% endfor %}</div>{% endif %}
+  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("gielda:zamkniete:" ~ year if tab == "zamkniete" else "gielda:" ~ tab) }}</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'wskazniki' %}
 {% include 'gielda/wskazniki.html' %}
 {% elif tab == 'podsumowanie' and pf %}
-{% if pf.kpis %}<div class="kpis kpis-lg">{% for l, v, sub, c in pf.kpis %}<div class="kpi"><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b><small>{{ sub }}</small></div>{% endfor %}
+{% if pf.kpis %}<div class="kpis">{% for l, v, sub, c in pf.kpis %}<div class="kpi"><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b><small>{{ sub }}</small></div>{% endfor %}
 </div>{% endif %}
 {% if crypto %}<p class="crypto-line muted">{% for c in crypto %}<span><b>{{ c.sym }}</b> {{ c.usd }} USD <small>({{ c.pln }} PLN)</small></span>{% endfor %}</p>{% endif %}
 
 {% if pf.banks %}
-<div class="sum-sec"><h2 class="lc-h">Konta · alokacja</h2><span class="muted">zainwestowane (pełny kolor) i wolne środki (jaśniejszy) w PLN</span></div>
+<div class="sum-sec"><h2>Konta · alokacja</h2><span class="muted">zainwestowane (pełny kolor) i wolne środki (jaśniejszy) w PLN</span></div>
 <div class="sum-banks">{% for b in pf.banks %}
-  <article class="card sc"><header><h3>{{ b.label }}</h3><div class="bk-sub">{{ b.total_txt }}{% if b.inv + b.cash > 0 %} · {{ b.cash_pct }}% gotówka{% endif %}</div></header>
+  <article class="card sc"><header><h3>{{ b.label }}</h3><div class="muted">{{ b.total_txt }}{% if b.inv + b.cash > 0 %} · {{ b.cash_pct }}% gotówka{% endif %}</div></header>
     <div class="pie"><div class="pie-c"><svg viewBox="0 0 42 42" class="dn" aria-hidden="true"><g transform="rotate(-90 21 21)"><circle cx="21" cy="21" r="15.9155" fill="none" class="dn-bg" stroke-width="6"/>{% for g in b.segs %}<circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ g.color }}" stroke-opacity="{{ g.op }}" stroke-width="6" pathLength="100" stroke-dasharray="{{ g.dash }}" stroke-dashoffset="{{ g.off }}"><title>{{ g.tip }}</title></circle>{% endfor %}</g></svg></div>
       <div class="pie-b"><ul>{% for c in b.currencies %}<li title="zainwestowane {{ c.inv_txt }} · wolne środki {{ c.cash_txt }}"><i style="background:{{ c.color }}"></i><span class="pn">{{ c.cur }}</span><b class="mono">{{ c.pln_txt }}</b><span class="pp">{{ c.share }}%</span></li>
-        <li class="sub">zainwestowane: {{ c.inv_txt }}<br>wolne środki: {{ c.cash_txt }}</li>{% else %}<li class="muted">Brak aktywnych pozycji.</li>{% endfor %}</ul>
+        <li class="subl">zainwestowane: {{ c.inv_txt }}<br>wolne środki: {{ c.cash_txt }}</li>{% else %}<li class="muted">Brak aktywnych pozycji.</li>{% endfor %}</ul>
         {% if b.missing %}<div class="warn-note">Brak kursu dla: {{ b.missing | join(', ') }} (pominięte)</div>{% endif %}</div></div>
     <details class="cashbox"><summary class="mini">Wolne środki</summary>
       <form method="post" action="/gielda/cash" class="addform">
@@ -40,21 +38,21 @@
 {% endfor %}</div>
 {% endif %}
 
-<div class="sum-sec"><h2 class="lc-h">Wyniki wg grup</h2><span class="muted">otwarte pozycje · waluty w każdej grupie osobno</span></div>
-<div class="sum">{% for g in pf.groups %}
-  <article class="card sc"><header class="row between"><h3>{{ g.label }}</h3><span class="muted">Otwarte: {{ g.positions }}</span></header>
+<div class="sum-sec"><h2>Wyniki wg grup</h2><span class="muted">otwarte pozycje · waluty w każdej grupie osobno</span></div>
+<div class="sumgrid">{% for g in pf.groups %}
+  <article class="card sc"><header><h3>{{ g.label }}</h3><span class="muted">Otwarte: {{ g.positions }}</span></header>
     {% for c in g.currencies %}<div class="pair"><div><div class="k">Niezrealizowany · {{ c.cur }}</div><div class="v {{ c.pl_cls }}">{{ c.pl_txt }}</div>
       {% if c.pl_pct is not none %}<div class="d"><b class="{{ c.plpct_cls }}">{{ c.plpct_txt }}</b> od kosztu</div>{% endif %}
       {% if c.day_txt %}<div class="d">Dziś <b class="{{ c.day_cls }}">{{ c.day_txt }}</b>{% if c.daypct_txt %} ({{ c.daypct_txt }}){% endif %}</div>{% endif %}</div>
       <div><div class="k">Wartość · {{ c.cur }}</div><div class="v">{{ c.val_txt }}</div><div class="d">Koszt zakupu {{ c.cost_txt }}</div>
       {% if c.no_price %}<div class="d">Brak wyceny: {{ c.no_price }}; wynik obejmuje wycenione pozycje.</div>{% endif %}</div></div>{% endfor %}
   </article>{% else %}<p class="empty">Brak otwartych pozycji.</p>{% endfor %}
-  {% if pf.bond.count %}<article class="card sc bond"><header class="row between"><h3>Obligacje</h3><span class="muted">{{ pf.bond.count }} szt., PLN</span></header>
+  {% if pf.bond.count %}<article class="card sc bond"><header><h3>Obligacje</h3><span class="muted">{{ pf.bond.count }} szt., PLN</span></header>
     <div class="pair"><div><div class="k">Niezrealizowany</div><div class="v {{ pf.bond.pl_cls }}">{{ pf.bond.pl_txt }}</div><div class="d">wycena ręczna z arkusza</div></div>
     <div><div class="k">Wartość</div><div class="v">{{ pf.bond.val_txt }}</div><div class="d">Zainwestowane {{ pf.bond.cost_txt }}</div></div></div></article>{% endif %}
 </div>
 {% elif tab == 'otwarte' %}
-<details class="addbox"><summary class="btn">＋ Nowa pozycja</summary>
+<details class="addbox"><summary class="btn primary">+ Nowa pozycja</summary>
 <form method="post" action="/gielda/otwarte/add" class="addform">
   <label>Data kupna<input type="date" name="date" value="{{ today }}" required></label>
   <label>Bank<select name="bank"><option value="s">Saxo</option><option value="a">Alior</option><option value="x">OKX</option></select></label>
@@ -72,17 +70,18 @@
 </form></details>
 <datalist id="cur-list"><option>PLN</option><option>USD</option><option>EUR</option><option>CAD</option><option>GBP</option><option>CHF</option></datalist>
 <datalist id="grp-list">{% for g in groups %}{% if g.label != 'Bez grupy' %}<option value="{{ g.label }}">{% endif %}{% endfor %}</datalist>
-<table class="list open"><thead><tr><th>Spółka</th><th class="r">Ilość</th><th class="r">Śr. cena kupna</th><th class="r">Cena</th><th class="r">Dziś</th><th class="r">P/L</th><th class="r">P/L %</th><th class="r">Wartość</th><th></th></tr></thead><tbody id="openbody">
+<section class="card"><div class="tablewrap"><table class="list open"><thead><tr><th>Spółka</th><th class="r">Ilość</th><th class="r">Śr. cena kupna</th><th class="r">Cena</th><th class="r">Dziś</th><th class="r">P/L</th><th class="r">P/L %</th><th class="r">Wartość</th><th></th></tr></thead><tbody id="openbody">
 {% for g in groups %}
 <tr class="gsep"><th colspan="9"><button type="button" class="tog" data-grp="{{ loop.index }}" aria-expanded="true" aria-label="Zwiń grupę {{ g.label }}">▶</button>{{ g.label }}<span class="n">{{ g.count }}</span></th></tr>
 {% for p in g['items'] %}
-<tr class="grp" data-g="{{ loop.index0 and 0 }}{{ loop.index }}" data-group="{{ g.label | e }}" data-k="{{ p.key }}"><td>{% set seen = [] %}{% if p.multi %}<button type="button" class="tagtog" data-key="{{ p.key }}" aria-expanded="false" title="Kliknij, by pokazać transze" aria-label="Pokaż transze {{ p.name }}">{% endif %}{% for l in p.lots %}{% if l.bank and l.bank not in seen %}{% set _ = seen.append(l.bank) %}{{ tag(l.bank, l.bank_name) }}{% endif %}{% endfor %}{% if p.multi %}</button>{% endif %}{% if seen %} {% endif %}<span class="nm" title="Dwuklik: wykres w TradingView" data-tv="{{ p.ticker }}">{{ p.name }}</span> <span class="muted">{{ p.ticker }}</span>{% if p.multi %}<span class="muted"> • {{ p.lots|length }} transze</span>{% endif %}</td>
+<tr class="grp" data-g="{{ loop.index0 and 0 }}{{ loop.index }}" data-group="{{ g.label | e }}" data-k="{{ p.key }}"><td>{% set seen = [] %}{% if p.multi %}<button type="button" class="tagtog" data-key="{{ p.key }}" aria-expanded="false" title="Kliknij, by pokazać transze" aria-label="Pokaż transze {{ p.name }}">{% endif %}{% for l in p.lots %}{% if l.bank and l.bank not in seen %}{% set _ = seen.append(l.bank) %}{{ bank(l.bank, l.bank_name) }}{% endif %}{% endfor %}{% if p.multi %}</button>{% endif %}{% if seen %} {% endif %}<span class="nm" title="Dwuklik: wykres w TradingView" data-tv="{{ p.ticker }}">{{ p.name }}</span> <span class="tk">{{ p.ticker }}</span>{% if p.multi %}<span class="tk"> • {{ p.lots|length }} transze</span>{% endif %}</td>
 <td class="r">{{ p.qty_txt }}</td><td class="r">{{ p.avg_txt }}</td><td class="r">{% if p.price_txt %}{{ p.price_txt }} <span class="muted">{{ p.cur }}</span>{% else %}<span class="warn-note">brak ceny</span>{% endif %}</td>
 <td class="r {{ p.day_cls }}">{{ p.day_txt }}</td><td class="r {{ p.pl_cls }}">{{ p.pl_txt }}</td><td class="r {{ p.plp_cls }}">{{ p.plp_txt }}</td><td class="r">{{ p.val_txt }}</td><td class="r">{% if not p.multi %}{{ close_btn(p, p.lots[0]) }}{% endif %}</td></tr>
-{% if p.multi %}{% for l in p.lots %}<tr class="lot" data-parent="{{ p.key }}" data-group="{{ g.label | e }}" hidden><td class="lotc">{{ l.date or 'bez daty' }} {{ tag(l.bank, l.bank_name) }}</td><td class="r">{{ l.qty_txt }}</td><td class="r">{{ l.buy_txt }}</td><td></td><td></td>
+{% if p.multi %}{% for l in p.lots %}<tr class="lot" data-parent="{{ p.key }}" data-group="{{ g.label | e }}" hidden><td class="lotc">{{ l.date or 'bez daty' }} {{ bank(l.bank, l.bank_name) }}</td><td class="r">{{ l.qty_txt }}</td><td class="r">{{ l.buy_txt }}</td><td></td><td></td>
 <td class="r {{ l.pl_cls }}">{{ l.pl_txt }}</td><td class="r {{ l.plp_cls }}">{{ l.plp_txt }}</td><td class="r">{{ l.val_txt }}</td><td class="r">{{ close_btn(p, l) }}</td></tr>{% endfor %}{% endif %}
 {% endfor %}{% else %}<tr><td colspan="9" class="empty">Brak otwartych pozycji.</td></tr>{% endfor %}</tbody></table>
-<p class="muted">Kliknij kółko banku przy pozycji z kilkoma transzami, by je rozwinąć; strzałka przy grupie zwija całą grupę. „Zamknij” zapisuje sprzedaż (pełną lub częściową) w zamkniętych i zwiększa wolne środki.</p>
+</div></section>
+<p class="foot">Kliknij oznaczenie banku przy pozycji z kilkoma transzami, by je rozwinąć; strzałka przy grupie zwija całą grupę. „Zamknij” zapisuje sprzedaż (pełną lub częściową) w zamkniętych i zwiększa wolne środki.</p>
 <script src="/static/openfold.js?v={{ static_v }}"></script>
 <script>
 document.getElementById('quote-btn')?.addEventListener('click', async () => {
@@ -112,16 +111,16 @@ document.getElementById('quote-btn')?.addEventListener('click', async () => {
 </dialog>
 <script src="/static/gieldaedit.js?v={{ static_v }}"></script>
 {% else %}
-{% if tab == 'watchlist' %}<details class="addbox"><summary class="btn">＋ Dodaj do watchlisty</summary>
+{% if tab == 'watchlist' %}<details class="addbox"><summary class="btn primary">+ Dodaj do watchlisty</summary>
 <form method="post" action="/gielda/watchlist/add" class="addform">
   <label>Nazwa<input name="name" required maxlength="120"></label>
   <label>Ticker<input name="ticker" required placeholder="NYSE:CAT" pattern="[A-Za-z0-9_]+:[A-Za-z0-9.^_\-]+" title="GIEŁDA:SYMBOL"></label>
   <label>Grupa<input name="group" maxlength="60" placeholder="opcjonalnie"></label>
   <button class="primary">Dodaj</button>
 </form></details>{% endif %}
-<table class="list"><thead><tr>{% for c in cols %}<th>{{ svc.label(c) }}</th>{% endfor %}{% if tab == 'watchlist' %}<th></th>{% endif %}</tr></thead><tbody>
-{% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}{{ ' mono' if c in svc.SIGNED }}">{% if c == 'bank' and v %}{{ tag(v, r.get('bank_name')) }}{% elif c == 'ticker' %}<span class="muted mono">{{ v }}</span>{% elif c == 'nazwa' and r.get('ticker') %}<a class="tvl" href="{{ r.get('ticker')|tvurl }}" target="_blank" rel="noopener" title="{{ r.get('ticker') }} — wykres w TradingView">{{ v }}</a>{% else %}{{ v }}{% endif %}</td>{% endfor %}{% if tab == 'watchlist' %}<td class="r"><form method="post" action="/gielda/watchlist/remove" class="inline" onsubmit="return confirm('Usunąć {{ r.get('ticker') }} z watchlisty?')"><input type="hidden" name="row" value="{{ r['_row'] }}"><input type="hidden" name="ticker" value="{{ r.get('ticker') }}"><button class="mini">Usuń</button></form></td>{% endif %}</tr>
-{% else %}<tr><td colspan="{{ cols|length + 1 }}" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table>
+<section class="card"><div class="tablewrap"><table class="list"><thead><tr>{% for c in cols %}<th{% if svc.is_num(c) %} class="r"{% endif %}>{{ svc.label(c) }}</th>{% endfor %}{% if tab == 'watchlist' %}<th></th>{% endif %}</tr></thead><tbody id="rows">
+{% for r in rows %}<tr>{% for c in cols %}{% set v = r.get(c, '') %}<td class="{{ 'r ' if svc.is_num(c) else 'd ' if c.startswith('data') }}{{ ('pos' if not (v|string).startswith('-') else 'neg') if c in svc.SIGNED and v else '' }}">{% if c == 'bank' and v %}{{ bank(v, r.get('bank_name')) }}{% elif c == 'ticker' %}<span class="tk">{{ v }}</span>{% elif c == 'nazwa' and r.get('ticker') %}<a class="tvl" href="{{ r.get('ticker')|tvurl }}" target="_blank" rel="noopener" title="{{ r.get('ticker') }} — wykres w TradingView">{{ v }}</a>{% else %}{{ v }}{% endif %}</td>{% endfor %}{% if tab == 'watchlist' %}<td class="r"><form method="post" action="/gielda/watchlist/remove" class="inline" onsubmit="return confirm('Usunąć {{ r.get('ticker') }} z watchlisty?')"><input type="hidden" name="row" value="{{ r['_row'] }}"><input type="hidden" name="ticker" value="{{ r.get('ticker') }}"><button class="mini danger">Usuń</button></form></td>{% endif %}</tr>
+{% else %}<tr><td colspan="{{ cols|length + 1 }}" class="empty">Brak pozycji.</td></tr>{% endfor %}</tbody></table></div></section>
 {% endif %}
-<p class="muted">Dane czytane na żywo z arkusza Giełda w Google (z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu; ceny liczy GOOGLEFINANCE w arkuszu). Kupno, zamykanie pozycji i watchlistę możesz zapisywać też tutaj (zapis idzie prosto do arkusza).</p>
+{% if tab != 'wskazniki' %}<p class="foot">Dane z arkusza Giełda. „↻ Odśwież” czyta je od razu, bez tego mogą być sprzed chwili. Kupno, sprzedaż i zmiany na watchliście zapisują się w arkuszu.</p>{% endif %}
 {% endblock %}

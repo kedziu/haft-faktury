@@ -1,16 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ inv.number or "Szkic" }}{% endblock %}
+{% block h1 %}{% if inv.number %}Faktura {{ inv.number }}{% else %}Szkic faktury{% endif %}{% endblock %}
+{% block sub %}{% set ps = PAYMENT_STATUS[inv.payment_status] %}<span class="badge">{{ INVOICE_STATUS[inv.status.value] }}</span>{% if inv.status.value == "issued" %} <span class="badge {{ ps[1] }}">{{ ps[0] }}</span>{% endif %}{% endblock %}
 {% block content %}
-{% set ps = PAYMENT_STATUS[inv.payment_status] %}
-<div class="row between">
-  <h1>{% if inv.number %}Faktura {{ inv.number }}{% else %}Szkic faktury{% endif %}</h1>
-  <div>
-    <span class="badge muted">{{ INVOICE_STATUS[inv.status.value] }}</span>
-    {% if inv.status.value == "issued" %}<span class="badge {{ ps[1] }}">{{ ps[0] }}</span>{% endif %}
-  </div>
-</div>
-
-<div class="row actions">
+<div class="toolbar">
   <a class="btn" href="/invoices/{{ inv.id }}/pdf" target="_blank">PDF</a>
   {% if inv.is_editable %}
     <a class="btn" href="/invoices/{{ inv.id }}/edit">Edytuj</a>
@@ -30,25 +23,25 @@
 
 <div class="cols">
   <section class="card">
-    <h2>Nabywca</h2>
+    <div class="card-h"><h2>Nabywca</h2></div><div class="pad">
     {% set b = inv.buyer_snapshot or {} %}
     <p><b>{{ b.name or "— nie wybrano —" }}</b><br>{{ b.street }}<br>{{ b.postal_code }} {{ b.city }}
-      {% if b.nip %}<br>NIP {{ b.nip }}{% endif %}</p>
+      {% if b.nip %}<br>NIP {{ b.nip }}{% endif %}</p></div>
   </section>
   <section class="card">
-    <h2>Daty i płatność</h2>
+    <div class="card-h"><h2>Daty i płatność</h2></div><div class="pad">
     <dl>
       <dt>Wystawienia</dt><dd>{{ inv.issue_date.isoformat() }}</dd>
       <dt>Sprzedaży</dt><dd>{{ inv.sale_date.isoformat() }}</dd>
       <dt>Forma</dt><dd>{{ inv.payment_method.value }}{% if inv.split_payment %} · MPP{% endif %}</dd>
       <dt>Termin</dt><dd>{{ inv.payment_due_date.isoformat() if inv.payment_due_date else "—" }}</dd>
-    </dl>
+    </dl></div>
   </section>
 </div>
 
 <section class="card">
-  <h2>Pozycje</h2>
-  <table class="list">
+  <div class="card-h"><h2>Pozycje</h2></div>
+  <div class="tablewrap"><table class="list" data-nosort>
     <thead><tr><th>Lp.</th><th>Nazwa</th><th class="r">Ilość</th><th class="r">Cena netto</th><th class="r">VAT</th><th class="r">Netto</th><th class="r">Brutto</th></tr></thead>
     <tbody>
     {% for it in inv.items %}
@@ -61,13 +54,13 @@
     {% for r in rate_rows %}<tr><td colspan="4"></td><td class="r">{{ r.label }}</td><td class="r">{{ r.net | amt(inv.currency) }}</td><td class="r">{{ r.gross | amt(inv.currency) }}</td></tr>{% endfor %}
     <tr class="sum"><td colspan="4"></td><td class="r">Razem</td><td class="r">{{ inv.total_net | amt(inv.currency) }}</td><td class="r"><b>{{ inv.total_gross | amt(inv.currency) }}</b></td></tr>
     </tfoot>
-  </table>
-  {% if inv.notes %}<p class="muted">Uwagi: {{ inv.notes }}</p>{% endif %}
+  </table></div>
+  {% if inv.notes %}<p class="empty">Uwagi: {{ inv.notes }}</p>{% endif %}
 </section>
 
 {% if inv.status.value == "issued" %}
 <section class="card">
-  <div class="row between">
+  <div class="card-h">
     <h2>Płatność</h2>
     {% if inv.paid %}
     <span class="badge ok">Opłacona</span>
@@ -77,15 +70,13 @@
   </div>
 </section>
 
-<section class="card">
-  {% if inv.status.value == 'issued' and inv.issue_date.year >= 2026 %}
-<h2>Dysk Google</h2>
-<p>{% if inv.gdrive_synced_at %}<span class="badge ok">Na Dysku</span> <a href="https://drive.google.com/file/d/{{ inv.gdrive_pdf_id }}/view" target="_blank" rel="noopener">PDF</a> · {{ inv.gdrive_synced_at.strftime('%d.%m.%Y %H:%M') }}
+{% if inv.issue_date.year >= 2026 %}
+<section class="card"><div class="card-h"><h2>Dysk Google</h2></div><div class="pad row">{% if inv.gdrive_synced_at %}<span class="badge ok">Na Dysku</span> <a href="https://drive.google.com/file/d/{{ inv.gdrive_pdf_id }}/view" target="_blank" rel="noopener">PDF</a> · {{ inv.gdrive_synced_at.strftime('%d.%m.%Y %H:%M') }}
 {% elif inv.gdrive_error %}<span class="badge bad">Błąd wysyłki</span> <span class="muted">{{ inv.gdrive_error }}</span>
 {% else %}<span class="badge warn">Jeszcze nie wysłano</span>{% endif %}
-<form method="post" action="/invoices/{{ inv.id }}/gdrive" class="inline"><button class="btn">{{ 'Wyślij ponownie' if inv.gdrive_synced_at else 'Wyślij na Dysk' }}</button></form></p>
+<form method="post" action="/invoices/{{ inv.id }}/gdrive" class="inline"><button class="btn">{{ 'Wyślij ponownie' if inv.gdrive_synced_at else 'Wyślij na Dysk' }}</button></form></div></section>
 {% endif %}
-<h2>KSeF</h2>
+<section class="card"><div class="card-h"><h2>KSeF</h2></div><div class="pad">
   {% if inv.ksef_status.value == "accepted" or inv.ksef_number %}
     <p><span class="badge ok">Przyjęta w KSeF</span> Numer KSeF: <b>{{ inv.ksef_number }}</b></p>
     {% if inv.ksef_upo %}<p><a href="/invoices/{{ inv.id }}/upo.xml">Pobierz UPO</a></p>{% endif %}
@@ -111,6 +102,6 @@
     </form>
     {% endif %}
   {% endif %}
-</section>
+</div></section>
 {% endif %}
 {% endblock %}

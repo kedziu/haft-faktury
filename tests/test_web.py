@@ -41,7 +41,7 @@ def test_full_flow(logged_in, db):
     assert "Szkic faktury" in c.get(url).text
     c.post(url + "/issue")
     page = c.get(url).text
-    assert "FV 1/2026" in page and "936.03</span><span class=\"cur\">zł" in page
+    assert "FV 1/2026" in page and "936,03</span><span class=\"cur\">zł" in page
 
     pdf = c.get(url + "/pdf")
     assert pdf.headers["content-type"] == "application/pdf" and pdf.content[:4] == b"%PDF"
@@ -113,3 +113,8 @@ def test_mark_paid(logged_in, db, company, buyer):
     logged_in.post(f"/invoices/{inv.id}/mark-paid", follow_redirects=False)
     db.expire_all()
     assert inv.paid and inv.payment_status == "paid"
+
+
+def test_new_invoice_form_has_no_none(logged_in):
+    """Opis kursu nowego szkicu był wypełniony tekstem „None” i mógł trafić na fakturę."""
+    assert ">None<" not in (t := logged_in.get("/invoices/new").text) and 'value="None"' not in t

@@ -28,6 +28,12 @@ LABELS = {"p/l (waluta pozycji)": "P/L", "p/l (waluta transakcji)": "P/L", "p/l 
 SIGNED = {"p/l (waluta pozycji)", "p/l (waluta transakcji)", "p/l %", "p/l pln", "dziś %", "zmiana od sprzedaży",
           "tydz -1", "tydz -2", "tydz -3"}
 
+TEXT_COLS = {"data kupna", "data sprzedaży", "bank", "nazwa", "ticker", "waluta", "grupa", "uwagi", "obligacja", "data zakupu", "data wykupu"}   # reszta to liczby
+
+
+def is_num(c: str) -> bool:
+    return c not in TEXT_COLS
+
 
 def today() -> str:
     return date.today().isoformat()

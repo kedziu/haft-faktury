@@ -69,5 +69,5 @@ def test_pot_page_like_vault(logged_in, monkeypatch):
     _fake(monkeypatch)
     monkeypatch.setattr(samolot, "maintenance", lambda: samolot.maintenance_table(MAINT))
     html = logged_in.get("/samolot?tab=pot").text
-    assert "Status zgodności z POT SP-AOX" in html and "Column 1" in html and "rowfilter" in html
+    assert "Status zgodności z POT SP-AOX" in html and "<th>Data</th>" in html and "rowfilter" in html
     assert "15-07-2025" in html and "1013:21" in html

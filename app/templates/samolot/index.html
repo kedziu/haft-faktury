@@ -1,12 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import tag, files, maint_table %}
+{% from "_macros.html" import tag, files, maint_table, days, refresh, search %}
 {% block title %}Samolot{% endblock %}
+{% block sub %}{{ {'przeglad': 'Logbook i SP-AOX w jednym miejscu.', 'logbook': 'Logbook lotów, najnowsze u góry.', 'pot': 'Dziennik pokładowy SP-AOX (JourneyBook), najnowsze u góry.'}.get(tab, 'Wiersze arkusza z linkami do plików.') }}{% endblock %}
 {% block content %}
-<div class="row between"><h1>Samolot</h1><div class="row"><a href="{{ sheet_base }}{{ sheet[1] }}/edit#gid={{ sheet[2] }}" target="_blank" rel="noopener">Arkusz {{ sheet[0] }} ↗</a><a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div></div>
+<div class="toolbar">{% if tab == 'przeglad' %}<span class="sp"></span>{% else %}{{ search('#rows', 'Szukaj w ' ~ {'logbook': 'Logbooku', 'pot': 'POT', 'crs': 'CRS', 'ubezp': 'Ubezpieczeniu'}[tab] ~ '…') }}{% endif %}
+  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}<a class="btn" href="{{ sheet_base }}{{ sheet[1] }}/edit#gid={{ sheet[2] }}" target="_blank" rel="noopener" title="Arkusz {{ sheet[0] }} w Google">Otwórz arkusz ↗</a>{% if tab in ('crs', 'ubezp') %}<a class="btn primary" href="/dodaj?tab={{ 'CRS' if tab == 'crs' else 'Ubezpieczenie' }}">+ Dodaj</a>{% else %}<a class="btn primary" href="/dodaj/lot">+ Dodaj lot</a>{% endif %}</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'przeglad' and st %}
-<section class="card">
+<section class="card"><div class="card-h"><h2>Statystyki</h2><span class="muted">udział godzin w całości</span></div>
   <div class="pies">{% for title, p in pies %}
     <div class="pie"><div class="pie-c"><svg viewBox="0 0 42 42" class="dn" aria-hidden="true"><g transform="rotate(-90 21 21)"><circle cx="21" cy="21" r="15.9155" fill="none" class="dn-bg" stroke-width="6"/>{% for g in p.segs %}<circle cx="21" cy="21" r="15.9155" fill="none" stroke="{{ g.color }}" stroke-width="6" pathLength="100" stroke-dasharray="{{ g.dash }}" stroke-dashoffset="{{ g.off }}"><title>{{ g.key }}: {{ g.hm }} h</title></circle>{% endfor %}</g></svg><b>{{ p.total }}</b></div>
       <div class="pie-b"><span class="pie-t">{{ title }}</span><ul>{% for g in p.segs %}<li><i style="background:{{ g.color }}"></i><span class="pn">{{ g.key }}</span><b class="mono">{{ g.hm }}</b><span class="pp">{{ g.pct }}%</span></li>{% else %}<li class="muted">Brak danych.</li>{% endfor %}</ul></div></div>
@@ -19,42 +21,37 @@
   <div class="kpi"><span>Ostatni lot</span><b>{% if st.last_days is none %}—{% elif st.last_days == 0 %}dziś{% elif st.last_days == 1 %}wczoraj{% else %}{{ st.last_days }} dni temu{% endif %}</b><small>{{ st.last.day.strftime('%d.%m.%Y') if st.last }}</small></div>
 </div>
 <div class="cols">
-  <section class="card"><div class="row between"><h2 class="lc-h">SP-AOX · przeglądy</h2><span class="muted">z arkusza vault</span></div>
+  <section class="card"><div class="card-h"><h2>SP-AOX · przeglądy</h2><span class="muted">z arkusza POT</span></div>
     {% if maint %}{{ maint_table(maint) }}
     {% else %}<p class="empty">Brak tabeli przeglądów.</p>{% endif %}
-    {% if jb %}<p class="muted">JourneyBook (total Time): <b>{{ jb.total }}</b>{% if jb.last_date %} · ostatni wpis {{ jb.last_date }}{% endif %} · godziny SP-AOX w logbooku: <b>{{ st.aox }}</b></p>{% endif %}
+    {% if jb %}<p class="empty">JourneyBook (total Time): <b>{{ jb.total }}</b>{% if jb.last_date %} · ostatni wpis {{ jb.last_date }}{% endif %} · godziny SP-AOX w logbooku: <b>{{ st.aox }}</b></p>{% endif %}
   </section>
-  <section class="card"><div class="row between"><h2 class="lc-h">Ostatnie loty</h2></div>
-    <table class="list"><thead><tr><th>Data</th><th>Rej.</th><th>Trasa</th><th class="r">Czas</th><th>Rodzaj</th><th>Funkcja</th></tr></thead><tbody>
-    {% for f in recent %}<tr><td class="mono">{{ f.day.strftime('%d.%m.%Y') }}</td><td>{{ f.reg }}</td><td>{{ f.dep }}{% if f.arr and f.arr != f.dep %} → {{ f.arr }}{% endif %}</td><td class="r mono">{{ f.block }}</td><td>{{ f.ftype }}</td><td>{{ f.function }}</td></tr>
-    {% else %}<tr><td colspan="6" class="empty">Brak lotów.</td></tr>{% endfor %}</tbody></table>
+  <section class="card"><div class="card-h"><h2>Ostatnie loty</h2><a class="btn mini" href="/samolot?tab=logbook">Cały logbook →</a></div>
+    <div class="tablewrap"><table class="list"><thead><tr><th>Data</th><th>Rej.</th><th>Trasa</th><th class="r">Czas</th><th>Rodzaj</th><th>Funkcja</th></tr></thead><tbody>
+    {% for f in recent %}<tr><td class="d mono">{{ f.day.strftime('%d.%m.%Y') }}</td><td>{{ f.reg }}</td><td>{{ f.dep }}{% if f.arr and f.arr != f.dep %} → {{ f.arr }}{% endif %}</td><td class="r mono">{{ f.block }}</td><td>{{ f.ftype }}</td><td>{{ f.function }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">Brak lotów.</td></tr>{% endfor %}</tbody></table></div>
   </section>
 </div>
 
 {% elif tab == 'logbook' %}
-<p class="muted">{{ total }} lotów{% if total > limit %} — pokazuję {{ limit }} najnowszych{% endif %}.</p>
-<table class="list"><thead><tr><th>#</th><th>Data</th><th>Model</th><th>Reg</th><th>Z</th><th>Start</th><th>Do</th><th>Lądowanie</th><th class="r">Czas</th><th class="r">Ldg</th><th>Rodzaj</th><th>Funkcja</th><th>Uwagi</th></tr></thead><tbody>
-{% for f in items %}<tr><td>{{ f.n }}</td><td>{{ f.day_raw }}</td><td>{{ f.model }}</td><td>{{ f.reg }}</td><td>{{ f.dep }}</td><td>{{ f.start }}</td><td>{{ f.arr }}</td><td>{{ f.land }}</td><td class="r">{{ f.block }}</td><td class="r">{{ f.ldgs }}</td><td>{{ f.ftype }}</td><td>{{ f.function }}</td><td class="muted">{{ f.remarks }}</td></tr>
-{% else %}<tr><td colspan="13" class="empty">Brak lotów.</td></tr>{% endfor %}</tbody></table>
+<section class="card"><div class="tablewrap"><table class="list"><thead><tr><th class="r">#</th><th>Data</th><th>Model</th><th>Rej.</th><th>Skąd</th><th>Start</th><th>Dokąd</th><th>Lądowanie</th><th class="r">Czas</th><th class="r">Lądowania</th><th>Rodzaj</th><th>Funkcja</th><th>Uwagi</th></tr></thead><tbody id="rows">
+{% for f in items %}<tr><td class="r muted mono">{{ f.n }}</td><td class="d">{{ f.day_raw }}</td><td>{{ f.model }}</td><td class="nowrap">{{ f.reg }}</td><td>{{ f.dep }}</td><td class="mono">{{ f.start }}</td><td>{{ f.arr }}</td><td class="mono">{{ f.land }}</td><td class="r mono">{{ f.block }}</td><td class="r mono">{{ f.ldgs }}</td><td>{{ f.ftype }}</td><td>{{ f.function }}</td><td class="muted">{{ f.remarks }}</td></tr>
+{% else %}<tr><td colspan="13" class="empty">Brak lotów.</td></tr>{% endfor %}</tbody></table></div></section>
 
 {% elif tab == 'pot' %}
-<p class="muted">Dziennik pokładowy SP-AOX (JourneyBook) — najnowsze u góry.</p>
-<div class="row toolbar"><input id="q" class="rowfilter" data-target="#potbody" placeholder="Szukaj w POT…" autocomplete="off"><a class="btn" href="/samolot?tab=logbook">Logbook →</a></div>
-{% if maint %}<section class="card"><div class="row between"><h2 class="lc-h">Status zgodności z POT SP-AOX</h2><span class="muted">{% if maint.as_of %}stan na {{ maint.as_of }} · {% endif %}z arkusza POT</span></div>{{ maint_table(maint) }}</section>{% endif %}
-<section class="card"><table class="list"><thead><tr>{% for h in jb.headers %}<th{% if not loop.first %} class="r"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead><tbody id="potbody">
-{% for m in items %}<tr>{% for c in jb.columns %}<td class="mono{{ ' r' if not loop.first else ' nowrap' }}">{{ m[c] }}</td>{% endfor %}</tr>{% else %}<tr><td class="empty">Brak wpisów.</td></tr>{% endfor %}</tbody></table>
-<p class="muted">Pokazuję {{ items|length }} najnowszych wpisów.</p></section>
-<script src="/static/rowfilter.js"></script>
+{% if maint %}<section class="card"><div class="card-h"><h2>Status zgodności z POT SP-AOX</h2><span class="muted">{% if maint.as_of %}stan na {{ maint.as_of }} · {% endif %}z arkusza POT</span></div>{{ maint_table(maint) }}</section>{% endif %}
+<section class="card"><div class="tablewrap"><table class="list"><thead><tr>{% for h in jb.headers %}<th{% if not loop.first %} class="r"{% endif %}>{{ 'Data' if h == 'Column 1' else h }}</th>{% endfor %}</tr></thead><tbody id="rows">
+{% for m in items %}<tr>{% for c in jb.columns %}<td class="mono{{ ' r' if not loop.first else ' nowrap' }}">{{ m[c] }}</td>{% endfor %}</tr>{% else %}<tr><td class="empty">Brak wpisów.</td></tr>{% endfor %}</tbody></table></div></section>
 
 {% elif tab == 'crs' %}
-<table class="list"><thead><tr><th>Data wystawienia</th><th>Numer</th><th>Zakres</th><th>Plik</th></tr></thead><tbody>
-{% for c in items %}<tr><td>{{ c['data wystawienia'] }}</td><td>{{ c['numer'] }}</td><td>{{ c['zakres'] }}</td><td>{{ files(c['_links'], c['plik'], c['_url']) }}</td></tr>
-{% else %}<tr><td colspan="4" class="empty">Brak CRS.</td></tr>{% endfor %}</tbody></table>
+<section class="card"><div class="tablewrap"><table class="list"><thead><tr><th>Data wystawienia</th><th>Numer</th><th>Zakres</th><th>Plik</th></tr></thead><tbody id="rows">
+{% for c in items %}<tr><td class="d">{{ c['data wystawienia'] }}</td><td>{{ c['numer'] }}</td><td>{{ c['zakres'] }}</td><td>{{ files(c['_links'], c['plik'], c['_url']) }}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Brak CRS.</td></tr>{% endfor %}</tbody></table></div></section>
 
 {% elif tab == 'ubezp' %}
-<table class="list"><thead><tr><th>Polisa</th><th>Ważne do</th><th>Pozostało</th><th>Plik</th></tr></thead><tbody>
-{% for d in items %}<tr><td>{{ d.name }}</td><td>{{ d.valid_raw }}</td><td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ files(d.links, d.file, d.url) }}</td></tr>
-{% else %}<tr><td colspan="4" class="empty">Brak polis.</td></tr>{% endfor %}</tbody></table>
+<section class="card"><div class="tablewrap"><table class="list"><thead><tr><th>Numer polisy</th><th>Ważne do</th><th class="r">Pozostało (dni)</th><th>Plik</th></tr></thead><tbody id="rows">
+{% for d in items %}<tr><td>{{ d.name }}</td><td class="d">{{ d.valid_raw }}</td><td class="r">{{ days(d) }}</td><td>{{ files(d.links, d.file, d.url) }}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Brak polis.</td></tr>{% endfor %}</tbody></table></div></section>
 {% endif %}
-<p class="muted">Dane czytane na żywo z Google (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu): Logbook i POT SP-AOX to kopie w vault-new/03-samolot, CRS i Ubezpieczenie z vault-samolot. Dopisywanie lotów nadal w aplikacji Google (vault).</p>
+<p class="foot">{% if tab == 'logbook' and total is defined %}{{ total }} lotów{% if total > limit %}, tabela pokazuje {{ limit }} najnowszych{% endif %}. {% elif tab == 'pot' and items %}Tabela pokazuje {{ items|length }} najnowszych wpisów. {% endif %}„↻ Odśwież” czyta dane od razu, bez tego mogą być sprzed chwili.</p>
 {% endblock %}

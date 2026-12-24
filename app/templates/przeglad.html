@@ -1,22 +1,20 @@
 {% extends "base.html" %}
-{% from "_macros.html" import files %}
+{% from "_macros.html" import files, refresh %}
 {% block title %}{{ o.title if o else 'Przegląd' }} · Przegląd{% endblock %}
+{% block sub %}{{ {'Osobiste': 'Zdrowie, BIO, treningi i dokumenty osobiste.', 'Dom': 'Rachunki, umowy, auto i listy domowe.', 'Firma': 'Faktury, podatki i koszty.'}.get(o.title if o else '', '') }}{% endblock %}
 {% block content %}
-<div class="row between">
-  <h1>{{ o.title if o else '' }} · Przegląd</h1>
-  <div class="row"><a href="/dodaj?tab={{ add | urlencode }}">＋ Dodaj</a><a href="?refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
-</div>
+<div class="toolbar"><span class="sp"></span>{{ refresh('?refresh=1') }}<a class="btn primary" href="/dodaj?tab={{ add | urlencode }}">+ Dodaj</a></div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 {% if o %}
 <div class="kpis">{% for t in o.tiles %}<div class="kpi lvl-{{ t.level or 'none' }}"><span>{{ t.label }}</span><b>{{ t.value }}</b><small>{{ t.sub }}</small></div>{% endfor %}</div>
 <div class="cols">{% for l in o.lists %}
-  <section class="card"><div class="row between"><h2 class="lc-h">{{ l.title }}</h2><a href="{{ l.href }}">Otwórz →</a></div>
+  <section class="card"><div class="card-h"><h2>{{ l.title }}</h2><a class="btn mini" href="{{ l.href }}">Otwórz →</a></div>
     {% for i in l['items'] %}<div class="ditem"><span class="dot d-{{ i.level or 'none' }}"></span>
       <div><div class="t">{{ i.text }}</div>{% if i.sub %}<div class="m">{{ i.sub }}</div>{% endif %}</div>
-      <div class="r">{{ i.right }}{% if i.links %} · {{ files(i.links, '', '') }}{% endif %}</div></div>
+      <div class="r">{{ i.right }}{% if i.links %} {{ files(i.links, '', '') }}{% endif %}</div></div>
     {% else %}<p class="empty">Nic tu nie ma.</p>{% endfor %}
   </section>
 {% endfor %}</div>
 {% endif %}
-<p class="muted">Tylko odczyt, z arkuszy vault (jak „📊 Przegląd” w aplikacji vault). Terminy: czerwone do {{ 30 }} dni, pomarańczowe do 90 dni.</p>
+<p class="foot">Tylko odczyt, z arkuszy vault. Terminy: czerwone do 30 dni, pomarańczowe do 90 dni.</p>
 {% endblock %}
