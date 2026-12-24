@@ -1,8 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import tag, files, maint_table %}
 {% block title %}Pulpit{% endblock %}
-{% block h1 %}Pulpit{% endblock %}
-{% block sub %}Terminy, płatności i sprawy do załatwienia.{% endblock %}
 {% block content %}
 {% macro trn_card(i) %}{% set t = i.trening %}{% set fid = 'pcz-' ~ i.id %}<div class="trn">
   {% for x in t.exercises + t.fields %}{% set ex = loop.index0 < t.exercises | length %}<div><span>{{ x.name }}</span><span class="x">{{ x.text }}</span>

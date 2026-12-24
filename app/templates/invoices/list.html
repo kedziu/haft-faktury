@@ -1,19 +1,17 @@
 {% extends "base.html" %}
-{% block sub %}Faktury wystawione w tej aplikacji: numeracja, PDF i wysyłka do KSeF.{% endblock %}
 {% block content %}
+<div class="toolbar"><div class="chips">
+  <a class="chip {{ 'on' if show == 'all' }}" href="?year={{ year }}&show=all">Wszystkie</a>
+  <a class="chip {{ 'on' if show == 'unpaid' }}" href="?year={{ year }}&show=unpaid">Nieopłacone</a>
+  <a class="chip {{ 'on' if show == 'drafts' }}" href="?year={{ year }}&show=drafts">Szkice</a></div>
+  <span class="sp"></span><div class="chips"><a class="chip" href="?year={{ year - 1 }}&show={{ show }}">{{ year - 1 }}</a><a class="chip on" href="?year={{ year }}&show={{ show }}">{{ year }}</a><a class="chip" href="?year={{ year + 1 }}&show={{ show }}">{{ year + 1 }}</a></div>
+  {{ sheet_link("firma:faktury") }}<a class="btn primary" href="/invoices/new">+ Nowa faktura</a></div>
 <div class="kpis">
   <div class="kpi"><span>Wystawione</span><b>{{ stats.count }}</b></div>
   <div class="kpi"><span>Sprzedaż netto</span>{% for cur, v in stats.net %}<b>{{ v | amt(cur) }}</b>{% else %}<b>—</b>{% endfor %}</div>
   <div class="kpi"><span>Do zapłaty netto · nieopłaconych: {{ stats.unpaid }}</span>{% for cur, v in stats.due %}<b>{{ v | amt(cur) }}</b>{% else %}<b>—</b>{% endfor %}</div>
   <div class="kpi{{ ' lvl-urgent' if stats.overdue }}"><span>Po terminie</span><b>{{ stats.overdue }}</b></div>
 </div>
-
-<div class="toolbar"><div class="chips" style="margin:0">
-  <a class="chip {{ 'on' if show == 'all' }}" href="?year={{ year }}&show=all">Wszystkie</a>
-  <a class="chip {{ 'on' if show == 'unpaid' }}" href="?year={{ year }}&show=unpaid">Nieopłacone</a>
-  <a class="chip {{ 'on' if show == 'drafts' }}" href="?year={{ year }}&show=drafts">Szkice</a></div>
-  <span class="sp"></span><div class="chips" style="margin:0"><a class="chip" href="?year={{ year - 1 }}&show={{ show }}">{{ year - 1 }}</a><a class="chip on" href="?year={{ year }}&show={{ show }}">{{ year }}</a><a class="chip" href="?year={{ year + 1 }}&show={{ show }}">{{ year + 1 }}</a></div>
-  {{ sheet_link("firma:faktury") }}<a class="btn primary" href="/invoices/new">+ Nowa faktura</a></div>
 
 {% if invoices %}
 <section class="card"><div class="tablewrap"><table class="list">

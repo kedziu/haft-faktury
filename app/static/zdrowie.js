@@ -1,4 +1,4 @@
-/* Osobiste › BIO i Treningi: sen, kroki i postęp w ćwiczeniach. Dane liczy app/services/trening.py (JSON w #gymData).
+/* Osobiste › Zdrowie › BIO i Treningi: sen, kroki i postęp w ćwiczeniach. Dane liczy app/services/trening.py (JSON w #gymData).
    Blok <gym> kopiujemy z aplikacji vault bez zmian; niżej tylko to, czego tam używa z otoczenia. */
 (() => {
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

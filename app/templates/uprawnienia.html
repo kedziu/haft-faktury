@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import files, days, refresh, search %}
 {% block title %}Uprawnienia{% endblock %}
-{% block sub %}Dokumenty z obszarem „{{ obszar }}” (zakładka Dokumenty w vault-osobiste).{% endblock %}
 {% block content %}
 <div class="toolbar">{{ search('#rows', 'Szukaj w Uprawnieniach…') }}{{ refresh('?refresh=1') }}{{ sheet_link("osobiste:dokumenty") }}<a class="btn primary" href="/dodaj?tab=Dokumenty">+ Dodaj</a></div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}

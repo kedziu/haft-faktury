@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% from "_macros.html" import bank, refresh, search %}
 {% block title %}Giełda{% endblock %}
-{% block sub %}Portfel, watchlista i wskaźniki z arkusza Giełda; ceny liczy GOOGLEFINANCE.{% endblock %}
 {% block content %}
 {% macro cash_box(label) %}<label class="chk"><input type="checkbox" name="cash" value="1" checked> {{ label }}</label>{% endmacro %}
 {% set today = svc.today() %}
 {% macro close_btn(p, l) %}<button type="button" class="mini close-btn" data-row="{{ l.row }}" data-ticker="{{ p.ticker }}" data-name="{{ p.name }}" data-cur="{{ p.cur }}" data-qty="{{ l.qty }}" data-bank="{{ l.bank_name }}">Zamknij</button>{% endmacro %}
 <div class="toolbar">{% if tab in ('podsumowanie', 'wskazniki') %}<span class="sp"></span>{% else %}{% if tab == 'otwarte' %}<form class="search"><input type="hidden" name="tab" value="otwarte"><input type="search" name="q" value="{{ q }}" placeholder="Szukaj spółki lub tickera (Enter)" aria-label="Szukaj"></form>{% else %}{{ search('#rows', 'Szukaj transakcji' if tab == 'zamkniete' else 'Szukaj…') }}{% endif %}{% endif %}
-  {% if tab == 'zamkniete' %}<div class="chips" style="margin:0">{% for y in years %}<a class="chip{{ ' on' if y == year }}" href="?tab=zamkniete&year={{ y }}">{{ y }}</a>{% endfor %}</div>{% endif %}
-  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("gielda:zamkniete" if tab == "zamkniete" else "gielda:" ~ tab, years.get(year)) }}</div>
+  {% if tab == 'zamkniete' %}<div class="chips">{% for y in years %}<a class="chip{{ ' on' if y == year }}" href="?tab=zamkniete&year={{ y }}">{{ y }}</a>{% endfor %}</div>{% endif %}
+  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("gielda:zamkniete" if tab == "zamkniete" else "gielda:" ~ tab, years.get(year)) }}{% if tab in ('otwarte', 'watchlist') and not error %}<button type="button" class="btn primary" onclick="const d=document.querySelector('.addbox');d.open=!d.open">{{ '+ Nowa pozycja' if tab == 'otwarte' else '+ Dodaj do watchlisty' }}</button>{% endif %}</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab == 'wskazniki' %}
@@ -52,7 +51,7 @@
     <div><div class="k">Wartość</div><div class="v">{{ pf.bond.val_txt }}</div><div class="d">Zainwestowane {{ pf.bond.cost_txt }}</div></div></div></article>{% endif %}
 </div>
 {% elif tab == 'otwarte' %}
-<details class="addbox"><summary class="btn primary">+ Nowa pozycja</summary>
+<details class="addbox"><summary>Nowa pozycja</summary>
 <form method="post" action="/gielda/otwarte/add" class="addform">
   <label>Data kupna<input type="date" name="date" value="{{ today }}" required></label>
   <label>Bank<select name="bank"><option value="s">Saxo</option><option value="a">Alior</option><option value="x">OKX</option></select></label>
@@ -111,7 +110,7 @@ document.getElementById('quote-btn')?.addEventListener('click', async () => {
 </dialog>
 <script src="/static/gieldaedit.js?v={{ static_v }}"></script>
 {% else %}
-{% if tab == 'watchlist' %}<details class="addbox"><summary class="btn primary">+ Dodaj do watchlisty</summary>
+{% if tab == 'watchlist' %}<details class="addbox"><summary>Dodaj do watchlisty</summary>
 <form method="post" action="/gielda/watchlist/add" class="addform">
   <label>Nazwa<input name="name" required maxlength="120"></label>
   <label>Ticker<input name="ticker" required placeholder="NYSE:CAT" pattern="[A-Za-z0-9_]+:[A-Za-z0-9.^_\-]+" title="GIEŁDA:SYMBOL"></label>

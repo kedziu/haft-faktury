@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import files, refresh %}
 {% block title %}{{ o.title if o else 'Przegląd' }} · Przegląd{% endblock %}
-{% block sub %}{{ {'Osobiste': 'Zdrowie, BIO, treningi i dokumenty osobiste.', 'Dom': 'Rachunki, umowy, auto i listy domowe.', 'Firma': 'Faktury, podatki i koszty.'}.get(o.title if o else '', '') }}{% endblock %}
 {% block content %}
 <div class="toolbar"><span class="sp"></span>{{ refresh('?refresh=1') }}<a class="btn primary" href="/dodaj?tab={{ add | urlencode }}">+ Dodaj</a></div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}

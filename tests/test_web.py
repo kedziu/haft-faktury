@@ -75,6 +75,7 @@ def test_settings_title_clean(logged_in):
     html = logged_in.get("/settings").text
     title = html.split("<title>")[1].split("</title>")[0]
     assert title == "Ustawienia — Vault"
+    assert '<a class="chip on" href="/settings">Ustawienia</a>' in html and html.count('href="/settings"') == 1   # sekcja Firmy, nie menu główne
     assert "import-efakturka" not in html
 
 
@@ -118,3 +119,10 @@ def test_mark_paid(logged_in, db, company, buyer):
 def test_new_invoice_form_has_no_none(logged_in):
     """Opis kursu nowego szkicu był wypełniony tekstem „None” i mógł trafić na fakturę."""
     assert ">None<" not in (t := logged_in.get("/invoices/new").text) and 'value="None"' not in t
+
+
+def test_tabs_without_title(logged_in):
+    """Zakładki nie mają tytułu ani opisu (decyzja właściciela 2026-12-24); formularz faktury ma."""
+    for url in ("/", "/purchases", "/contractors", "/settings"):
+        assert "<h1" not in logged_in.get(url).text, url
+    assert "<h1>Nowa faktura</h1>" in logged_in.get("/invoices/new").text

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ p.number or p.ksef_number }}{% endblock %}
-{% block h1 %}Faktura zakupowa {{ p.number }}{% endblock %}
-{% block sub %}{% if p.paid %}<span class="badge ok">Opłacona</span>{% else %}<span class="badge warn">Nieopłacona</span>{% endif %} <span class="badge ok">KSeF ✓</span>{% endblock %}
+{% block head %}<h1>Faktura zakupowa {{ p.number }}</h1>
+  <p class="sub">{% if p.paid %}<span class="badge ok">Opłacona</span>{% else %}<span class="badge warn">Nieopłacona</span>{% endif %} <span class="badge ok">KSeF ✓</span></p>{% endblock %}
 {% block content %}
 <div class="toolbar">
   <a class="btn" href="/purchases">← Lista</a>

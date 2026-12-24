@@ -1,4 +1,4 @@
-/* Osobiste › BIO i Treningi: sen i kroki, postęp w ćwiczeniach. Reguły .gy* są te same co w aplikacji vault (src/Index.html).
+/* Osobiste › Zdrowie › BIO i Treningi: sen i kroki, postęp w ćwiczeniach. Reguły .gy* są te same co w aplikacji vault (src/Index.html).
    Zmienne i karty daje style.css. Kolory wykresu celowo takie same w obu aplikacjach. */
 .gy .card { margin: 0; } .gy .note { padding: 10px 12px; border-radius: 8px; font-size: 14px; background: var(--amber-soft); color: var(--amber); }
 .gy th, .gy td { white-space: nowrap; } .gy .num { text-align: right; }

@@ -1,4 +1,4 @@
-"""Osobiste › BIO i Treningi: sen, kroki i postęp w ćwiczeniach (tylko odczyt).
+"""Osobiste › Zdrowie › BIO i Treningi: sen, kroki i postęp w ćwiczeniach (tylko odczyt).
 
 Port `src/Trening.gs` z aplikacji vault (google-vault); wspólny scenariusz `bio_treningi` w tests/fixtures/vault-mock pilnuje
 zgodności. Źródło: zakładki „BIO” (zegarek) i „Treningi” (siłownia) w vault-osobiste, jeden wiersz = jeden dzień.

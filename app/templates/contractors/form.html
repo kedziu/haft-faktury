@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ c.name if c else "Nowy kontrahent" }}{% endblock %}
-{% block h1 %}{{ c.name if c else "Nowy kontrahent" }}{% endblock %}
-{% block sub %}Dane do faktur sprzedażowych.{% endblock %}
+{% block head %}<h1>{{ c.name if c else "Nowy kontrahent" }}</h1>
+  <p class="sub">Dane do faktur sprzedażowych.</p>{% endblock %}
 {% block content %}
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
 <form method="post" class="card">

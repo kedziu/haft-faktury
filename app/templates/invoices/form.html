@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ "Edycja szkicu" if inv else "Nowa faktura" }}{% endblock %}
-{% block h1 %}{{ "Edycja szkicu" if inv else "Nowa faktura" }}{% endblock %}
-{% block sub %}Numer zostanie nadany przy wystawieniu (następny: <b>{{ next_number }}</b>).{% endblock %}
+{% block head %}<h1>{{ "Edycja szkicu" if inv else "Nowa faktura" }}</h1>
+  <p class="sub">Numer zostanie nadany przy wystawieniu (następny: <b>{{ next_number }}</b>).</p>{% endblock %}
 {% block content %}
 <div class="toolbar"><span class="sp"></span>
   <div class="lang-toggle" role="group" aria-label="Język wydruku">
