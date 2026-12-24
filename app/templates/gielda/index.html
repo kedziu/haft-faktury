@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import bank, refresh, search %}
 {% block title %}Giełda{% endblock %}
-{% block sub %}Portfel, watchlista i wskaźniki z arkusza Giełda; ceny liczy GOOGLEFINANCE.{% endblock %}
 {% block content %}
 {% macro cash_box(label) %}<label class="chk"><input type="checkbox" name="cash" value="1" checked> {{ label }}</label>{% endmacro %}
 {% set today = svc.today() %}

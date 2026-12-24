@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ inv.number or "Szkic" }}{% endblock %}
-{% block h1 %}{% if inv.number %}Faktura {{ inv.number }}{% else %}Szkic faktury{% endif %}{% endblock %}
-{% block sub %}{% set ps = PAYMENT_STATUS[inv.payment_status] %}<span class="badge">{{ INVOICE_STATUS[inv.status.value] }}</span>{% if inv.status.value == "issued" %} <span class="badge {{ ps[1] }}">{{ ps[0] }}</span>{% endif %}{% endblock %}
+{% block head %}<h1>{% if inv.number %}Faktura {{ inv.number }}{% else %}Szkic faktury{% endif %}</h1>
+  <p class="sub">{% set ps = PAYMENT_STATUS[inv.payment_status] %}<span class="badge">{{ INVOICE_STATUS[inv.status.value] }}</span>{% if inv.status.value == "issued" %} <span class="badge {{ ps[1] }}">{{ ps[0] }}</span>{% endif %}</p>{% endblock %}
 {% block content %}
 <div class="toolbar">
   <a class="btn" href="/invoices/{{ inv.id }}/pdf" target="_blank">PDF</a>

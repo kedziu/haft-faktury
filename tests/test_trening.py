@@ -72,6 +72,7 @@ def test_own_tabs_show_charts(logged_in, monkeypatch, tab):
     tabs = {"BIO": [["Data", "Sen razem", "HRV (ms)"], [today, "7:30", "80"]], "Treningi": [["Data", "Nogi: Przysiad"], [today, "50×10"]]}
     html = _page(logged_in, monkeypatch, tabs.get, tab)
     assert f'id="gymBox" data-view="{tab}"' in html and '"record": ' in html and "Morfologia" not in html
+    assert '<a class="chip on" href="/osobiste?tab=zdrowie">Zdrowie</a>' in html and f'<a class="chip on" href="/osobiste?tab={tab}">' in html
 
 
 def test_health_tab_has_only_medical_tests(logged_in, monkeypatch):
@@ -80,6 +81,7 @@ def test_health_tab_has_only_medical_tests(logged_in, monkeypatch):
     html = _page(logged_in, monkeypatch, boom, "zdrowie")
     assert "Morfologia" in html and "gymBox" not in html
     assert '?tab=bio"' in html and '?tab=treningi"' in html
+    assert '<a class="chip on" href="/osobiste?tab=zdrowie">Zdrowie</a>' in html and '<a class="chip on" href="/osobiste?tab=zdrowie">Badania</a>' in html
 
 
 @pytest.mark.parametrize("msg,shown", [("Google API 400: Unable to parse range: BIO!A1:Z3000", False), ("Google API 503", True)])

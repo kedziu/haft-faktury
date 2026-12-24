@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import tag, files, maint_table, days, refresh, search %}
 {% block title %}Samolot{% endblock %}
-{% block sub %}{{ {'przeglad': 'Logbook i SP-AOX w jednym miejscu.', 'logbook': 'Logbook lotów, najnowsze u góry.', 'pot': 'Dziennik pokładowy SP-AOX (JourneyBook), najnowsze u góry.'}.get(tab, 'Wiersze arkusza z linkami do plików.') }}{% endblock %}
 {% block content %}
 <div class="toolbar">{% if tab == 'przeglad' %}<span class="sp"></span>{% else %}{{ search('#rows', 'Szukaj w ' ~ {'logbook': 'Logbooku', 'pot': 'POT', 'crs': 'CRS', 'ubezp': 'Ubezpieczeniu'}[tab] ~ '…') }}{% endif %}
   {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}<a class="btn" href="{{ sheet_base }}{{ sheet[1] }}/edit#gid={{ sheet[2] }}" target="_blank" rel="noopener" title="Arkusz {{ sheet[0] }} w Google">Otwórz arkusz ↗</a>{% if tab in ('crs', 'ubezp') %}<a class="btn primary" href="/dodaj?tab={{ 'CRS' if tab == 'crs' else 'Ubezpieczenie' }}">+ Dodaj</a>{% else %}<a class="btn primary" href="/dodaj/lot">+ Dodaj lot</a>{% endif %}</div>
