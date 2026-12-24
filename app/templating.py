@@ -82,6 +82,7 @@ _OSOB, _DOM, _FIRMA = ("13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M", "1VTjEkj5
 _GIEL = "1YVfcx87DkbQu17iW3GczCDXclUzTdlCqYip2ek9XObs"
 SHEET_TABS = {
     "osobiste:dokumenty": ("Dokumenty", _OSOB, 1), "osobiste:zdrowie": ("Zdrowie", _OSOB, 0),
+    "osobiste:bio": ("BIO", _OSOB, 1202), "osobiste:treningi": ("Treningi", _OSOB, 1201),
     "dom:rachunki": ("Rachunki", _DOM, 0), "dom:umowy": ("Umowy i polisy", _DOM, 1), "dom:auto": ("Auto", _DOM, 2),
     "dom:liczniki": ("Liczniki", _DOM, 273723920), "dom:todo": ("To-Do", _DOM, 4), "dom:tobuy": ("To-Buy", _DOM, 5),
     "gielda:podsumowanie": ("alokacja", _GIEL, 740892958), "gielda:otwarte": ("otwarte", _GIEL, 659575295),

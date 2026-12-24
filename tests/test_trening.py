@@ -29,29 +29,37 @@ def test_stale_data_uses_last_night_and_31_day_window():
     assert trening.stats([], [], date(2027, 1, 10)) is None
 
 
-def _page(client, monkeypatch, gym):
+def _page(client, monkeypatch, gym, tab):
     def values(sid, rng, formatted=True):
-        tab = rng.split("!")[0]
-        return gym(tab) if tab in ("BIO", "Treningi") else [["Data", "Kategoria", "Badanie", "Plik"], ["2020-11-02", "lab", "Morfologia", "a.pdf"]]
+        name = rng.split("!")[0]
+        return gym(name) if name in ("BIO", "Treningi") else [["Data", "Kategoria", "Badanie", "Plik"], ["2020-11-02", "lab", "Morfologia", "a.pdf"]]
     monkeypatch.setattr(google, "sheet_values", values)
     monkeypatch.setattr(google, "sheet_links", lambda s, r: values(s, r))
     osobiste._cache.clear()
-    html = client.get("/osobiste?tab=zdrowie").text
+    html = client.get(f"/osobiste?tab={tab}").text
     osobiste._cache.clear()
-    assert "Morfologia" in html   # tabela badań zawsze zostaje
     return html
 
 
-def test_page_shows_cards(logged_in, monkeypatch):
+@pytest.mark.parametrize("tab", ["bio", "treningi"])
+def test_own_tabs_show_charts(logged_in, monkeypatch, tab):
     today = date.today().isoformat()
     tabs = {"BIO": [["Data", "Sen razem", "HRV (ms)"], [today, "7:30", "80"]], "Treningi": [["Data", "Nogi: Przysiad"], [today, "50×10"]]}
-    html = _page(logged_in, monkeypatch, tabs.get)
-    assert 'id="gymBox"' in html and '"volume": 500' in html
+    html = _page(logged_in, monkeypatch, tabs.get, tab)
+    assert f'id="gymBox" data-view="{tab}"' in html and '"volume": 500' in html and "Morfologia" not in html
+
+
+def test_health_tab_has_only_medical_tests(logged_in, monkeypatch):
+    def boom(tab):
+        raise AssertionError("Zdrowie nie czyta zakładek BIO i Treningi")
+    html = _page(logged_in, monkeypatch, boom, "zdrowie")
+    assert "Morfologia" in html and "gymBox" not in html
+    assert '?tab=bio"' in html and '?tab=treningi"' in html
 
 
 @pytest.mark.parametrize("msg,shown", [("Google API 400: Unable to parse range: BIO!A1:Z3000", False), ("Google API 503", True)])
 def test_page_survives_missing_tabs_and_errors(logged_in, monkeypatch, msg, shown):
     def boom(tab):
         raise google.GoogleError(msg)
-    html = _page(logged_in, monkeypatch, boom)
-    assert 'id="gymBox"' not in html and ("Nie udało się odczytać zakładek BIO" in html) == shown
+    html = _page(logged_in, monkeypatch, boom, "bio")
+    assert ("Nie udało się odczytać z Google" in html) == shown and ('id="gymBox"' in html) != shown
