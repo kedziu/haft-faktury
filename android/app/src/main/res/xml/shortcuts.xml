@@ -1,5 +1,0 @@
-<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut android:shortcutId="adres" android:enabled="true" android:shortcutShortLabel="@string/change_address">
-        <intent android:action="pl.vault.app.ADRES" android:targetPackage="pl.vault.app" android:targetClass="pl.vault.app.MainActivity" />
-    </shortcut>
-</shortcuts>

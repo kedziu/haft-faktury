@@ -84,7 +84,6 @@ app/
   templates/         widoki HTML + pdf/invoice.html
 alembic/             migracje bazy
 deploy/              systemd + skrypt instalacji
-android/             aplikacja na telefon (Kotlin, WebView); budowanie: android/README.md
 tests/               pytest
 ```
 
@@ -99,6 +98,8 @@ alembic upgrade head
 uvicorn app.main:app --reload
 pytest
 ```
+
+Aplikacja na telefon: osobne repo kedziu/vault-android.
 
 ## Serwer (LXC 102 „invoice”, 192.168.123.102)
 
