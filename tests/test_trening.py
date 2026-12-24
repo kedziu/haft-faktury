@@ -48,7 +48,7 @@ def test_progress_first_week_has_no_previous():
 
 
 def test_days_window():
-    row = {"sleepMin": 420, "deep": 90, "rem": 90, "light": 240, "steps": 5000, "train": 60, "weight": None, "cut": False}
+    row = {"sleepMin": 420, "deep": 90, "rem": 90, "light": 240, "awake": 10, "awakeN": 1, "steps": 5000, "kcal": 500, "train": 60, "weight": None, "cut": False}
     r = trening.days([{**row, "date": date(2026, 12, d)} for d in (20, 22)], date(2026, 12, 23))
     assert [d["steps"] for d in r] == [5000, None, 5000, None]
     assert len(trening.days([{**row, "date": date(2026, 11, 1)}], date(2026, 12, 23))) == 31 and trening.days([], date(2026, 12, 23)) == []

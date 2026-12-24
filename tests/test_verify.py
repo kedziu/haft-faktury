@@ -282,6 +282,8 @@ def test_bio_i_treningi(vg):
     assert {d["date"]: d["steps"] for d in r["days"]} == e["kroki"]
     assert {d["date"]: d["train"] for d in r["days"] if d["train"] is not None} == e["czas_treningu"]
     assert {d["date"]: d["weight"] for d in r["days"] if d["weight"] is not None} == e["masa_ciala"]
+    for key, want in (("awake", "wybudzenia"), ("awakeN", "wybudzenia_liczba"), ("kcal", "aktywne_kalorie")):
+        assert {d["date"]: d[key] for d in r["days"] if d[key] is not None} == e[want]
     assert [d["date"] for d in r["days"] if d["cut"]] == e["uciete"]
     groups = r["training"]["groups"]
     assert {g["name"]: [g["min"], g["prevMin"]] if g["name"] == "Kardio" else [g["sets"], g["prevSets"]] for g in groups} == e["tydzien"]
