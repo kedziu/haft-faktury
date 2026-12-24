@@ -1,8 +1,8 @@
-"""Osobiste › BIO i Treningi: gotowość na dziś i trening kontra regeneracja (tylko odczyt).
+"""Osobiste › BIO i Treningi: sen, kroki i postęp w ćwiczeniach (tylko odczyt).
 
-Port `src/Trening.gs` z aplikacji vault (google-vault); wspólny scenariusz `gotowosc` w tests/fixtures/vault-mock pilnuje
+Port `src/Trening.gs` z aplikacji vault (google-vault); wspólny scenariusz `bio_treningi` w tests/fixtures/vault-mock pilnuje
 zgodności. Źródło: zakładki „BIO” (zegarek) i „Treningi” (siłownia) w vault-osobiste, jeden wiersz = jeden dzień.
-Wynik `stats()` ma ten sam kształt co `gymApi` (rysuje go app/static/zdrowie.js).
+Wynik `load()` ma ten sam kształt co `gymApi` (rysuje go app/static/zdrowie.js).
 """
 from __future__ import annotations
 
@@ -14,13 +14,10 @@ from . import google
 from .osobiste import SHEET_ID, parse_date
 
 TAB_BIO, TAB_TRAIN = "BIO", "Treningi"
-WINDOW = 31          # tyle ostatnich dni pokazuje wykres
-BASE_DAYS = 14       # średnia własna z tylu poprzednich dni
-BASE_MIN = 5         # mniej pomiarów = jeszcze nie ma średniej
-CUT_SLEEP_MIN = 240  # krótszy zapis snu = ucięty: nie wchodzi do średniej ani do wyniku
-TRAIN_LOOKBACK = 3   # zmęczenie z ostatniego dnia treningowego, najwyżej sprzed tylu dni
-GOOD, FAIR = 80, 60
-MAX = {"sleep": 35, "rhr": 25, "hrv": 20, "fatigue": 10}   # razem 90; wynik to % punktów z dostępnych części
+WINDOW = 31          # tyle ostatnich dni pokazuje wykres BIO
+CUT_SLEEP_MIN = 240  # krótszy zapis snu = ucięty: nie wchodzi do średniej
+PROG_DAYS = 56       # tyle dni przed ostatnim treningiem ćwiczenia sięga jego wykres
+OLD_DAYS = 30        # po tylu dniach bez treningu ćwiczenie jest zwinięte
 META = ("data", "zmęczenie", "komentarz", "uwagi")
 SKIP_GROUP = ("rehabilitacja", "łokieć")   # prefiks w nagłówku: rehabilitacja to nie obciążenie treningowe, a łokcia nie śledzimy (właściciel, 2026-12-24)
 
@@ -51,143 +48,128 @@ def _at(row: list, i: int) -> str:
 
 
 def bio(rows: list[list]) -> list[dict]:
-    """Zakładka „BIO” → [{date, sleepMin, deep, rem, light, steps, hrv, rhr, cut}]; date = dzień obudzenia, light = reszta snu (None bez faz)."""
+    """Zakładka „BIO” → [{date, sleepMin, deep, rem, light, steps, train, cut}]; date = dzień obudzenia, light = reszta snu (None bez faz), train = minuty treningu z zegarka."""
     head = [str(h).strip().lower() for h in (rows[0] if rows else [])]
 
     def col(name: str) -> int:
         return next((i for i, h in enumerate(head) if h.startswith(name)), -1)
-    c_deep, c_rem, c_steps = col("sen głęboki"), col("sen rem"), col("kroki")
-    c_date, c_sleep, c_rhr, c_hrv, c_note = (col(n) for n in ("data", "sen razem", "tętno spoczynkowe", "hrv", "uwagi"))
+    c_date, c_sleep, c_deep, c_rem, c_steps, c_train, c_note = (
+        col(n) for n in ("data", "sen razem", "sen głęboki", "sen rem", "kroki", "trening: czas", "uwagi"))
     out = []
     for r in rows[1:] if c_date >= 0 else []:
-        day, sleep = parse_date(_at(r, c_date)), _min(_at(r, c_sleep))
-        deep, rem = _min(_at(r, c_deep)), _min(_at(r, c_rem))
-        light = None if None in (sleep, deep, rem) or deep + rem > sleep else sleep - deep - rem
+        day, sleep, deep, rem = parse_date(_at(r, c_date)), _min(_at(r, c_sleep)), _min(_at(r, c_deep)), _min(_at(r, c_rem))
         if day:
-            out.append({"date": day, "sleepMin": sleep, "deep": deep, "rem": rem, "light": light, "steps": _num(_at(r, c_steps)),
-                        "hrv": _num(_at(r, c_hrv)), "rhr": _num(_at(r, c_rhr)),
+            out.append({"date": day, "sleepMin": sleep, "deep": deep, "rem": rem,
+                        "light": None if None in (sleep, deep, rem) or deep + rem > sleep else sleep - deep - rem,
+                        "steps": _num(_at(r, c_steps)), "train": _min(_at(r, c_train)),
                         "cut": sleep is not None and (sleep < CUT_SLEEP_MIN or "ucięt" in _at(r, c_note).lower())})
     return out
 
 
-def cell(text: str) -> tuple[int, bool, float, float]:
-    """(serie, czy z ciężarem, objętość kg × powt., minuty kardio). Pozycje rozdziela „, ”: „45×10/8” ciężar × powtórzenia,
-    „+10×8” masa ciała z dociążeniem, „12/10/8” masa ciała, „45/45 s” serie na czas, „35 min” kardio."""
-    sets, load, volume, cardio = 0, False, 0.0, 0.0
-    for item in re.split(r"[,;]\s+", text):
-        m = _ITEM.fullmatch(item.strip())
-        if not m:
-            continue
-        reps, unit = [float(v.strip().replace(",", ".")) for v in m[2].split("/")], (m[3] or "").lower()
-        if unit == "min":
-            cardio += sum(reps)
-            continue
-        sets += len(reps)
-        if m[1] and not unit:
-            load, volume = True, volume + float(m[1].replace(",", ".")) * sum(reps)
-    return sets, load, volume, cardio
-
-
-def sessions(rows: list[list]) -> list[dict]:
-    """Zakładka „Treningi” → [{date, groups, sets, volume, cardio, fatigue}]; volume None = trening bez ciężarów.
-    Każda kolumna poza META to ćwiczenie „Kategoria: Nazwa”; zestaw ćwiczeń jest dowolny, nowa kolumna liczy się sama."""
-    head = [str(h).strip() for h in (rows[0] if rows else [])]
-    low = [h.lower() for h in head]
-    if "data" not in low:
+def days(rows: list[dict], today: date) -> list[dict]:
+    """Ostatnie WINDOW dni po kolei (dzień bez wiersza = same None); [] = brak danych."""
+    by: dict[date, dict] = {}
+    for d in rows:
+        if d["date"] <= today:
+            by.setdefault(d["date"], d)
+    if not by:
         return []
-    c_date, c_fat = low.index("data"), low.index("zmęczenie") if "zmęczenie" in low else -1
-    cols = [(i, h.split(":")[0].strip() if h.find(":") > 0 else "Inne") for i, h in enumerate(head)
-            if h and low[i] not in META and not low[i].startswith(SKIP_GROUP)]
-    out = []
-    for r in rows[1:]:
-        day, fatigue = parse_date(_at(r, c_date)), _num(_at(r, c_fat))
-        groups, sets, load, volume, cardio = [], 0, False, 0.0, 0.0
-        for i, g in cols:
-            t = _at(r, i)
-            if t:
-                n, w, v, c = cell(t)
-                sets, load, volume, cardio = sets + n, load or w, volume + v, cardio + c
-                if g not in groups:
-                    groups.append(g)
-        if day and (groups or fatigue is not None):
-            out.append({"date": day, "groups": groups, "sets": sets, "volume": None if sets and not load else _round(volume),
-                        "cardio": _round(cardio), "fatigue": fatigue})
+    start = max(min(by), today - timedelta(days=WINDOW - 1))
+    empty = {"sleepMin": None, "deep": None, "rem": None, "light": None, "steps": None, "train": None, "cut": False}
+    every = (start + timedelta(days=i) for i in range((today - start).days + 1))
+    return [{**by.get(d, empty), "date": d.isoformat()} for d in every]
+
+
+def _items(text: str) -> list[tuple]:
+    """Komórka → pozycje (plus, ciężar albo None, tekst ciężaru, [wartości serii], "" | "s" | "min"); czego nie da się odczytać, to pomijamy.
+    Rozdziela „, ”: „45×10/8” ciężar × powtórzenia, „+10×8” masa ciała z dociążeniem, „12/10/8” masa ciała, „45/45 s” na czas, „35 min” kardio."""
+    found = (_ITEM.fullmatch(item.strip()) for item in re.split(r"[,;]\s+", text))
+    return [(m[0].startswith("+"), float(m[1].replace(",", ".")) if m[1] else None, m[1] or "",
+             [float(v.strip().replace(",", ".")) for v in m[2].split("/")], (m[3] or "").lower()) for m in found if m]
+
+
+def cell(text: str) -> tuple[int, float]:
+    """(liczba serii, minuty kardio)."""
+    items = _items(text)
+    return sum(len(x[3]) for x in items if x[4] != "min"), sum(sum(x[3]) for x in items if x[4] == "min")
+
+
+def _short(x: float) -> str:
+    return f"{x:g}".replace(".", ",")
+
+
+def best(text: str) -> dict[str, tuple[float, str]]:
+    """Najlepszy wynik dnia w każdej mierze: min = suma minut, s = najdłuższa seria, kg = szacowana siła (Epley: kg × (1 + powt./30)),
+    reps = najwięcej powtórzeń w serii. „+10×8” to masa ciała, więc liczą się powtórzenia."""
+    out: dict[str, tuple[float, str]] = {}
+
+    def put(kind: str, value: float, label: str):
+        if kind not in out or value > out[kind][0]:
+            out[kind] = (value, label)
+    for plus, w, w_text, reps, unit in _items(text):
+        if unit == "min":
+            put("min", out.get("min", (0, ""))[0] + sum(reps), "")
+            continue
+        for r in reps:
+            if unit == "s":
+                put("s", r, "")
+            elif w is not None and not plus:
+                put("kg", _round((w * (1 + r / 30) if r > 1 else w) * 10) / 10, f"{w_text}×{_short(r)}")
+            else:
+                put("reps", r, f"+{w_text}×{_short(r)}" if w is not None else "")
     return out
 
 
-def _base(by: dict, day: date, key: str) -> float | None:
-    v = []
-    for i in range(1, BASE_DAYS + 1):
-        d = by.get(day - timedelta(days=i))
-        if d and d[key] is not None and not (key == "sleepMin" and d["cut"]):
-            v.append(d[key])
-    return sum(v) / len(v) if len(v) >= BASE_MIN else None
-
-
-def _has_night(d: dict | None) -> bool:
-    return bool(d) and (d["sleepMin"] is not None or d["hrv"] is not None)
-
-
-def ready(by: dict, train: list[dict], day: date) -> dict:
-    """Gotowość rano danego dnia: części z punktami i wynik 0–100 (None + reason, gdy nie da się policzyć)."""
-    night, prev = by.get(day) or {}, day - timedelta(days=1)
-    parts = []
-
-    def add(key, value, avg, on, lost, skip=""):   # avg=True: część bez średniej (zmęczenie)
-        ok = not skip and value is not None and avg is not None
-        parts.append({"key": key, "value": value, "avg": None if avg is None or avg is True else _round(avg * 10) / 10,
-                      "on": on.isoformat() if on else None, "max": MAX[key],
-                      "pts": _round(max(0, min(MAX[key], MAX[key] - lost(value, avg)))) if ok else None,
-                      "skip": "" if ok else skip or ("brak danych" if value is None else "za mało dni do średniej")})
-    add("sleep", night.get("sleepMin"), _base(by, day, "sleepMin"), day,
-        lambda v, a: 15 * max(0, a - v) / 60, "ucięty zapis" if night.get("cut") else "")   # 15 pkt za godzinę poniżej średniej
-    add("hrv", night.get("hrv"), _base(by, day, "hrv"), day,
-        lambda v, a: max(0, (a - v) / a * 100 - 5))                                         # 1 pkt za 1%, pierwsze 5% bez straty
-    add("rhr", (by.get(prev) or {}).get("rhr"), _base(by, prev, "rhr"), prev,
-        lambda v, a: 4 * max(0, v - a - 1))                                                 # wartość dnia jest znana dopiero nazajutrz
-    past = [s for s in train if s["fatigue"] is not None and day - timedelta(days=TRAIN_LOOKBACK) <= s["date"] < day]
-    last = max(past, key=lambda s: s["date"]) if past else None
-    add("fatigue", last and last["fatigue"], True, last and last["date"], lambda v, a: 2 * max(0, v - 4))   # do 4/10 bez straty
-
-    used = [p for p in parts if p["pts"] is not None]
-    res = {"date": day.isoformat(), "parts": parts, "score": None, "level": "", "reason": ""}
-    if not _has_night(night):
-        res["reason"] = "brak danych z nocy"
-    elif not any(p["key"] in ("sleep", "hrv") for p in used):
-        res["reason"] = "ucięty zapis snu" if night["cut"] else "za mało dni do średniej"
-    else:
-        res["score"] = _round(100 * sum(p["pts"] for p in used) / sum(p["max"] for p in used))
-        res["level"] = "good" if res["score"] >= GOOD else "fair" if res["score"] >= FAIR else "low"
-    return res
-
-
-def stats(days: list[dict], train: list[dict], today: date) -> dict | None:
-    """Całość dla widoku: gotowość z ostatniej zapisanej nocy (`late` = ile dni temu) i ostatnie WINDOW dni; None = brak danych."""
-    by, by_train = {d["date"]: d for d in days}, {}
-    for s in train:
-        by_train.setdefault(s["date"], s)
-    seen = [d for d in [*by, *by_train] if d <= today]
-    if not seen:
-        return None
-    trained = sorted(d for d in by_train if d <= today)
-    nights = [d for d in by if d <= today and _has_night(by[d])]
-    start = max(min(seen), today - timedelta(days=WINDOW - 1))
+def _cols(rows: list[list]) -> list[tuple[int, str, str]]:
+    """Kolumny ćwiczeń w „Treningi”: (indeks, partia, nazwa); bez META i pominiętych prefiksów."""
     out = []
-    for i in range((today - start).days + 1):
-        d = start + timedelta(days=i)
-        n, r, s = by.get(d) or {}, ready(by, train, d), by_train.get(d)
-        # dzień bez wiersza między pierwszym a ostatnim wpisem = wolny (0); poza tym zakresem nie wiadomo (None)
-        none = 0 if trained and trained[0] <= d <= trained[-1] else None
-        out.append({"date": d.isoformat(), "score": r["score"], "level": r["level"], "sleepMin": n.get("sleepMin"),
-                    "deep": n.get("deep"), "rem": n.get("rem"), "light": n.get("light"), "steps": n.get("steps"),
-                    "cut": n.get("cut", False), "hrv": n.get("hrv"), "rhr": n.get("rhr"), "sets": s["sets"] if s else none, "volume": s["volume"] if s else none,
-                    "cardio": s["cardio"] if s else none, "groups": s["groups"] if s else []})
-    last = max(nights) if nights else today
-    return {"today": today.isoformat(), "from": start.isoformat(), "late": (today - last).days, "ready": ready(by, train, last), "days": out}
+    for i, x in enumerate(rows[0] if rows else []):
+        h = str(x).strip()
+        if h and h.lower() not in META and not h.lower().startswith(SKIP_GROUP):
+            group, sep, name = h.partition(":")
+            out.append((i, group.strip(), name.strip()) if sep and group else (i, "Inne", h))
+    return out
+
+
+def progress(rows: list[list], today: date) -> dict | None:
+    """Postęp w ćwiczeniach według partii; kształt opisany przy `gymProgress_` w Trening.gs. None = brak treningów."""
+    head, cols = [str(h).strip().lower() for h in (rows[0] if rows else [])], _cols(rows)
+    if "data" not in head:
+        return None
+    log = [(parse_date(_at(r, head.index("data"))), r) for r in rows[1:]]
+    log = sorted(((d, r) for d, r in log if d and d <= today and any(_at(r, c[0]) for c in cols)), key=lambda x: x[0])
+    if not log:
+        return None
+    monday = today - timedelta(days=today.weekday())
+    none = 0 if log[0][0] < monday else None   # przed tym tygodniem nie ma wpisów: nie ma z czym porównać
+    groups: dict[str, dict] = {}
+    for i, group, name in cols:
+        done = [(d, _at(r, i), best(_at(r, i))) for d, r in log]
+        done = [x for x in done if x[2]]
+        if not done:
+            continue
+        g = groups.setdefault(group, {"name": group, "sets": 0, "prevSets": none, "min": 0, "prevMin": none, "items": []})
+        for d, text, _ in done:
+            sets, minutes = cell(text)
+            if d >= monday:
+                g["sets"], g["min"] = g["sets"] + sets, g["min"] + minutes
+            elif d >= monday - timedelta(days=7):
+                g["prevSets"], g["prevMin"] = g["prevSets"] + sets, g["prevMin"] + minutes
+        last, _, top = done[-1]
+        kind = next(k for k in ("min", "s", "kg", "reps") if k in top)
+        points = [{"date": d.isoformat(), "value": b[kind][0], "set": b[kind][1]} for d, _, b in done
+                  if kind in b and d >= last - timedelta(days=PROG_DAYS)]
+        g["items"].append({"name": name, "kind": kind, "points": points, "recent": [{"date": d.isoformat(), "text": x} for d, x, _ in done[:-4:-1]],
+                           "change": _round((points[-1]["value"] / points[0]["value"] - 1) * 100) if len(points) > 1 else None,
+                           "old": last < today - timedelta(days=OLD_DAYS)})
+    return {"oldDays": OLD_DAYS, "groups": list(groups.values())} if groups else None
 
 
 def load(refresh: bool = False, today: date | None = None) -> dict | None:
+    """{today, days, training}; None = brak danych w obu zakładkach."""
     with google.fresh(refresh):
         b = google.sheet_values(SHEET_ID, f"{TAB_BIO}!A1:Z3000")
         t = google.sheet_values(SHEET_ID, f"{TAB_TRAIN}!A1:GZ3000")
-    return stats(bio(b), sessions(t), today or date.today())
+    today = today or date.today()
+    res = {"today": today.isoformat(), "days": days(bio(b), today), "training": progress(t, today)}
+    return res if res["days"] or res["training"] else None
