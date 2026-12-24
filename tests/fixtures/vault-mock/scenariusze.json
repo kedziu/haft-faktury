@@ -1,6 +1,6 @@
 {
  "opis": "Scenariusze weryfikacyjne na atrapie vault.json: wejście i oczekiwany wynik, wspólne dla obu aplikacji. Klucze `as` / `kontener` = różnica zamierzona albo znany rozjazd (opisany w `rozjazdy`).",
- "wersja": 3,
+ "wersja": 4,
  "podatki_do_zaplaty": {
   "okresy": [
    {"okres": "2026-10", "termin": "2026-11-20", "termin_vat": "2026-11-25", "suma": 17831.98},
@@ -138,7 +138,11 @@
    "wiersz": 4,
    "tytul": "USG jamy brzusznej"
   },
-  {"plik": "zepsuty.json", "status": "error", "blad": "JSON nie daje się odczytać"}
+  {"plik": "zepsuty.json", "status": "error", "blad": "JSON nie daje się odczytać"},
+  {"plik": "trening_2026-12-19.json", "status": "ok", "typ": "trening", "wiersz": 12, "tytul": "Trening 2026-12-19"},
+  {"plik": "trening_2026-12-13.json", "status": "ok", "typ": "trening", "wiersz": 7, "tytul": "Trening 2026-12-13"},
+  {"plik": "trening_powtorka.json", "status": "error", "typ": "trening", "blad": "Nie ma nic do dopisania"},
+  {"plik": "trening_zly.json", "status": "error", "typ": "trening", "blad": "nie umiem odczytać serii"}
  ],
  "poczekalnia_zatwierdz": [
   {
@@ -474,6 +478,16 @@
   "tydzien": {"Kardio": [150, 155], "Klatka": [7, 9], "Plecy": [13, 3], "Nogi": [7, 4], "Brzuch": [6, 5]},
   "postep": {"Bieżnia": {"miara": "min", "wyniki": {"2026-12-08": 25, "2026-12-09": 40, "2026-12-10": 25, "2026-12-11": 30, "2026-12-12": 35, "2026-12-14": 40, "2026-12-15": 25, "2026-12-16": 30, "2026-12-17": 35, "2026-12-18": 20}, "zmiana": -20, "rekord": ["2026-12-09", 40, ""]}, "Wyciskanie płasko": {"miara": "kg", "wyniki": {"2026-12-08": 45, "2026-12-12": 47.5, "2026-12-19": 50}, "zmiana": 11, "rekord": ["2026-12-19", 50, "50×6"]}, "Wiosłowanie": {"miara": "kg", "wyniki": {"2026-12-09": 60, "2026-12-14": 65, "2026-12-17": 62.5}, "zmiana": 4, "rekord": ["2026-12-14", 65, "65×8"]}, "Przysiad": {"miara": "kg", "wyniki": {"2026-12-11": 75, "2026-12-15": 80, "2026-12-18": 75}, "zmiana": 0, "rekord": ["2026-12-15", 80, "80×6"]}, "Plank": {"miara": "s", "wyniki": {"2026-12-09": 45, "2026-12-12": 50, "2026-12-15": 50, "2026-12-19": 55}, "zmiana": 22, "rekord": ["2026-12-19", 55, ""]}, "Podciąganie": {"miara": "reps", "wyniki": {"2026-12-16": 8, "2026-12-18": 8}, "zmiana": 0, "rekord": ["2026-12-16", 8, ""]}, "Pompki": {"miara": "reps", "wyniki": {"2026-12-16": 20}, "zmiana": null, "rekord": ["2026-12-16", 20, ""]}},
   "ostatnie_serie": {"Wyciskanie płasko": "50×6", "Wiosłowanie": "62,5×12", "Przysiad": "75×10"}
+ },
+ "trening_poczekalnia": {
+  "uwaga": "Trening z poczekalni → zakładka Treningi, tylko puste komórki. wybory = kolumny wskazane na karcie wg kolejności ćwiczeń („+” = nowa kolumna, puste = bez wyboru).",
+  "plan": {"plik": "trening_2026-12-19.json", "stany": {"klatka: wyciskanie płasko": ["same", "Klatka: Wyciskanie płasko"], "Brzuch: Plank": ["conflict", "Brzuch: Plank"], "Plecy: Podciąganie": ["write", "Plecy: Podciąganie"], "Nogi: Przysiad bułgarski": ["choose", "Nogi: Przysiad bułgarski"], "Barki: Wznosy bokiem": ["new", "Barki: Wznosy bokiem"], "Kardio: Rower": ["new", "Kardio: Rower"], "Zmęczenie": ["same", ""], "Komentarz": ["write", ""]}, "podobne": {"Nogi: Przysiad bułgarski": ["Nogi: Przysiad"]}},
+  "zapis": [
+   {"plik": "trening_2026-12-19.json", "wybory": ["", "", "", "+", "+", "+"], "wiersz": 12, "pominiete": ["Brzuch: Plank"], "naglowki": ["Data", "Zmęczenie", "Komentarz", "Kardio: Bieżnia", "Kardio: Rower", "Klatka: Wyciskanie płasko", "Plecy: Wiosłowanie", "Nogi: Przysiad", "Nogi: Przysiad bułgarski", "Brzuch: Plank", "Rehabilitacja: Zginanie nadgarstka", "Plecy: Podciąganie", "Klatka: Pompki", "Barki: Wznosy bokiem"], "komorki": {"Data": "2026-12-19", "Zmęczenie": "7", "Komentarz": "Druga część", "Kardio: Rower": "20 min", "Klatka: Wyciskanie płasko": "45×10/10/10, 50×6", "Nogi: Przysiad bułgarski": "12×10/10", "Brzuch: Plank": "55/50/45 s", "Plecy: Podciąganie": "+5×6/6", "Barki: Wznosy bokiem": "7,5×12/12"}},
+   {"plik": "trening_2026-12-19.json", "wybory": ["", "", "", "Nogi: Przysiad", "Klatka: Pompki", "Kardio: Bieżnia"], "wiersz": 12, "pominiete": ["Brzuch: Plank"], "naglowki": ["Data", "Zmęczenie", "Komentarz", "Kardio: Bieżnia", "Klatka: Wyciskanie płasko", "Plecy: Wiosłowanie", "Nogi: Przysiad", "Brzuch: Plank", "Rehabilitacja: Zginanie nadgarstka", "Plecy: Podciąganie", "Klatka: Pompki"], "komorki": {"Kardio: Bieżnia": "20 min", "Nogi: Przysiad": "12×10/10", "Klatka: Pompki": "7,5×12/12"}},
+   {"plik": "trening_2026-12-13.json", "wybory": [], "wiersz": 7, "pominiete": [], "komorki": {"Data": "2026-12-13", "Zmęczenie": "", "Klatka: Pompki": "20/15, 12"}, "nastepny": "2026-12-14"},
+   {"plik": "trening_2026-12-19.json", "wybory": [], "blad": "Wybierz kolumnę dla: Nogi: Przysiad bułgarski"}
+  ]
  },
  "rozjazdy": [
   {

@@ -96,3 +96,10 @@
   if (reset) reset.addEventListener('click', function () { st = { order: [], w: {}, h: {}, hidden: [] }; save(); location.reload(); });
   apply();
 })();
+
+/* Trening w poczekalni: wybrana kolumna może mieć już wpis z tego dnia (wtedy zostaje bez zmian). */
+document.querySelectorAll('.trn select').forEach(s => s.addEventListener('change', () => {
+  const cur = s.selectedOptions[0].dataset.cur, w = s.closest('.w').querySelector('.w.c');
+  w.hidden = !cur;
+  w.textContent = cur ? `W arkuszu jest już „${cur}”. Zostaje bez zmian.` : '';
+}));

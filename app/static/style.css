@@ -360,3 +360,8 @@ label.drop input[type=file] { padding: .8rem; border-style: dashed; }
 .d-ok { background: #2f9e8a; } .d-none { background: var(--line-strong); }
 .kpi.lvl-expired b, .kpi.lvl-urgent b { color: var(--bad); } .kpi.lvl-soon b { color: var(--warn); }
 .ditem .r { font-size: .85rem; white-space: nowrap; }
+.trn { margin: .4rem 0 .1rem; font-size: .85rem; }
+.trn > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .1rem .7rem; padding: .3rem 0; border-top: 1px solid var(--line); }
+.trn span { overflow-wrap: anywhere; } .trn .x { font-family: ui-monospace, Consolas, monospace; } .trn .w { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); } .trn .w.c { color: var(--bad); }
+.trn select { display: block; width: auto; margin: .2rem 0; max-width: 100%; padding: .3rem .5rem; }
+.ditem.trnp { grid-template-columns: 12px minmax(0, 1fr); align-items: start; } .ditem.trnp > .dot { margin-top: .4rem; } .ditem.trnp .r { grid-column: 2; justify-content: flex-start; }

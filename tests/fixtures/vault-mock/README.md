@@ -8,7 +8,7 @@ Te same pliki leżą w dwóch repo i muszą być identyczne:
 | Plik | Co zawiera |
 |---|---|
 | `vault.json` | Arkusze (vault-dom, vault-osobiste, vault-firma, vault-samolot, logbook, POT SP-AOX, Giełda › alokacja) i Dysk (`00-inbox` z zestawami wszystkich typów, `99-system` z `kontrahenci.json` i `gielda-wskazniki.json`). „Dziś” = `today`. Dane zmyślone. |
-| `scenariusze.json` | Wejście i oczekiwany wynik, wspólne dla obu aplikacji: podatki do zapłaty, przeglądy, poczekalnia (lista i zatwierdzanie), Dodaj z plikiem (plan i zapis), loty, To-Do/To-Buy, wolne środki, status faktur, kontrahenci, wskaźniki. Klucze `as` / `kontener` = różnica zamierzona. Sekcja `rozjazdy` opisuje znalezione różnice między aplikacjami. |
+| `scenariusze.json` | Wejście i oczekiwany wynik, wspólne dla obu aplikacji: podatki do zapłaty, przeglądy, poczekalnia (lista i zatwierdzanie), Dodaj z plikiem (plan i zapis), loty, To-Do/To-Buy, wolne środki, status faktur, kontrahenci, wskaźniki, trening z poczekalni. Klucze `as` / `kontener` = różnica zamierzona. Sekcja `rozjazdy` opisuje znalezione różnice między aplikacjami. |
 
 Format komórki: tekst | liczba | `{"date": "RRRR-MM-DD"}` | `{"time": "GG:MM"}` | `{"f": "=formuła", "d": "tekst wyświetlany"}`.
 Arkusze udają polskie ustawienia: przecinek jako separator argumentów formuły daje `#ERROR!`. `formats` ustawia format
