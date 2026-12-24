@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -14,6 +15,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -47,6 +49,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var panel: View? = null          // ekran adresu albo błędu, przykrywa stronę
     private var failed = false               // ostatnie wczytanie strony się nie udało
+    private var lastCrash = -60_000L
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val prefs by lazy { getSharedPreferences("vault", MODE_PRIVATE) }
@@ -101,7 +104,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { root.removeView(web); web.destroy(); super.onDestroy() }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createWeb() = WebView(this).apply {
+    private fun createWeb(): WebView = WebView(this).apply {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.allowFileAccess = false
@@ -114,6 +117,18 @@ class MainActivity : ComponentActivity() {
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) { failed = true; showError(error.description.toString()) }
+            }
+            // system ubił silnik strony (np. brak pamięci w tle): bez tego Android zamknąłby całą aplikację
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                val last = view.url?.takeIf { isOwn(it, address.orEmpty()) }
+                root.removeView(view); view.destroy()
+                web = createWeb().also { it.visibility = if (panel == null) View.VISIBLE else View.INVISIBLE }
+                root.addView(web, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                val again = SystemClock.elapsedRealtime() - lastCrash < 60_000 // pada raz za razem: nie wczytujemy w kółko
+                lastCrash = SystemClock.elapsedRealtime()
+                if (again) { failed = true; showError("Silnik stron (Android System WebView) przestał działać.") }
+                else address?.let { web.loadUrl(last ?: "$it/pulpit") }
+                return true
             }
             override fun onPageFinished(view: WebView, url: String) {
                 if (failed) return
@@ -205,7 +220,7 @@ class MainActivity : ComponentActivity() {
         addView(Button(context).apply { text = label; isAllCaps = false; setOnClickListener { onClick() } }, MATCH_PARENT, WRAP_CONTENT)
 
     private fun showError(reason: String) = showPanel("error", "Brak połączenia z Vault", "Adres: $address\n$reason\n\nPoza domem sprawdź, czy działa VPN.") {
-        button("Spróbuj ponownie") { failed = false; web.reload() }
+        button("Spróbuj ponownie") { failed = false; if (web.url != null) web.reload() else web.loadUrl("$address/pulpit") }
         button(getString(R.string.change_address)) { showAddress() }
     }
 
