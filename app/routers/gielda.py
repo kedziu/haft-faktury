@@ -20,12 +20,11 @@ def _safe(fn):
 
 
 @router.get("")
-def index(request: Request, tab: str = "podsumowanie", year: int = 2026, q: str = "", refresh: int = 0):
+def index(request: Request, tab: str = "podsumowanie", year: int = 0, q: str = "", refresh: int = 0):
     r = bool(refresh)
     if tab not in dict(TABS):
         tab = "podsumowanie"
-    year = year if year in (2025, 2026) else 2026
-    ctx = {"tab": tab, "year": year, "q": q, "error": None, "flashes": pop_flash(request), "svc": svc}
+    ctx = {"tab": tab, "year": year, "years": {}, "q": q, "error": None, "flashes": pop_flash(request), "svc": svc}
     try:
         if tab == "podsumowanie":
             ctx.update(pf=svc.portfolio(r), crypto=_safe(svc.crypto) or [])
@@ -34,7 +33,11 @@ def index(request: Request, tab: str = "podsumowanie", year: int = 2026, q: str 
         elif tab == "otwarte":
             ctx.update(groups=svc.open_groups(q, r))
         else:
-            rows = svc.table(tab, year, r)
+            if tab == "zamkniete":
+                years = svc.closed_tabs(r)
+                year = year if year in years else next(iter(years), 0)
+                ctx.update(years=years, year=year)
+            rows = svc.table(tab, year, r) if year or tab != "zamkniete" else []
             if q:
                 rows = [x for x in rows if q.lower() in " ".join(str(v) for k, v in x.items() if not k.startswith("_")).lower()]
             ctx.update(rows=rows, cols=svc.COLS[tab])
@@ -85,7 +88,7 @@ async def otwarte_close(request: Request):
     def msg(r):
         rest = "pozycja zamknięta w całości" if r["remaining"] <= 0 else f"zostało {r['remaining']:g} szt."
         pl = f", P/L {r['pl']:,.2f} {r['cur']}".replace(",", " ").replace(".", ",") if r["pl"] is not None else ""
-        return f"Zapisano sprzedaż {r['name']} (wiersz {r['closed_row']} w zamkniętych): {rest}{pl}.", _cash_flash(r)
+        return f"Zapisano sprzedaż {r['name']} (wiersz {r['closed_row']} w „{r['closed_tab']}”{', nowa zakładka' if r['tab_created'] else ''}): {rest}{pl}.", _cash_flash(r)
     return _do(request, "otwarte", lambda: wr.close_position(p), msg)
 
 

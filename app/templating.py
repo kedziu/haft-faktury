@@ -26,13 +26,22 @@ def _qty(v):
     return s.rstrip("0").rstrip(".") if "." in s else s
 
 
-_TAG_FIXED = {"osobiste": 0, "firma": 1, "samolot": 2, "dom": 3, "auto": 4, "inne": 7, "alior": 4, "alior obligacje": 4}
+# kolory etykiet jak TAG_FIXED i tag() w aplikacji Apps Script (google-vault, src/Index.html): znane wartości na stałe, reszta z hasha
+_TAG_FIXED = {"licencje": (205,), "auto": (280,), "ubezpieczenia": (0, 0), "ubezpieczenie": (0, 0), "certyfikaty": (45,), "crs": (170,),
+              "inne": (0, 0), "opłacone": (140,), "zapłacone": (140,), "zapłacona": (140,), "do zapłaty": (20,), "wyniki laboratoryjne": (160,),
+              "badania obrazowe": (225,), "płatowiec": (195,), "silnik": (265,), "śmigło": (95,)}
 
 
-def _tagn(text) -> int:
-    """Numer koloru chipa: znane obszary mają własny, stały kolor; reszta wg sumy znaków (stabilnie)."""
+def _taghue(text) -> str:
+    """Kolor etykiety jako zmienne CSS (--h, opcjonalnie --s) — ten sam tekst ma ten sam kolor w obu aplikacjach."""
     t = str(text).strip().lower()
-    return _TAG_FIXED.get(t, sum(ord(c) for c in t) % 8)
+    hue = _TAG_FIXED.get(t)
+    if hue is None:
+        x = 0
+        for c in t:
+            x = (x * 31 + ord(c)) & 0xFFFFFFFF
+        hue = ((x * 47) % 360,)
+    return f"--h:{hue[0]}" + (f";--s:{hue[1]}%" if len(hue) > 1 else "")
 
 
 _TV_EX = {"WSE": "GPW", "LON": "LSE", "ETR": "XETR", "FRA": "FWB", "EPA": "EURONEXT", "AMS": "EURONEXT", "EBR": "EURONEXT",
@@ -54,14 +63,14 @@ def tv_url(ticker) -> str:
 
 
 templates.env.filters["tvurl"] = tv_url
-templates.env.filters["tagn"] = _tagn
-templates.env.filters["pln"] = format_pln
+templates.env.filters["taghue"] = _taghue
+templates.env.filters["pln"] = lambda v: format_pln(v).replace(".", ",")   # na stronach przecinek dziesiętny; „money” (PDF faktury) bez zmian
 templates.env.filters["money"] = format_money
 
 
 def _amt(value, currency: str = "PLN"):
     """Kwota z walutą w stałej szerokości — separatory dziesiętne w kolumnie wypadają w jednej linii."""
-    text = format_money(value, currency)
+    text = format_money(value, currency).replace(".", ",")
     num, _, cur = text.rpartition(" ")
     return Markup(f'<span class="amt">{escape(num)}</span><span class="cur">{escape(cur)}</span>') if num else text
 
@@ -75,7 +84,7 @@ templates.env.globals["static_v"] = int(max(f.stat().st_mtime for f in STATIC_DI
 templates.env.globals.update(PAYMENT_STATUS=PAYMENT_STATUS, INVOICE_STATUS=INVOICE_STATUS, VAT_RATES=VAT_RATES)
 
 
-# Linki „Arkusz … ↗” na stronach: (nazwa, id arkusza Google, gid zakładki). Gid-y odczytane z arkuszy.
+# Przyciski „Otwórz arkusz ↗” na stronach: (nazwa, id arkusza Google, gid zakładki). Gid-y odczytane z arkuszy.
 _G = "https://docs.google.com/spreadsheets/d/"
 _OSOB, _DOM, _FIRMA = ("13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M", "1VTjEkj5hRNc_rn6B7opvae1oYmdkMWiT3lz9AhhUrfM",
                        "1Zie1KZGWrYctc_BXBGi_vrAxGLZ-hjm68ibRoDNKk4Y")
@@ -87,18 +96,19 @@ SHEET_TABS = {
     "dom:liczniki": ("Liczniki", _DOM, 273723920), "dom:todo": ("To-Do", _DOM, 4), "dom:tobuy": ("To-Buy", _DOM, 5),
     "gielda:podsumowanie": ("alokacja", _GIEL, 740892958), "gielda:otwarte": ("otwarte", _GIEL, 659575295),
     "gielda:watchlist": ("watchlist", _GIEL, 1845552336), "gielda:obligacje": ("obligacje", _GIEL, 1002),
-    "gielda:zamkniete:2026": ("zamknięte 2026", _GIEL, 135689084), "gielda:zamkniete:2025": ("zamknięte 2025", _GIEL, 165987707),
+    "gielda:zamkniete": ("zamknięte", _GIEL, 135689084),   # gid podaje strona: osobna zakładka na każdy rok
     "firma:faktury": ("Faktury", _FIRMA, 0), "firma:zakupowe": ("Faktury kosztowe", _FIRMA, 1), "firma:podatki": ("Podatki", _FIRMA, 2),
 }
 
 
-def sheet_link(key: str) -> Markup:
-    """Link „Arkusz X ↗” do właściwej zakładki arkusza w Google (pusty, gdy nie ma takiej zakładki)."""
+def sheet_link(key: str, tab_gid: int | None = None) -> Markup:
+    """Przycisk „Otwórz arkusz ↗” do właściwej zakładki arkusza w Google (pusty, gdy nie ma takiej zakładki)."""
     hit = SHEET_TABS.get(key)
     if not hit:
         return Markup("")
     name, sid, gid = hit
-    return Markup(f'<a href="{_G}{sid}/edit#gid={gid}" target="_blank" rel="noopener">Arkusz {escape(name)} ↗</a>')
+    gid = gid if tab_gid is None else tab_gid
+    return Markup(f'<a class="btn" href="{_G}{sid}/edit#gid={gid}" target="_blank" rel="noopener" title="Arkusz {escape(name)} w Google">Otwórz arkusz ↗</a>')
 
 
 templates.env.globals["sheet_link"] = sheet_link

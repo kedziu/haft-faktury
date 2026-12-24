@@ -1,35 +1,29 @@
 {% extends "base.html" %}
+{% block sub %}Faktury wystawione w tej aplikacji: numeracja, PDF i wysyłka do KSeF.{% endblock %}
 {% block content %}
-<div class="row between">
-  <h1>Faktury {{ year }}</h1>
-  <div class="row">{{ sheet_link("firma:faktury") }}<a class="btn primary" href="/invoices/new">+ Nowa faktura</a></div>
+<div class="kpis">
+  <div class="kpi"><span>Wystawione</span><b>{{ stats.count }}</b></div>
+  <div class="kpi"><span>Sprzedaż netto</span>{% for cur, v in stats.net %}<b>{{ v | amt(cur) }}</b>{% else %}<b>—</b>{% endfor %}</div>
+  <div class="kpi"><span>Do zapłaty netto · nieopłaconych: {{ stats.unpaid }}</span>{% for cur, v in stats.due %}<b>{{ v | amt(cur) }}</b>{% else %}<b>—</b>{% endfor %}</div>
+  <div class="kpi{{ ' lvl-urgent' if stats.overdue }}"><span>Po terminie</span><b>{{ stats.overdue }}</b></div>
 </div>
 
-<div class="stats">
-  <div><span>Wystawione</span><b>{{ stats.count }}</b></div>
-  <div><span>Sprzedaż netto</span>{% for cur, v in stats.net %}<b>{{ v | amt(cur) }}</b>{% else %}<b>—</b>{% endfor %}</div>
-  <div><span>Do zapłaty netto · nieopłaconych: {{ stats.unpaid }}</span>{% for cur, v in stats.due %}<b>{{ v | amt(cur) }}</b>{% else %}<b>—</b>{% endfor %}</div>
-  <div class="{{ 'bad' if stats.overdue }}"><span>Po terminie</span><b>{{ stats.overdue }}</b></div>
-</div>
-
-<div class="row filters">
+<div class="toolbar"><div class="chips" style="margin:0">
   <a class="chip {{ 'on' if show == 'all' }}" href="?year={{ year }}&show=all">Wszystkie</a>
   <a class="chip {{ 'on' if show == 'unpaid' }}" href="?year={{ year }}&show=unpaid">Nieopłacone</a>
-  <a class="chip {{ 'on' if show == 'drafts' }}" href="?year={{ year }}&show=drafts">Szkice</a>
-  <span class="spacer"></span>
-  <a href="?year={{ year - 1 }}&show={{ show }}">← {{ year - 1 }}</a>
-  <a href="?year={{ year + 1 }}&show={{ show }}">{{ year + 1 }} →</a>
-</div>
+  <a class="chip {{ 'on' if show == 'drafts' }}" href="?year={{ year }}&show=drafts">Szkice</a></div>
+  <span class="sp"></span><div class="chips" style="margin:0"><a class="chip" href="?year={{ year - 1 }}&show={{ show }}">{{ year - 1 }}</a><a class="chip on" href="?year={{ year }}&show={{ show }}">{{ year }}</a><a class="chip" href="?year={{ year + 1 }}&show={{ show }}">{{ year + 1 }}</a></div>
+  {{ sheet_link("firma:faktury") }}<a class="btn primary" href="/invoices/new">+ Nowa faktura</a></div>
 
 {% if invoices %}
-<table class="list">
-  <thead><tr><th>Numer</th><th>Data</th><th>Nabywca</th><th>Projekt</th><th class="r">Netto</th><th>Płatność</th></tr></thead>
+<section class="card"><div class="tablewrap"><table class="list">
+  <thead><tr><th>Numer</th><th>Data wystawienia</th><th>Nabywca</th><th>Projekt</th><th class="r">Netto</th><th>Płatność</th></tr></thead>
   <tbody>
   {% for i in invoices %}
     {% set ps = PAYMENT_STATUS[i.payment_status] %}
     <tr onclick="location.href='/invoices/{{ i.id }}'">
-      <td><a href="/invoices/{{ i.id }}">{{ i.number or "szkic" }}</a></td>
-      <td>{{ i.issue_date.strftime("%d.%m") }}</td>
+      <td class="d"><a href="/invoices/{{ i.id }}">{{ i.number or "szkic" }}</a></td>
+      <td class="d">{{ i.issue_date.isoformat() }}</td>
       <td>{{ (i.buyer_snapshot or {}).get("name", "—") }}</td>
       <td>{{ (i.buyer.project if i.buyer else "") or "—" }}</td>
       <td class="r">{{ i.total_net | amt(i.currency) }}</td>
@@ -42,8 +36,8 @@
     </tr>
   {% endfor %}
   </tbody>
-</table>
+</table></div></section>
 {% else %}
-<p class="empty">Brak faktur w tym widoku.</p>
+<p class="card empty">Brak faktur w tym widoku.</p>
 {% endif %}
 {% endblock %}

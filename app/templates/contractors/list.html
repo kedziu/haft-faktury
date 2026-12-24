@@ -1,23 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Kontrahenci{% endblock %}
+{% block sub %}Baza kontrahentów do faktur sprzedażowych; zmiany widać też w aplikacji vault.{% endblock %}
 {% block content %}
-<div class="row between">
-  <h1>Kontrahenci</h1>
-  <a class="btn primary" href="/contractors/new">+ Dodaj</a>
-</div>
-<form class="row search"><input name="q" value="{{ q }}" placeholder="Szukaj po nazwie, skrócie, NIP, projekcie, mieście"><button class="btn">Szukaj</button></form>
+<div class="toolbar"><form class="search"><input name="q" type="search" value="{{ q }}" placeholder="Szukaj: nazwa, skrót, NIP, projekt, miasto" aria-label="Szukaj"><button class="btn">Szukaj</button></form><a class="btn primary" href="/contractors/new">+ Dodaj</a></div>
 {% if contractors %}
-<table class="list">
+<section class="card"><div class="tablewrap"><table class="list">
   <thead><tr><th>Nazwa</th><th>NIP</th><th>Projekt</th><th>Miasto</th><th class="r">Faktur</th><th></th></tr></thead>
   <tbody>
   {% for c in contractors %}
   <tr>
-    <td><a href="/contractors/{{ c.id }}">{{ c.name }}</a>{% if c.short_name and c.short_name != c.name %} <span class="muted">· {{ c.short_name }}</span>{% endif %}{% if c.split_payment %} <span class="badge muted">MPP</span>{% endif %}</td>
-    <td>{{ c.nip or "—" }}</td><td>{{ c.project or "—" }}</td><td>{{ c.city }}</td><td class="r">{{ counts.get(c.id, 0) }}</td>
-    <td class="r"><a href="/invoices/new?buyer_id={{ c.id }}">faktura →</a></td>
+    <td><a href="/contractors/{{ c.id }}">{{ c.name }}</a>{% if c.short_name and c.short_name != c.name %} <span class="muted">· {{ c.short_name }}</span>{% endif %}{% if c.split_payment %} <span class="badge">MPP</span>{% endif %}</td>
+    <td class="mono">{{ c.nip or "—" }}</td><td>{{ c.project or "—" }}</td><td>{{ c.city }}</td><td class="r">{{ counts.get(c.id, 0) }}</td>
+    <td class="r"><a class="btn mini" href="/invoices/new?buyer_id={{ c.id }}">Faktura →</a></td>
   </tr>
   {% endfor %}
   </tbody>
-</table>
-{% else %}<p class="empty">Brak kontrahentów.</p>{% endif %}
+</table></div></section>
+{% else %}<p class="card empty">Brak kontrahentów.</p>{% endif %}
 {% endblock %}

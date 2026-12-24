@@ -11,11 +11,11 @@ import time
 from datetime import date
 
 from . import google, osobiste
-from .gielda import SHEET_ID, amt
+from .gielda import SHEET_ID, amt, closed_tabs
 
 BANKS = ("s", "a", "x")   # Exante (e) usunięte z nowych transakcji
 CASH_BANK = {"a": "alior", "s": "saxo", "x": "okx"}   # kod banku → nazwa w „alokacja”
-TABS = {"open": "otwarte", "watch": "watchlist", "closed": "zamkniete2026", "alloc": "alokacja"}
+TABS = {"open": "otwarte", "watch": "watchlist", "alloc": "alokacja"}
 _lock = threading.Lock()
 _TICKER = re.compile(r"^[A-Z][A-Z0-9_]{0,19}:[A-Z0-9][A-Z0-9.^_-]{0,39}$")
 
@@ -116,8 +116,8 @@ def _write(tab: str, r: int, c1: int, values: list) -> None:
 
 
 def _invalidate() -> None:
-    for t in TABS.values():
-        osobiste._cache.pop((SHEET_ID, t), None)
+    for k in [k for k in osobiste._cache if k[0] == SHEET_ID]:
+        osobiste._cache.pop(k, None)
     try:
         google.refresh_sheet(SHEET_ID)
     except Exception:
@@ -284,6 +284,38 @@ def add_position(p: dict) -> dict:
 
 # --- zamknięcie pozycji --------------------------------------------------------------------------
 
+def _closed_tab(year: int) -> tuple[str, bool]:
+    """(zakładka zamknieteRRRR dla roku sprzedaży, czy właśnie utworzona). Brakująca powstaje tylko dla bieżącego roku:
+    kopia najnowszej bez transakcji, z formułami K–M w wierszu 2 (jak stkClosedForSale_ w Apps Script)."""
+    tab, tabs = f"zamkniete{year}", closed_tabs(refresh=True)
+    if year in tabs:
+        return tab, False
+    if year != date.today().year or not tabs:
+        raise WriteError(f"Brak zakładki „{tab}”. Sprawdź datę sprzedaży.")
+    src_year, src = next(iter(tabs.items()))
+    forms = _forms(f"zamkniete{src_year}", "K2:K1500")
+    row = next((i + 2 for i in range(len(forms)) if _is_formula(_cell(forms, i, 0))), None)
+    if not row:
+        raise WriteError(f"W zakładce „zamkniete{src_year}” brak formuły P/L w kolumnie K, nie ma z czego zrobić nowej.")
+    names = [t for t, _ in google.sheet_tabs(SHEET_ID)]
+    gid = int(f"{year}0001")
+
+    def rng(r1: int, c1: int, c2: int | None = None, r2: int | None = None) -> dict:   # wiersze i kolumny od 1, włącznie
+        out = {"sheetId": gid, "startRowIndex": r1 - 1, "startColumnIndex": c1 - 1}
+        return out | ({"endColumnIndex": c2} if c2 else {}) | ({"endRowIndex": r2} if r2 else {})
+
+    def clear(r: dict) -> dict:
+        return {"updateCells": {"range": r, "fields": "userEnteredValue"}}
+    google.sheet_batch(SHEET_ID, [
+        {"duplicateSheet": {"sourceSheetId": src, "insertSheetIndex": names.index(f"zamkniete{src_year}"),
+                            "newSheetId": gid, "newSheetName": tab}},
+        *([{"copyPaste": {"source": rng(row, 11, 13, row), "destination": rng(2, 11, 13, 2), "pasteType": "PASTE_FORMULA"}}] if row > 2 else []),
+        clear(rng(2, 1, 10)), clear(rng(3, 11, 13)), clear(rng(2, 14))])   # N to tablica z nagłówka, O uwagi
+    if any(_s(v) for r in _read(tab, "A2:J1500") for v in r):
+        raise WriteError(f"Zakładka „{tab}” powstała, ale nie jest pusta. Sprawdź ją w arkuszu; pozycja nie została zmieniona.")
+    return tab, True
+
+
 def close_position(p: dict) -> dict:
     """p = {row, ticker, qty, price, date, note, cash}. Częściowa sprzedaż = osobny rekord w zamkniętych."""
     r0 = int(p.get("row") or 0)
@@ -303,12 +335,14 @@ def close_position(p: dict) -> dict:
         buy_txt = _s(_cell(_read("open", f"A{r0}:A{r0}", formatted=True), 0, 0))
         buy_date = buy_txt if re.match(r"^\d{4}-\d{2}-\d{2}$", buy_txt) else None
         bank, cur = _s(_cell(row, 0, 1)).lower(), _s(_cell(row, 0, 4)).upper()
-        r = _first_free("closed", [4, 5, 7], 10)
-        _ensure_formulas("closed", r, 11, 13, 11)
-        _write("closed", r, 1, [buy_date, sell_date, bank, _s(_cell(row, 0, 2)), ticker, cur, amt(_cell(row, 0, 5)), qty, sell, qty])
+        year = int(sell_date[:4])
+        closed, created = _closed_tab(year)
+        r = _first_free(closed, [4, 5, 7], 10)
+        _ensure_formulas(closed, r, 11, 13, 11)
+        _write(closed, r, 1, [buy_date, sell_date, bank, _s(_cell(row, 0, 2)), ticker, cur, amt(_cell(row, 0, 5)), qty, sell, qty])
         if note:
-            _write("closed", r, 15, [note])
-        cb = _read("closed", f"A{r}:J{r}")
+            _write(closed, r, 15, [note])
+        cb = _read(closed, f"A{r}:J{r}")
         if _s(_cell(cb, 0, 4)) != ticker or not _eq(amt(_cell(cb, 0, 9)), qty) or not _eq(amt(_cell(cb, 0, 8)), sell):
             raise WriteError(f"Weryfikacja zapisu transakcji nie powiodła się (wiersz {r} w zamkniętych). Pozycja w „otwarte” nie została zmieniona.")
         remaining = round(held - qty, 8)
@@ -318,10 +352,10 @@ def close_position(p: dict) -> dict:
         else:
             _write("open", r0, 7, [remaining])
         time.sleep(0.8)
-        pl = amt(_cell(_read("closed", f"K{r}:K{r}"), 0, 0))
+        pl = amt(_cell(_read(closed, f"K{r}:K{r}"), 0, 0))
         cash = adjust_cash(bank, cur, sell * qty) if p.get("cash", True) else None
         _invalidate()
-    return {"closed_row": r, "pl": pl, "remaining": max(remaining, 0.0), "cash": cash, "name": _s(_cell(row, 0, 2)), "cur": cur}
+    return {"closed_row": r, "closed_tab": closed, "tab_created": created, "pl": pl, "remaining": max(remaining, 0.0), "cash": cash, "name": _s(_cell(row, 0, 2)), "cur": cur}
 
 
 # --- watchlista ----------------------------------------------------------------------------------

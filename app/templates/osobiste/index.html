@@ -1,15 +1,12 @@
 {% extends "base.html" %}
-{% from "_macros.html" import tag, files %}
+{% from "_macros.html" import tag, files, chipf, days, refresh, search %}
 {% block title %}Osobiste{% endblock %}
+{% block sub %}{{ {'bio': 'Sen z wybudzeniami, kroki, kalorie, czas treningów i masa ciała z ostatnich 31 dni.', 'treningi': 'Postęp w ćwiczeniach, dla każdego z ostatnich 8 tygodni.'}.get(tab, 'Wiersze arkusza z linkami do plików.') }}{% endblock %}
 {% block content %}
-<div class="row between">
-  <div class="row chipbar">
-    <h1>Osobiste</h1>
-    {% set keys = (items | map(attribute='category') if tab == 'zdrowie' else docs | map(attribute='area')) | select | unique | sort %}
-    {% for k in keys %}<button type="button" class="tag t{{ k | tagn }} chipf" data-k="{{ k }}" title="Kliknij, żeby ukryć/pokazać: {{ k }}">{{ k }}</button>{% endfor %}
-  </div>
-  <div class="row">{{ sheet_link("osobiste:" ~ tab) }}<a href="?tab={{ tab }}&refresh=1" title="Wczytaj ponownie z Google">↻ Odśwież</a></div>
-</div>
+{% set keys = (items | map(attribute='category') if tab == 'zdrowie' else docs | map(attribute='area')) | select | unique | sort %}
+{% if tab in ('zdrowie', 'dokumenty') and keys %}<div class="chips">{{ chipf(keys) }}</div>{% endif %}
+<div class="toolbar">{% if tab in ('zdrowie', 'dokumenty') %}{{ search('#rows', 'Szukaj w ' ~ ('Zdrowiu' if tab == 'zdrowie' else 'Dokumentach') ~ '…') }}{% else %}<span class="sp"></span>{% endif %}
+  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("osobiste:" ~ tab) }}{% if tab in ('zdrowie', 'dokumenty') %}<a class="btn primary" href="/dodaj?tab={{ 'Zdrowie' if tab == 'zdrowie' else 'Dokumenty' }}">+ Dodaj</a>{% endif %}</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
 {% if tab in ('bio', 'treningi') %}
@@ -22,23 +19,23 @@
 <script src="/static/zdrowie.js?v={{ static_v }}"></script>
 {% endif %}
 {% elif tab == 'zdrowie' %}
-<table class="list">
+<section class="card"><div class="tablewrap"><table class="list">
   <thead><tr><th>Data</th><th>Kategoria</th><th>Badanie</th><th>Plik</th></tr></thead>
-  <tbody>{% for h in items %}
-    <tr data-k="{{ h.category }}"><td>{{ h.day_raw }}</td><td>{{ tag(h.category) }}</td><td>{{ h.title }}</td>
+  <tbody id="rows">{% for h in items %}
+    <tr data-k="{{ h.category }}"><td class="d">{{ h.day_raw }}</td><td>{{ tag(h.category) }}</td><td>{{ h.title }}</td>
         <td>{{ files(h.links, h.file, h.url) }}</td></tr>
   {% else %}<tr><td colspan="4" class="empty">Brak wpisów.</td></tr>{% endfor %}</tbody>
-</table>
+</table></div></section>
 {% else %}
-<table class="list">
-  <thead><tr><th>Obszar</th><th>Dokument</th><th>Ważne do</th><th>Pozostało</th><th>Plik</th></tr></thead>
-  <tbody>{% for d in docs %}
-    <tr data-k="{{ d.area }}"><td>{{ tag(d.area) }}</td><td>{{ d.name }}</td><td>{{ d.valid_raw }}</td>
-        <td>{% if d.days_left is not none %}<span class="badge {{ d.level }}">{{ d.days_left }} dni</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+<section class="card"><div class="tablewrap"><table class="list">
+  <thead><tr><th>Obszar</th><th>Dokument</th><th>Ważne do</th><th class="r">Pozostało (dni)</th><th>Plik</th></tr></thead>
+  <tbody id="rows">{% for d in docs %}
+    <tr data-k="{{ d.area }}"><td>{{ tag(d.area) }}</td><td>{{ d.name }}</td><td class="d">{{ d.valid_raw }}</td>
+        <td class="r">{{ days(d) }}</td>
         <td>{{ files(d.links, d.file, d.url) }}</td></tr>
   {% else %}<tr><td colspan="5" class="empty">Brak dokumentów.</td></tr>{% endfor %}</tbody>
-</table>
+</table></div></section>
 {% endif %}
-<p class="muted">Dane czytane na żywo z arkusza vault-osobiste w Google{% if tab in ('bio', 'treningi') %}, z zakładek BIO i Treningi{% endif %} (tylko odczyt, z pamięci podręcznej odświeżanej w tle; „↻ Odśwież” czyta od razu).{% if watch and watch.ok %} Dane z zegarka sprawdzone {{ watch.when }}.{% endif %}{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
+<p class="foot">Tylko odczyt, z arkusza vault-osobiste. „↻ Odśwież” czyta dane od razu, bez tego mogą być sprzed chwili.{% if watch and watch.ok %} Dane z zegarka sprawdzone {{ watch.when }}.{% endif %}{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
 <script src="/static/chipfilter.js"></script>
 {% endblock %}

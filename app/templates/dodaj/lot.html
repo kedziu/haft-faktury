@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Dodaj lot{% endblock %}
+{% block h1 %}Dodaj lot{% endblock %}
+{% block sub %}Lot trafia na koniec LOGBOOK, a loty SP-AOX także na koniec JourneyBook. Najpierw zobaczysz plan.{% endblock %}
 {% block content %}
-<h1>＋ Dodaj do vault</h1>
 <div class="addtabs">
-  {% for area, tabs in groups %}<div class="row"><span class="muted" style="min-width:4.5rem">{{ area }}</span>
-    {% for t in tabs %}<a class="chip" href="/dodaj?tab={{ t.name | urlencode }}">{{ t.icon }} {{ t.name }}</a>{% endfor %}
-    {% if area == 'Samolot' %}<a class="chip on" href="/dodaj/lot">✈ Lot</a>{% endif %}
+  {% for area, tabs in groups %}<div class="chips"><span class="muted">{{ area }}</span>
+    {% for t in tabs %}<a class="chip" href="/dodaj?tab={{ t.name | urlencode }}">{{ t.name }}</a>{% endfor %}
+    {% if area == 'Samolot' %}<a class="chip on" href="/dodaj/lot">Lot</a>{% endif %}
   </div>{% endfor %}
 </div>
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
@@ -30,7 +31,7 @@
     <label class="aox-only">Paliwo (l)<input name="fuel" inputmode="decimal" value="{{ v.fuel }}"></label>
     <label class="aox-only">Olej (l)<input name="oil" inputmode="decimal" value="{{ v.oil }}"></label>
   </div>
-  <div class="row"><button type="submit" class="primary">Sprawdź plan</button><span class="muted">Lot trafia na koniec LOGBOOK (wiersz {{ meta.next_row }}); dla {{ meta.aox }} także do JourneyBook.</span></div>
+  <div class="actions"><span class="muted">Lot trafia na koniec LOGBOOK (wiersz {{ meta.next_row }}); dla {{ meta.aox }} także do JourneyBook.</span><button type="reset">Wyczyść</button><button type="submit" class="primary">Sprawdź plan →</button></div>
 </form>
 <div id="plan" class="card" hidden></div>
 <script>
@@ -45,6 +46,6 @@
 })();
 </script>
 {% endif %}
-<p class="muted">Jak „Dodaj lot” w aplikacji vault: „No.” i „Model” są już w wierszu LOGBOOK, „Block Time” = lądowanie − start; w JourneyBook „time” i „total Time” to formuły. Po zapisie weryfikacja odczytem, przy błędzie wpisane komórki są czyszczone.</p>
+<p class="foot">Po zapisie aplikacja sprawdza wiersze odczytem; przy błędzie wpisane komórki są czyszczone.</p>
 <script src="/static/dodaj.js?v={{ static_v }}"></script>
 {% endblock %}

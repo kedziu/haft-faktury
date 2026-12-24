@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ "Edycja szkicu" if inv else "Nowa faktura" }}{% endblock %}
+{% block h1 %}{{ "Edycja szkicu" if inv else "Nowa faktura" }}{% endblock %}
+{% block sub %}Numer zostanie nadany przy wystawieniu (następny: <b>{{ next_number }}</b>).{% endblock %}
 {% block content %}
-<div class="row between">
-  <h1>{{ "Edycja szkicu" if inv else "Nowa faktura" }}</h1>
+<div class="toolbar"><span class="sp"></span>
   <div class="lang-toggle" role="group" aria-label="Język wydruku">
     <button type="button" data-lang="pl" class="{{ 'on' if (form.language or 'pl') == 'pl' }}">PL</button>
     <button type="button" data-lang="en" class="{{ 'on' if form.language == 'en' }}">EN</button>
   </div>
 </div>
-<p class="muted">Numer zostanie nadany przy wystawieniu (następny: <b>{{ next_number }}</b>).</p>
 {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}
 
 <form method="post" class="card" id="invoice-form">
@@ -33,7 +33,7 @@
     <label>Miejsce wystawienia <input name="place_of_issue" value="{{ form.place_of_issue }}"></label>
   </div>
 
-  <h2>Pozycje</h2>
+  <div class="formh"><h2>Pozycje</h2></div>
   <div class="items" id="items">
     <div class="item head"><span>Nazwa</span><span>Ilość</span><span>J.m.</span><span>Cena netto</span><span>VAT</span><span class="r">Brutto</span><span></span></div>
     {% for it in form["items"] %}
@@ -50,7 +50,7 @@
     </div>
     {% endfor %}
   </div>
-  <button type="button" class="btn" id="add-item">+ Pozycja</button>
+  <div style="padding:0 16px"><button type="button" class="btn" id="add-item">+ Pozycja</button></div>
 
   <div class="totals" id="totals"></div>
 
@@ -72,9 +72,9 @@
     <label class="wide">Uwagi <textarea name="notes" rows="2">{{ form.notes }}</textarea></label>
   </div>
 
-  <div class="row actions">
+  <div class="actions">
+    <a class="btn" href="{{ '/invoices/%d' % inv.id if inv else '/' }}">Anuluj</a>
     <button class="primary">Zapisz szkic</button>
-    <a href="{{ '/invoices/%d' % inv.id if inv else '/' }}">Anuluj</a>
   </div>
 </form>
 {% endblock %}
@@ -88,7 +88,7 @@
   const num = v => parseFloat(String(v).replace(/\s/g, "").replace(",", ".")) || 0;
   const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
   const cur = () => { const c = document.getElementById("currency").value; return c === "PLN" ? "zł" : c; };
-  const fmt = v => v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + cur();
+  const fmt = v => v.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + cur();
 
   function recalc() {
     const byRate = {};

@@ -74,5 +74,5 @@ def test_pages(logged_in, monkeypatch):
     docs = [osobiste.DocRow("samolot", "SEP(L)", date(2027, 5, 31), "2027-05-31", "", ""), osobiste.DocRow("firma", "ISO", None, "", "", "")]
     monkeypatch.setattr(osobiste, "documents", lambda refresh=False: docs)
     r = logged_in.get("/samolot/uprawnienia").text
-    assert "SEP(L)" in r and "ISO" not in r and "Samolot · Uprawnienia" in r
+    assert "SEP(L)" in r and "ISO" not in r and "<title>Uprawnienia" in r
     assert "ISO" in logged_in.get("/firma/uprawnienia").text

@@ -36,7 +36,7 @@ function draw(id){
  el.innerHTML=`<div class="ph"><b>${esc(D.title)}</b><span class="tf">${esc(info.tf||'')} · dane do ${dates[N-1]||'–'}</span>${D.table?`<button onclick="this.closest('.panel').querySelector('.tbl').style.display=this.classList.toggle('on')?'none':''">Ukryj tabelę</button>`:''}</div><div class="cv"></div>
  <div class="pi"><b>Skrypt:</b> ${esc(info.script||'')}<br><b>Dane:</b> ${esc(info.data||'')}<br><b>Z lekcji:</b> ${esc(info.lesson||'')}</div>${descHtml(info.desc)}`;
  if(wasOpen){const dd=el.querySelector('details.desc');if(dd)dd.open=true}
- const cv=el.querySelector('.cv'),W=cv.clientWidth||900,H=400,mL=8,mR=150,mT=12,mB=22,lbl=D.label&&D.label.text?D.label.text.split('\n'):null,labW=lbl?Math.min(300,Math.max(...lbl.map(l=>l.length))*6.3+26):0,pw=W-mL-mR-labW,ph=H-mT-mB,fw=pw+labW;
+ const cv=el.querySelector('.cv'),W=cv.clientWidth||900,small=W<600,H=small?300:400,mL=8,mR=small?52:150,mT=12,mB=22,lbl=D.label&&D.label.text?D.label.text.split('\n'):null,labW=lbl&&!small?Math.min(300,Math.max(...lbl.map(l=>l.length))*6.3+26):0,pw=W-mL-mR-labW,ph=H-mT-mB,fw=pw+labW;
  const S=D.series.map(s=>({...s,vals:sl(s.vals),colors:sl(s.colors)}));
  let mn=Infinity,mx=-Infinity;
  S.forEach(s=>s.vals.forEach(v=>{if(v!=null){if(v<mn)mn=v;if(v>mx)mx=v}}));
@@ -50,9 +50,9 @@ function draw(id){
  (D.fills||[]).forEach(f=>{const y1=cl(f.y1),y2=cl(f.y2);g+=`<rect x="${mL}" y="${Math.min(y1,y2)}" width="${fw}" height="${Math.abs(y2-y1)}" fill="${f.color}"/>`});
  // siatka i os Y
  const st=niceStep((mx-mn)/6);for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){const y=Y(v);g+=`<line x1="${mL}" x2="${mL+fw}" y1="${y}" y2="${y}" stroke="#2a2e39"/><text x="${W-mR+6}" y="${y+3}" fill="#787B86" font-size="10">${fmt(v)}</text>`}
- for(let k=0;k<=5;k++){const i=Math.round(k*(N-1)/5);g+=`<text x="${X(i)}" y="${H-6}" fill="#787B86" font-size="10" text-anchor="${k==0?"start":k==5?"end":"middle"}">${dates[i]}</text>`}
+ const nx=small?2:5;for(let k=0;k<=nx;k++){const i=Math.round(k*(N-1)/nx);g+=`<text x="${X(i)}" y="${H-6}" fill="#787B86" font-size="10" text-anchor="${k==0?"start":k==nx?"end":"middle"}">${dates[i]}</text>`}
  // hline
- (D.hlines||[]).forEach(h=>{if(h.y<mn||h.y>mx)return;const y=Y(h.y);g+=`<line x1="${mL}" x2="${mL+fw}" y1="${y}" y2="${y}" stroke="${h.color}"${h.solid?"":" stroke-dasharray=\"4 4\""}/><text x="${W-mR+44}" y="${y+3}" fill="${h.color.startsWith('rgba')?'#9aa0ac':h.color}" font-size="10">${esc(h.label||'')}</text>`});
+ (D.hlines||[]).forEach(h=>{if(h.y<mn||h.y>mx)return;const y=Y(h.y);g+=`<line x1="${mL}" x2="${mL+fw}" y1="${y}" y2="${y}" stroke="${h.color}"${h.solid?"":" stroke-dasharray=\"4 4\""}/><text x="${small?mL+4:W-mR+44}" y="${small?y-3:y+3}" fill="${h.color.startsWith('rgba')?'#9aa0ac':h.color}" font-size="10">${esc(h.label||'')}</text>`});
  // serie
  S.forEach(s=>{
   if(s.kind==='hist'){const y0=Y(s.base);s.vals.forEach((v,i)=>{if(v==null)return;const y=Y(v);g+=`<rect x="${X(i)-pw/N*.4}" y="${Math.min(y,y0)}" width="${Math.max(1,pw/N*.8)}" height="${Math.abs(y-y0)}" fill="${s.colors[i]}"/>`});return}
@@ -63,11 +63,13 @@ function draw(id){
    g+=`<polyline fill="none" stroke="${c}" stroke-width="${s.width}" stroke-linejoin="round" points="${pts}"/>`;k=m}
  });
  // etykieta ostatniej swiecy (label.style_label_left)
- const lb=D.label;if(lb&&lb.text&&lb.y!=null){const lines=lbl,w=labW-12,h=lines.length*14+8;
+ const lb=D.label,ltc=lb&&(/^rgba\([^)]*,\s*0?\.[0-6]\d*\)$/.test(lb.color||'')||/^#[0-9a-f]{6}[0-9a]\w$/i.test(lb.color||''))?'#e6e9ee':lb&&lb.tc;   // półprzezroczyste tło na ciemnym panelu: jasny tekst
+ if(lb&&lb.text&&lb.y!=null&&!small){const lines=lbl,w=labW-12,h=lines.length*14+8;
   const lx=X(N-1)+8,ly=Math.max(mT,Math.min(mT+ph-h,Y(lb.y)-h/2));
-  g+=`<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="3" fill="${lb.color}"/><path d="M${lx} ${Y(lb.y)-4}L${lx-6} ${Y(lb.y)}L${lx} ${Y(lb.y)+4}Z" fill="${lb.color}"/>`+lines.map((l,k)=>`<text x="${lx+6}" y="${ly+14+k*14}" fill="${lb.tc}" font-size="11" font-weight="600">${esc(l)}</text>`).join('')}
+  g+=`<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="3" fill="${lb.color}"/><path d="M${lx} ${Y(lb.y)-4}L${lx-6} ${Y(lb.y)}L${lx} ${Y(lb.y)+4}Z" fill="${lb.color}"/>`+lines.map((l,k)=>`<text x="${lx+6}" y="${ly+14+k*14}" fill="${ltc}" font-size="11" font-weight="600">${esc(l)}</text>`).join('')}
  g+=`<line class="vx" y1="${mT}" y2="${mT+ph}" stroke="#787B86" stroke-dasharray="3 3" style="display:none"/>`;
  cv.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg><div class="tip"></div>`;
+ if(lb&&lb.text&&small)cv.insertAdjacentHTML('beforeend',`<div class="lbl" style="background:${lb.color};color:${ltc}">${lbl.map(esc).join('<br>')}</div>`);   // telefon: etykieta pod wykresem
  if(D.table){const rows=D.table.rows.map(r=>'<tr>'+r.map(c=>`<td style="${c[1]?'background:'+c[1]+';':''}color:${c[2]||'#fff'}">${esc(c[0])}</td>`).join('')+'</tr>').join('');
   cv.insertAdjacentHTML('beforeend',`<table class="tbl">${rows}</table>`)}
  // kursor

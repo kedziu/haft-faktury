@@ -1,15 +1,7 @@
-/* Osobiste › BIO i Treningi: sen i kroki, postęp w ćwiczeniach. Reguły .gy* są te same co w aplikacji vault (src/Index.html);
-   pierwsza część daje im zmienne i klasy, których ta aplikacja nie ma. Kolory wykresu celowo takie same w obu aplikacjach. */
-.gy { --panel: var(--card); --soft: var(--line); --accent: #1f5f55; --mono: ui-monospace, "SF Mono", Consolas, monospace; --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --green: var(--ok); }
-:root[data-theme="dark"] .gy { --accent: #6fc2b2; }
-.gy .card { padding: 0; margin: 0; overflow: hidden; }
-.gy .card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-.gy .card-h h2 { margin: 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.gy .note { padding: 10px 12px; border-radius: 8px; font-size: 14px; background: var(--warn-bg); color: var(--warn); }
-.gy .tablewrap { overflow-x: auto; } .gy table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.gy th, .gy td { padding: 6px 12px; border-top: 1px solid var(--line); text-align: left; white-space: nowrap; } .gy th { color: var(--muted); font-weight: 600; }
-.gy .num { text-align: right; } .gy .mono { font-variant-numeric: tabular-nums; }
+/* Osobiste › BIO i Treningi: sen i kroki, postęp w ćwiczeniach. Reguły .gy* są te same co w aplikacji vault (src/Index.html).
+   Zmienne i karty daje style.css. Kolory wykresu celowo takie same w obu aplikacjach. */
+.gy .card { margin: 0; } .gy .note { padding: 10px 12px; border-radius: 8px; font-size: 14px; background: var(--amber-soft); color: var(--amber); }
+.gy th, .gy td { white-space: nowrap; } .gy .num { text-align: right; }
 .gy{--gy-r:#257de0;--gy-1:#184f95;--gy-2:#2a78d6;--gy-3:#86b6ef;--gy-w:#d97706;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:18px;align-items:start}@media (prefers-color-scheme:dark){:root:not([data-theme]) .gy{--gy-r:#338ced;--gy-1:#256abf;--gy-2:#5598e7;--gy-3:#b7d3f6;--gy-w:#f0a53a}}:root[data-theme="dark"] .gy{--gy-r:#338ced;--gy-1:#256abf;--gy-2:#5598e7;--gy-3:#b7d3f6;--gy-w:#f0a53a}
 .gy-w{position:relative;padding:14px 16px 6px}.gy-c{touch-action:pan-y;cursor:crosshair}.gy-svg{display:block}.gy-t{font:600 12px var(--sans);fill:var(--ink)}.gy-t .lc-t{font-weight:400}.gy-br{fill:var(--gy-r)}.gy-bs1{fill:var(--gy-1)}.gy-bs2{fill:var(--gy-2)}.gy-bs3{fill:var(--gy-3)}.gy-n{fill:var(--panel);stroke:var(--gy-w);stroke-width:1.5}.gy-nt{font:600 9px var(--sans);fill:var(--ink)}.gy-b0{fill:var(--muted)}.gy-svg .cut{opacity:.35}.gy-ln{fill:none;stroke:var(--gy-r);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.gy-d{fill:var(--gy-r);stroke:var(--panel);stroke-width:2}.gy-a{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 4}.gy-x{stroke:var(--muted);stroke-width:1}
 .gy-k{display:inline-block;width:12px;height:3px!important;border-radius:2px;margin-right:6px;vertical-align:middle}.gy-k.r{background:var(--gy-r)}.gy-k.w{box-sizing:border-box;width:11px;height:11px!important;border:1.5px solid var(--gy-w);border-radius:50%}.gy-k.s1,.gy-k.s2,.gy-k.s3{height:10px!important;width:10px}.gy-k.s1{background:var(--gy-1)}.gy-k.s2{background:var(--gy-2)}.gy-k.s3{background:var(--gy-3)}.gy-tip{position:absolute;top:30px;margin-left:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.14);padding:9px 11px;font-size:12.5px;line-height:1.6;pointer-events:none;white-space:nowrap;color:var(--muted)}.gy-tip b,.gy-tip strong{color:var(--ink)}.gy-tip small{display:block;white-space:normal;max-width:190px}.gy .lc-leg{white-space:nowrap;gap:12px}.gy-tab{border-top:1px solid var(--line)}.gy-tab summary{padding:11px 16px;cursor:pointer}.gy-tab p{margin:0;padding:8px 16px 12px;font-size:12.5px}
