@@ -140,7 +140,7 @@ class VirtualGoogle:
     # ───────── instalacja ─────────
     def install(self, mp) -> "VirtualGoogle":
         from app.services import google
-        for name in ("sheet_values", "sheet_links", "sheet_update", "sheet_insert_row", "sheet_gid", "sheet_copy_formulas",
+        for name in ("sheet_values", "sheet_links", "sheet_update", "sheet_insert_row", "sheet_insert_col", "sheet_gid", "sheet_copy_formulas",
                      "sheet_titles", "drive_list", "drive_folder", "drive_upload", "drive_trash", "drive_update", "drive_newest",
                      "drive_text", "drive_bytes", "drive_children", "drive_move"):
             mp.setattr(google, name, getattr(self, name))
@@ -276,6 +276,11 @@ class VirtualGoogle:
             for cell in row:
                 if cell["k"] == "formula":
                     cell["f"] = re.sub(r"\b([A-Z]{1,2})(\d+)\b", lambda m: m.group(1) + str(int(m.group(2)) + 1) if int(m.group(2)) > index0 else m.group(0), cell["f"])
+
+    def sheet_insert_col(self, sid: str, gid: int, index0: int, inherit_before: bool = True) -> None:
+        for row in self._tab_by_gid(sid, gid).rows:
+            if len(row) > index0:
+                row.insert(index0, {"k": "text", "v": ""})
 
     def sheet_copy_formulas(self, sid: str, gid: int, src_row: int, dst_row: int, col1: int, col2: int, paste: str = "PASTE_FORMULA") -> None:
         if paste == "PASTE_FORMAT":

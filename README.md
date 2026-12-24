@@ -32,6 +32,12 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 - **Osobiste: BIO i Treningi** (`/osobiste?tab=bio`, `/osobiste?tab=treningi`, `app/services/trening.py` — port `src/Trening.gs`, rysuje `app/static/zdrowie.js`):
   BIO = sen z fazami, kroki, czas treningów i masa ciała, Treningi = lista ćwiczeń według partii z postępem i wykresem wybranego ćwiczenia; dane z zakładek BIO i Treningi
   w vault-osobiste (tylko odczyt). Zmiana liczenia albo wyglądu = w obu repo naraz (scenariusz `bio_treningi` w atrapie).
+- **Zegarek → BIO i Treningi** (`app/services/health_sync.py`): codziennie o 7:00 i 21:00 (i po starcie, gdy przebieg przepadł)
+  czyta pliki CSV z folderu „Health Sync” na Dysku. BIO: wiersz szukany po dacie, 3 ostatnie dni są poprawiane, w starszych
+  uzupełniane tylko puste komórki; „Masa ciała (kg)” i własne uwagi zostają. Treningi: tylko bieżnia i rower („Kardio: …”), siłę
+  dopisuje zadanie Claude z dziennika. Po udanym zapisie pliki starsze niż 5 dni i zastąpione pliki zbiorcze przechodzą do
+  `Health Sync/archiwum/RRRR-MM` (nic nie jest kasowane). Ręcznie i podgląd: `python -m app.cli health-sync --dry-run`.
+  Stan ostatniego przebiegu: `data/health_sync.json`, błąd widać na stronach BIO i Treningi.
 - **Przeglądy** (`/dom/przeglad`, `/firma/przeglad`, `/osobiste/przeglad`, `app/services/overview.py` — port `domApi`,
   `firmaOverviewApi`, `osobisteApi`): kafelki i listy jak „📊 Przegląd” w aplikacji vault. **Uprawnienia** (`/samolot/uprawnienia`,
   `/firma/uprawnienia`): Dokumenty z obszarem samolot / firma. **Pulpit › Karty**: ukrywanie kart (w tej przeglądarce);
