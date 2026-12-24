@@ -62,7 +62,7 @@ nav a.on, .chips.cats .chip.on, nav a.on:hover, .chips.cats .chip.on:hover { bac
 .chips.cats .chip { border: 0; border-radius: 6px; padding: 5px 11px; background: none; }
 .sp, .spacer { flex: 1; }
 .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
-.toolbar form { margin: 0; }
+.toolbar form, .toolbar .chips { margin: 0; }
 .toolbar select, .toolbar input { width: auto; font-size: 14px; background: var(--panel); }
 .toolbar .search, .toolbar .search input { flex: 1; min-width: 200px; }
 form.search { display: flex; gap: 10px; }
@@ -238,10 +238,10 @@ dialog form { padding: 20px; } dialog h3 { font-size: 17px; margin-bottom: 14px;
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } .pair + .pair { margin-top: 12px; }
 .pair .k { font-size: 12.5px; color: var(--muted); margin-bottom: 3px; } .pair .v { font: 500 20px/1.25 var(--sans); } .pair .d { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
 .crypto-line { display: flex; gap: 20px; flex-wrap: wrap; font-size: 12.5px; margin: -4px 2px 16px; }
-.cashbox { margin-top: 12px; } .cashbox summary, .addbox summary { display: inline-flex; border-top: 1px solid var(--line); } .cashbox summary::before, .addbox summary::before { content: none !important; }
-.addbox { margin-bottom: 12px; } .addbox summary { padding: 7px 12px; font-size: 14px; } .addbox summary.primary { color: var(--accent-ink); border-color: var(--accent); }
+.cashbox { margin-top: 12px; } .cashbox summary { display: inline-flex; border-top: 1px solid var(--line); } .cashbox summary::before { content: none !important; }
+.addbox[open] { margin-bottom: 12px; } .addbox summary { display: none; }  /* otwiera go przycisk w .toolbar */
 .addform { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-items: end; }
-.addbox .addform { padding: 16px; margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); } .cashbox .addform { padding-top: 12px; grid-template-columns: 1fr 1fr; }
+.addbox .addform { padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); } .cashbox .addform { padding-top: 12px; grid-template-columns: 1fr 1fr; }
 .addform .chk, .addform .actions, .addform h3 { grid-column: 1 / -1; } .addform button { justify-self: start; } dialog .addform { grid-template-columns: 1fr 1fr; } #quote-out:empty { display: none; }
 table.open tr.gsep th { font: 600 13px var(--sans); color: var(--ink); background: var(--soft); padding: 9px 12px; border-top: 2px solid var(--line); } table.open tr.gsep .n { margin-left: 8px; font-weight: 500; color: var(--muted); }
 table.open tr.lot td { background: var(--soft); font-size: 13px; } table.open td.lotc { padding-left: 38px; } .nm { font-weight: 600; cursor: pointer; } .tk { font-size: 12.5px; color: var(--muted); }

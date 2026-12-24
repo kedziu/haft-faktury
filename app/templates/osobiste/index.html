@@ -2,11 +2,10 @@
 {% from "_macros.html" import tag, files, chipf, days, refresh, search, chip %}
 {% block title %}Osobiste{% endblock %}
 {% block content %}
-{# podsekcje Zdrowia: te same co SUB_TABS w aplikacji Apps Script #}
-{% if tab in ('zdrowie', 'bio', 'treningi') %}<div class="chips">{% for k, label in [('zdrowie', 'Badania'), ('bio', 'BIO'), ('treningi', 'Treningi')] %}{{ chip('/osobiste?tab=' ~ k, label, tab == k) }}{% endfor %}</div>{% endif %}
+{# podsekcje Zdrowia, w jednym rzędzie z przyciskami: te same co SUB_TABS w aplikacji Apps Script #}
 {% set keys = (items | map(attribute='category') if tab == 'zdrowie' else docs | map(attribute='area')) | select | unique | sort %}
-{% if tab in ('zdrowie', 'dokumenty') and keys %}<div class="chips">{{ chipf(keys) }}</div>{% endif %}
-<div class="toolbar">{% if tab in ('zdrowie', 'dokumenty') %}{{ search('#rows', 'Szukaj w ' ~ ('Badaniach' if tab == 'zdrowie' else 'Dokumentach') ~ '…') }}{% else %}<span class="sp"></span>{% endif %}
+<div class="toolbar">{% if tab in ('zdrowie', 'bio', 'treningi') %}<div class="chips">{% for k, label in [('zdrowie', 'Badania'), ('bio', 'BIO'), ('treningi', 'Treningi')] %}{{ chip('/osobiste?tab=' ~ k, label, tab == k) }}{% endfor %}</div>{% endif %}
+  {% if tab in ('zdrowie', 'dokumenty') %}{% if keys %}<div class="chips">{{ chipf(keys) }}</div>{% endif %}{{ search('#rows', 'Szukaj w ' ~ ('Badaniach' if tab == 'zdrowie' else 'Dokumentach') ~ '…') }}{% else %}<span class="sp"></span>{% endif %}
   {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("osobiste:" ~ tab) }}{% if tab in ('zdrowie', 'dokumenty') %}<a class="btn primary" href="/dodaj?tab={{ 'Zdrowie' if tab == 'zdrowie' else 'Dokumenty' }}">+ Dodaj</a>{% endif %}</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 

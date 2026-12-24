@@ -3,8 +3,7 @@
 {% block title %}Dom{% endblock %}
 {% block content %}
 {% set keys = (items | map(attribute='prop') if tab == 'rachunki' else items | map(attribute='area') if tab == 'umowy' else []) | select | unique | sort %}
-{% if keys %}<div class="chips">{{ chipf(keys) }}</div>{% endif %}
-<div class="toolbar">{% if tab == 'liczniki' %}<span class="sp"></span>{% else %}{{ search('#rows', 'Szukaj w ' ~ {'rachunki': 'Rachunkach', 'umowy': 'Umowach i polisach', 'auto': 'Auto', 'todo': 'To-Do', 'tobuy': 'To-Buy'}[tab] ~ '…') }}{% endif %}
+<div class="toolbar">{% if keys %}<div class="chips">{{ chipf(keys) }}</div>{% endif %}{% if tab == 'liczniki' %}<span class="sp"></span>{% else %}{{ search('#rows', 'Szukaj w ' ~ {'rachunki': 'Rachunkach', 'umowy': 'Umowach i polisach', 'auto': 'Auto', 'todo': 'To-Do', 'tobuy': 'To-Buy'}[tab] ~ '…') }}{% endif %}
   {% if tab in ('todo', 'tobuy') %}<form method="get"><input type="hidden" name="tab" value="{{ tab }}"><select name="show" aria-label="Pokaż" onchange="this.form.submit()"><option value="active" {{ 'selected' if show == 'active' }}>Aktywne</option><option value="done" {{ 'selected' if show == 'done' }}>{{ 'Kupione' if tab == 'tobuy' else 'Zrobione' }}</option><option value="all" {{ 'selected' if show == 'all' }}>Wszystkie</option></select></form>{% endif %}
   {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("dom:" ~ tab) }}{% if tab in ('rachunki', 'umowy', 'auto') %}<a class="btn primary" href="/dodaj?tab={{ {'rachunki': 'Rachunki', 'umowy': 'Umowy i polisy', 'auto': 'Auto'}[tab] | urlencode }}">+ Dodaj</a>{% endif %}</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
