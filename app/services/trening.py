@@ -48,21 +48,23 @@ def _at(row: list, i: int) -> str:
 
 
 def bio(rows: list[list]) -> list[dict]:
-    """Zakładka „BIO” → [{date, sleepMin, deep, rem, light, steps, train, weight, cut}]; date = dzień obudzenia, light = reszta snu (None bez faz),
-    train = minuty treningu z zegarka, weight = masa ciała w kg (wpisywana ręcznie)."""
+    """Zakładka „BIO” → [{date, sleepMin, deep, rem, light, awake, awakeN, steps, kcal, train, weight, cut}]; date = dzień obudzenia, light = reszta snu (None bez faz),
+    awake = minuty wybudzeń (poza snem razem; „23” albo „0:23”), awakeN = ich liczba (0 = noc bez wybudzeń), kcal = aktywne kalorie, train = minuty treningu z zegarka, weight = masa ciała w kg (wpisywana ręcznie)."""
     head = [str(h).strip().lower() for h in (rows[0] if rows else [])]
 
     def col(name: str) -> int:
         return next((i for i, h in enumerate(head) if h.startswith(name)), -1)
-    c_date, c_sleep, c_deep, c_rem, c_steps, c_train, c_weight, c_note = (
-        col(n) for n in ("data", "sen razem", "sen głęboki", "sen rem", "kroki", "trening: czas", "masa ciała", "uwagi"))
+    c_date, c_sleep, c_deep, c_rem, c_awake, c_awake_n, c_steps, c_kcal, c_train, c_weight, c_note = (
+        col(n) for n in ("data", "sen razem", "sen głęboki", "sen rem", "wybudzenia (min", "wybudzenia (liczba", "kroki", "aktywne kalorie", "trening: czas", "masa ciała", "uwagi"))
     out = []
     for r in rows[1:] if c_date >= 0 else []:
         day, sleep, deep, rem = parse_date(_at(r, c_date)), _min(_at(r, c_sleep)), _min(_at(r, c_deep)), _min(_at(r, c_rem))
+        awake = _num(_at(r, c_awake))
         if day:
             out.append({"date": day, "sleepMin": sleep, "deep": deep, "rem": rem,
                         "light": None if None in (sleep, deep, rem) or deep + rem > sleep else sleep - deep - rem,
-                        "steps": _num(_at(r, c_steps)), "train": _min(_at(r, c_train)), "weight": _num(_at(r, c_weight)),
+                        "awake": _min(_at(r, c_awake)) if awake is None else awake, "awakeN": _num(_at(r, c_awake_n)), "steps": _num(_at(r, c_steps)),
+                        "kcal": _num(_at(r, c_kcal)), "train": _min(_at(r, c_train)), "weight": _num(_at(r, c_weight)),
                         "cut": sleep is not None and (sleep < CUT_SLEEP_MIN or "ucięt" in _at(r, c_note).lower())})
     return out
 
@@ -76,7 +78,7 @@ def days(rows: list[dict], today: date) -> list[dict]:
     if not by:
         return []
     start = max(min(by), today - timedelta(days=WINDOW - 1))
-    empty = {"sleepMin": None, "deep": None, "rem": None, "light": None, "steps": None, "train": None, "weight": None, "cut": False}
+    empty = {"sleepMin": None, "deep": None, "rem": None, "light": None, "awake": None, "awakeN": None, "steps": None, "kcal": None, "train": None, "weight": None, "cut": False}
     every = (start + timedelta(days=i) for i in range((today - start).days + 1))
     return [{**by.get(d, empty), "date": d.isoformat()} for d in every]
 
