@@ -56,7 +56,7 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
 
 ## Wygląd (wspólny z aplikacją vault)
 
-`app/static/style.css` ma te same zmienne kolorów, krój (IBM Plex, pliki w `app/static/fonts/`, licencja OFL) i wielkości co `src/Index.html` w google-vault; zasady są w jego `CLAUDE.md`, sekcja „Wygląd”. Zmiana wyglądu = w obu repo naraz. Strona nadpisuje w szablonie bloki `h1`, `sub` i `content`; sekcje (chipy) rysuje `base.html`, wspólne elementy (`search`, `refresh`, `days`, `tag`, `files`) są w `_macros.html`. Szeroka tabela zawsze w `<div class="tablewrap">` (pilnuje tego `tests/test_style.py`). Kwoty na stronach mają przecinek (filtry `pln`, `amt`), PDF faktury zostaje przy kropce (`money`).
+`app/static/style.css` ma te same zmienne kolorów, krój (systemowy) i wielkości co `src/Index.html` w google-vault; zasady są w jego `CLAUDE.md`, sekcja „Wygląd”. Zmiana wyglądu = w obu repo naraz. Strona nadpisuje w szablonie bloki `h1`, `sub` i `content`; pasek sekcji pod menu rysuje `base.html`, wspólne elementy (`search`, `refresh`, `days`, `tag`, `files`) są w `_macros.html`. Szeroka tabela zawsze w `<div class="tablewrap">` (pilnuje tego `tests/test_style.py`). Kwoty na stronach mają przecinek (filtry `pln`, `amt`), PDF faktury zostaje przy kropce (`money`).
 
 ## Testy weryfikacyjne (wspólne z aplikacją vault)
 

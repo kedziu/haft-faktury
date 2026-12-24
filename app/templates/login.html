@@ -9,7 +9,7 @@
 </head>
 <body class="center">
 <form method="post" action="/login" class="card login">
-  <span class="brand"><i></i>Vault <small>kontener</small></span>
+  <span class="brand">Haft · Faktury</span>
   <h1>Logowanie</h1>
   {% if not configured %}<div class="flash bad">Hasło nie jest skonfigurowane (INVOICE_ADMIN_PASSWORD_HASH w .env).</div>{% endif %}
   {% if error %}<div class="flash bad">{{ error }}</div>{% endif %}

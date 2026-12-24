@@ -43,15 +43,15 @@ def test_page_has_file_button(logged_in, monkeypatch):
     _fake(monkeypatch, "2030-01-01")
     html = logged_in.get("/osobiste").text
     assert 'class="fbtn"' in html and "PDF</a>" in html
-    assert 'class="tag"' in html and "--h:" in html
+    assert 'class="tag t0"' in html
 
 
 def test_tag_colors_distinct_for_areas():
-    from app.templating import _taghue
-    assert len({_taghue(a) for a in ("osobiste", "firma", "samolot", "dom")}) == 4
-    assert _taghue("Samolot") == _taghue("samolot")
+    from app.templating import _tagcls
+    assert len({_tagcls(a) for a in ("osobiste", "firma", "samolot", "dom")}) == 4
+    assert _tagcls("Samolot") == _tagcls("samolot")
     # te same kolory co tag() w aplikacji Apps Script (wartości policzone tam)
-    assert (_taghue("OPŁACONE"), _taghue("inne"), _taghue("kaszubska-25"), _taghue("Łódź")) == ("--h:140", "--h:0;--s:0%", "--h:255", "--h:121")
+    assert (_tagcls("OPŁACONE"), _tagcls("inne"), _tagcls("kaszubska-25"), _tagcls("Łódź")) == ("tok", "t7", "t3", "t3")
 
 
 def test_page_has_filter_chips(logged_in, monkeypatch):
