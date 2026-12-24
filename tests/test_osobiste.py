@@ -10,7 +10,7 @@ def _fake(monkeypatch, exp):
                          ["2021-09-13", "lab", "B", "b.pdf"], ["2020-11-02", "lab", "A", "a.pdf"]]}
     forms = {"Dokumenty": [shown["Dokumenty"][0], ["osobiste", "Paszport", exp, "=D2-TODAY()", '=HYPERLINK("https://drive.google.com/file/d/ABC/view";"pasz.pdf")']],
              "Zdrowie": shown["Zdrowie"]}
-    monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown[r.split("!")[0]])
+    monkeypatch.setattr(osobiste.google, "sheet_values", lambda s, r, formatted=True: shown.get(r.split("!")[0], []))
     monkeypatch.setattr(osobiste.google, "sheet_links", lambda s, r: forms[r.split("!")[0]])
     osobiste._cache.clear()
 

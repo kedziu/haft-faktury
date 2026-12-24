@@ -42,7 +42,7 @@ def has(items, sub: str) -> bool:
 
 
 def test_fixture_version():
-    assert VirtualGoogle().fx["wersja"] == 2 and S["wersja"] == 2 and VirtualGoogle().today == TODAY.isoformat()
+    assert VirtualGoogle().fx["wersja"] == 3 and S["wersja"] == 3 and VirtualGoogle().today == TODAY.isoformat()
 
 
 # ───────────────────────────── Firma: podatki do zapłaty ─────────────────────────────
@@ -271,3 +271,16 @@ def test_wskazniki_json_ma_ksztalt_czytany_przez_apps_script(vg, wdb):  # noqa: 
     assert good and all(set(p) >= set(ok_panel) for p in good)
     assert all(isinstance(p["state"], list) and all(isinstance(x, str) for x in p["state"]) for p in good)
     assert all(isinstance(v, str) for p in good for s in p["series"] for v in s["ch"].values() if v is not None)
+
+
+# ───────────────────────────── Zdrowie: gotowość i trening (BIO + Treningi) ─────────────────────────────
+
+def test_gotowosc_i_trening(vg):
+    from app.services import trening
+    r, e = trening.load(today=TODAY), S["gotowosc"]
+    assert (r["late"], r["ready"]["date"], r["ready"]["score"], r["ready"]["level"]) == (e["late"], e["data"], e["wynik"], e["poziom"])
+    assert {p["key"]: p["pts"] for p in r["ready"]["parts"]} == e["punkty"]
+    for key, want in (("score", "wyniki"), ("volume", "objetosc"), ("cardio", "kardio")):
+        assert {d["date"]: d[key] for d in r["days"]} == e[want], key
+    assert [d["date"] for d in r["days"] if d["cut"]] == e["uciete"]
+    assert next(d for d in r["days"] if d["date"] == "2026-12-09")["groups"] == e["grupy_2026-12-09"]
