@@ -84,6 +84,7 @@ app/
   templates/         widoki HTML + pdf/invoice.html
 alembic/             migracje bazy
 deploy/              systemd + skrypt instalacji
+android/             aplikacja na telefon (Kotlin, WebView); budowanie: android/README.md
 tests/               pytest
 ```
 
