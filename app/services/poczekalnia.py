@@ -9,7 +9,8 @@ Kontener zatwierdza (jak `pczApproveApi` w Apps Script):
 - typy z plikiem (rachunek, umowa, auto, faktura-firmowa, zdrowie, dokument, crs, ubezpieczenie) i podatki (same kwoty)
   przez silnik „＋ Dodaj” (`vault_write`: plan → upload → wiersz → weryfikacja); notatka `<baza>.md` trafia obok zapisanego PDF,
 - przelew: PDF potwierdzenia przelewu ZUS/PIT/VAT → kolumna „Plik ZUS/PIT/VAT” w Podatkach (`vault_write.tax_proof_commit`),
-- licznik (`liczniki.add`).
+- licznik (`liczniki.add`),
+- trening: zakładka Treningi, tylko puste komórki (`trening_write`); kolumnę dla nowego ćwiczenia wybiera się na karcie.
 - lot: formularz „＋ Dodaj → ✈ Lot” z wartościami od agenta (braki do uzupełnienia), zapis przez `flight_write`.
 Faktury wystawione nadal zatwierdza się w aplikacji vault; odrzucić można każdy zestaw.
 """
@@ -32,14 +33,15 @@ FOLDER_MIME = "application/vnd.google-apps.folder"
 LISTS = {"to-do": ("To-Do", "task", "To-Do"), "to-buy": ("To-Buy", "item", "To-Buy")}
 LABELS = {"rachunek": "Rachunek", "umowa": "Umowa / polisa", "auto": "Auto", "faktura-wystawiona": "Faktura wystawiona",
           "faktura-firmowa": "Faktura kosztowa firmy", "podatki": "Podatki", "przelew": "Potwierdzenie przelewu",
-          "licznik": "Licznik", "zdrowie": "Zdrowie",
+          "licznik": "Licznik", "trening": "Trening", "zdrowie": "Zdrowie",
           "dokument": "Dokument", "crs": "CRS", "ubezpieczenie": "Ubezpieczenie", "lot": "Lot",
           "to-do": "To-Do", "to-buy": "To-Buy", "sp-aox": "SP-AOX", "certyfikat": "Dokument", "uprawnienie": "Dokument",
           "licencja": "Dokument"}
 ALIASES = {"liczniki": "licznik", "odczyt": "licznik", "zuzycie": "licznik", "flight": "lot", "loty": "lot", "todo": "to-do",
            "tobuy": "to-buy", "faktura-kosztowa": "rachunek", "rachunki": "rachunek", "polisa": "umowa", "umowy": "umowa",
            "podatek": "podatki", "faktura-kosztowa-firma": "faktura-firmowa", "faktura-firmy": "faktura-firmowa",
-           "przelewy": "przelew", "potwierdzenie": "przelew", "potwierdzenie-przelewu": "przelew"}
+           "przelewy": "przelew", "potwierdzenie": "przelew", "potwierdzenie-przelewu": "przelew",
+           "treningi": "trening", "silownia": "trening", "siłownia": "trening"}
 WITH_FILES = {"rachunek", "umowa", "auto", "faktura-wystawiona", "faktura-firmowa", "przelew", "zdrowie", "dokument", "crs",
               "ubezpieczenie", "sp-aox", "certyfikat", "uprawnienie", "licencja"}
 # typy zapisywane przez silnik „＋ Dodaj”: typ → (zakładka, pola JSON, wymagane) — jak PCZ.TYPES (kind tab) w Apps Script
@@ -82,6 +84,7 @@ class Item:
     note: str = ""
     file_names: list = field(default_factory=list)
     amount: str = ""
+    trening: dict | None = None   # plan treningu (trening_write.plan): co trafi do której kolumny
     lot: bool = False   # lot: zatwierdzenie w formularzu Dodaj → ✈ Lot
 
 
@@ -140,9 +143,12 @@ def _prop_from_recipient(odbiorca: str) -> str:
 
 def validate(doc: dict, base: str) -> tuple[str, dict, list[str], list[str]]:
     """(typ, wartości, nazwy załączników, błędy) dla typów zapisywanych tutaj poza listami (jak pczValidate_)."""
-    from . import vault_write
+    from . import trening_write, vault_write
     typ = type_key(doc.get("typ"))
     errors: list[str] = []
+    if typ == "trening":
+        v, errors = trening_write.clean(doc)
+        return typ, v, [], errors
     if typ == "licznik":
         return typ, {k: _s(doc.get(k)) for k in LICZNIK_KEYS}, [], errors
     if typ == "przelew":
@@ -245,6 +251,8 @@ def summary(typ: str, v: dict) -> tuple[str, str, str]:
     if typ in ("umowa", "auto", "dokument"):
         name = g("nazwa") if typ == "dokument" else g("dokument")
         return j(name, g("obiekt")), "ważne do " + g("wazneDo") if g("wazneDo") else "", ""
+    if typ == "trening":
+        return "Trening " + g("data"), "", ""
     if typ == "licznik":
         return (j(g("medium"), g("obiekt")), j(f"{g('od')} – {g('do')}" if g("od") and g("do") else "",
                 (g("zuzycie") + " " + g("jednostka")).strip() if g("zuzycie") else "", g("faktura")), "")
@@ -398,7 +406,7 @@ def _item(f: dict, names: dict) -> Item:
             it.warnings.append("Brak pliku: " + ", ".join(missing))
         it.warnings.append(AS_ONLY[typ])
         return it
-    from . import liczniki, vault_write
+    from . import liczniki, trening_write, vault_write
     typ, v, files, errs = validate(doc, base)
     it.title, it.meta, it.amount = summary(typ, v)
     it.title = it.title or base
@@ -422,6 +430,10 @@ def _item(f: dict, names: dict) -> Item:
         return it
     if typ == "licznik":
         p = liczniki.plan(v, fresh=False)
+        it.errors, it.warnings, it.row = p["errors"], p["warnings"], p["row"]
+        return it
+    if typ == "trening":
+        p = it.trening = trening_write.plan(v, fresh=False)
         it.errors, it.warnings, it.row = p["errors"], p["warnings"], p["row"]
         return it
     if typ == "przelew":
@@ -529,7 +541,8 @@ def _move(folder: str, sub: str, group: list[dict]) -> None:
         google.drive_move(f["id"], dest, folder)
 
 
-def approve(item_id: str) -> dict:
+def approve(item_id: str, choices: list[str] | None = None) -> dict:
+    """Zapis zestawu, potem `przetworzone`. choices = kolumny wybrane na karcie treningu (wg kolejności ćwiczeń)."""
     folder, j, group = _set(item_id)
     doc, errs = parse(google.drive_text(j["id"], j.get("mimeType", "")))
     if errs:
@@ -543,22 +556,24 @@ def approve(item_id: str) -> dict:
         res = add_to_list(typ, v)
     elif typ == "lot":
         raise ValueError("Lot zatwierdzasz w „＋ Dodaj → ✈ Lot” (tam można uzupełnić braki).")
-    elif typ in TAB_TYPES or typ in ("licznik", "przelew"):
-        res = _approve_other(doc, j, group)
+    elif typ in TAB_TYPES or typ in ("licznik", "przelew", "trening"):
+        res = _approve_other(doc, j, group, choices)
     else:
         raise ValueError(AS_ONLY.get(typ) or f"Nieznany typ „{_s(doc.get('typ'))}”")
     _move(folder, DONE, group)
     return res
 
 
-def _approve_other(doc: dict, j: dict, group: list[dict]) -> dict:
-    from . import liczniki, vault_write
+def _approve_other(doc: dict, j: dict, group: list[dict], choices: list[str] | None = None) -> dict:
+    from . import liczniki, trening_write, vault_write
     base = base_name(j["name"])
     typ, v, files, errs = validate(doc, base)
     if errs:
         raise ValueError(errs[0])
     if typ == "licznik":
         return liczniki.add(v)
+    if typ == "trening":
+        return trening_write.commit(v, choices)
     by_name = {f["name"]: f for f in group}
     missing = [n for n in files if n not in by_name]
     if missing:

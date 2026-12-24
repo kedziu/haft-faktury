@@ -4,6 +4,15 @@
 {% block h1 %}Pulpit{% endblock %}
 {% block sub %}Terminy, płatności i sprawy do załatwienia.{% endblock %}
 {% block content %}
+{% macro trn_card(i) %}{% set t = i.trening %}{% set fid = 'pcz-' ~ i.id %}<div class="trn">
+  {% for x in t.exercises + t.fields %}{% set ex = loop.index0 < t.exercises | length %}<div><span>{{ x.name }}</span><span class="x">{{ x.text }}</span>
+    {%- if ex and not i.errors and x.state in ('new', 'choose') %}<div class="w">{% if x.similar %}Podobna kolumna już jest. {% endif %}<label>Zapisz w:
+      <select name="kol" form="{{ fid }}" required>{% if x.similar %}<option value="">wybierz…</option>{% endif %}<option value="+">＋ nowa kolumna „{{ x.target }}”</option>
+        {% if x.similar %}<optgroup label="Podobne">{% for c in t.columns if c.h in x.similar %}<option value="{{ c.h }}" data-cur="{{ c.cur }}">{{ c.h }}</option>{% endfor %}</optgroup>{% endif %}
+        <optgroup label="{{ 'Pozostałe' if x.similar else 'Istniejące kolumny' }}">{% for c in t.columns if c.h not in x.similar %}<option value="{{ c.h }}" data-cur="{{ c.cur }}">{{ c.h }}</option>{% endfor %}</optgroup></select></label><div class="w c" hidden></div></div>
+    {%- else %}{% if ex and not i.errors %}<input type="hidden" name="kol" value="" form="{{ fid }}">{% endif %}
+      {%- if x.state == 'same' %}<div class="w">Już w arkuszu</div>{% elif x.state == 'conflict' %}<div class="w c">W arkuszu jest już „{{ x.current }}”. Zostaje bez zmian.</div>{% elif ex and x.target != x.name %}<div class="w">→ {{ x.target }}</div>{% endif %}{% endif %}</div>
+  {% endfor %}</div>{% endmacro %}
 {% macro err(k) %}{% if d.errors and d.errors.get(k) %}<p class="warn-note">Nie udało się wczytać: {{ d.errors[k] }}</p>{% endif %}{% endmacro %}
 <div class="toolbar"><span class="sp"></span><button id="dash-cards" type="button" aria-expanded="false" title="Które karty pokazywać">Karty</button><button id="dash-reset" type="button" title="Przywróć domyślny układ">Resetuj układ</button><a class="btn" href="/pulpit" title="Wczytaj ponownie">↻ Odśwież</a></div>
 <div id="dash-cfg" class="card" hidden><div class="card-h"><h2>Karty pulpitu</h2><span class="muted">ustawienie tej przeglądarki</span></div><div class="row pad" id="dash-cfg-list"></div></div>
@@ -13,14 +22,15 @@
 {% if d.pcz and d.pcz['items'] or (d.errors and d.errors.get('pcz')) %}
 <section class="card pan" data-k="pcz"><div class="card-h"><h2>Do zatwierdzenia</h2>{% if d.pcz %}<a href="{{ d.pcz.url }}" target="_blank" rel="noopener">{{ d.pcz['items']|length }} · folder ↗</a>{% else %}<span class="muted">błąd</span>{% endif %}</div>
   {% if d.errors and d.errors.get('pcz') %}<p class="warn-note">Nie udało się odczytać poczekalni: {{ d.errors['pcz'] }}</p>{% endif %}
-  {% if d.pcz %}{% for i in d.pcz['items'] %}<div class="ditem"><span class="dot {{ 'd-expired' if i.errors else 'd-soon' }}"></span>
+  {% if d.pcz %}{% for i in d.pcz['items'] %}<div class="ditem{{ ' trnp' if i.trening }}"><span class="dot {{ 'd-expired' if i.errors else 'd-soon' }}"></span>
     <div><div class="t">{{ i.title }}{% if i.label %} {{ tag(i.label) }}{% endif %}{% if i.prio == 'high' %} <span class="pill p-expired">pilne</span>{% endif %}</div>
       {% if i.meta %}<div class="m">{{ i.meta }}</div>{% endif %}
       {% if i.amount %}<div class="m"><b>{{ i.amount }}</b></div>{% endif %}
       {% if i.row and not i.errors %}<div class="m">→ wiersz {{ i.row }}{% if i.file_names %} · plik {{ i.file_names | join(', ') }}{% endif %}</div>{% endif %}
+      {% if i.trening %}{{ trn_card(i) }}{% endif %}
       {% if i.note %}<div class="m pcz-note">{{ i.note }}</div>{% endif %}
       {% for e in i.errors %}<div class="m loss">⚠ {{ e }}</div>{% endfor %}{% for w in i.warnings %}<div class="m">• {{ w }}</div>{% endfor %}</div>
-    <div class="r">{% if i.lot and not i.errors %}<a class="btn mini" href="/dodaj/lot?pcz={{ i.id }}">Uzupełnij i zatwierdź →</a>{% endif %}{% if i.here and not i.errors %}<form method="post" action="/pulpit/pcz" class="inline"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="action" value="ok"><button class="mini">Zatwierdź ✓</button></form>{% endif %}
+    <div class="r">{% if i.lot and not i.errors %}<a class="btn mini" href="/dodaj/lot?pcz={{ i.id }}">Uzupełnij i zatwierdź →</a>{% endif %}{% if i.here and not i.errors %}<form method="post" action="/pulpit/pcz" class="inline" id="pcz-{{ i.id }}"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="action" value="ok"><button class="mini">Zatwierdź ✓</button></form>{% endif %}
       <form method="post" action="/pulpit/pcz" class="inline" onsubmit="return confirm('Odrzucić? Pliki trafią do 00-inbox/odrzucone.')"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="action" value="no"><button class="mini">Odrzuć</button></form></div></div>
   {% endfor %}{% endif %}
 </section>

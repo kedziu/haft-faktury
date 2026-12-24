@@ -154,6 +154,13 @@ button.chipf { border: 0; cursor: pointer; } button.chipf.off { opacity: .45; te
 .ditem .t { font-weight: 500; } .ditem .m, td .m { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .ditem .r { font-size: 13.5px; display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 .pcz-note { white-space: pre-line; border-left: 3px solid var(--line); padding-left: 8px; margin-top: 4px; }
+/* trening z poczekalni: ćwiczenie | serie, pod spodem wybór kolumny; przyciski pod treścią */
+.trn { margin-top: 6px; font-size: 14px; }
+.trn > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; padding: 5px 0; border-top: 1px solid var(--line); }
+.trn span { overflow-wrap: anywhere; } .trn .x { font-family: var(--sans); }
+.trn .w { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); } .trn .w.c { color: var(--red); }
+.trn label { font-size: inherit; font-weight: 400; color: inherit; } .trn select { width: auto; align-self: flex-start; max-width: 100%; font-size: 14px; }
+.ditem.trnp { grid-template-columns: auto minmax(0, 1fr); align-items: start; } .ditem.trnp > .dot { margin-top: 7px; } .ditem.trnp .r { grid-column: 2; justify-content: flex-start; }
 .sub-h { font:600 12.5px var(--sans); color: var(--muted); padding: 12px 16px 4px; border-top: 1px solid var(--line); }
 details summary { cursor: pointer; padding: 10px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); list-style: none; }
 details summary::-webkit-details-marker { display: none; }

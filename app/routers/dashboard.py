@@ -37,12 +37,14 @@ def done(request: Request, tab: str = Form(...), row: int = Form(...), text: str
 
 
 @router.post("/pcz")
-def pcz(request: Request, id: str = Form(...), action: str = Form(...)):
-    """Poczekalnia: „Zatwierdź ✓” (To-Do / To-Buy) albo „Odrzuć” (każdy typ)."""
+def pcz(request: Request, id: str = Form(...), action: str = Form(...), kol: list[str] = Form([])):
+    """Poczekalnia: „Zatwierdź ✓” albo „Odrzuć” (każdy typ). kol = kolumny ćwiczeń wybrane na karcie treningu."""
     try:
         if action == "ok":
-            r = poczekalnia.approve(id)
-            flash(request, f"Dodano do {r['tab']} (wiersz {r['row']})")
+            r = poczekalnia.approve(id, kol)
+            skip = r.get("skipped") or []
+            flash(request, f"Dodano do {r['tab']} (wiersz {r['row']})"
+                  + (". Bez zmian, bo w arkuszu jest inny wpis: " + ", ".join(skip) if skip else ""))
         else:
             poczekalnia.reject(id)
             flash(request, "Odrzucono (pliki w 00-inbox/odrzucone)")

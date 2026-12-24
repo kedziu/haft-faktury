@@ -1,6 +1,6 @@
 {
  "opis": "Wspólna atrapa vault dla testów weryfikacyjnych obu aplikacji (google-vault: tests/verify.test.js, haft-faktury: tests/test_verify.py). Plik identyczny w obu repo — zmieniaj w obu naraz. Dane zmyślone.",
- "wersja": 3,
+ "wersja": 4,
  "today": "2026-12-20",
  "cell_format": "komórka: tekst | liczba | {date: RRRR-MM-DD} | {time: GG:MM} | {f: formuła, v: wartość, d: tekst wyświetlany} | {v, d}",
  "spreadsheets": {
@@ -48,6 +48,7 @@
   },
   "13lAg_GuDJ1JihevnGfZyenWDGw8R6Z85zvI9UOEen-M": {
    "name": "vault-osobiste",
+   "formats": {"Treningi": {"A": "date"}},
    "tabs": {
     "Zdrowie": [
      ["", "Data", "Kategoria", "Badanie", "Plik"],
@@ -323,6 +324,10 @@
    {"name": "crs_wgrywa-sie.json", "parent": "inbox", "ageMin": 1, "text": {"typ": "crs", "data": "2026-12-16", "numer": "CRS 23/2026"}},
    {"name": "sam-skan.pdf", "parent": "inbox", "bytes": "pdf"},
    {"name": "instrukcje-poczekalnia.md", "parent": "inbox", "text": "# Instrukcje\nnie jest zestawem"},
+   {"name": "trening_2026-12-19.json", "parent": "inbox", "text": {"typ": "trening", "data": "2026-12-19", "zmeczenie": 7, "komentarz": "Druga część", "cwiczenia": [{"cwiczenie": "klatka: wyciskanie płasko", "serie": "45x10/10/10, 50 kg x 6"}, {"cwiczenie": "Brzuch: Plank", "serie": "60/60 s"}, {"cwiczenie": "Plecy: Podciąganie", "serie": "+5x6/6"}, {"cwiczenie": "Nogi: Przysiad bułgarski", "serie": "12×10/10"}, {"cwiczenie": "Barki: Wznosy bokiem", "serie": "7.5x12/12"}, {"cwiczenie": "Kardio: Rower", "serie": "20 min"}]}},
+   {"name": "trening_2026-12-13.json", "parent": "inbox", "text": {"typ": "trening", "data": "2026-12-13", "cwiczenia": [{"cwiczenie": "Klatka: Pompki", "serie": "20/15"}, {"cwiczenie": "Klatka: Pompki", "serie": "12"}]}},
+   {"name": "trening_powtorka.json", "parent": "inbox", "text": {"typ": "trening", "data": "2026-12-16", "cwiczenia": [{"cwiczenie": "Plecy: Podciąganie", "serie": "8/7/6"}, {"cwiczenie": "Klatka: Pompki", "serie": "20/18/15"}]}},
+   {"name": "trening_zly.json", "parent": "inbox", "text": {"typ": "trening", "data": "2026-12-18", "cwiczenia": [{"cwiczenie": "Nogi: Przysiad", "serie": "3 serie po 10"}]}},
    {
     "name": "kontrahenci.json",
     "parent": "1JzBJnvVCMyCh0aYiD9htTHrlJZ6Yw73k",

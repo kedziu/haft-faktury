@@ -42,7 +42,7 @@ def has(items, sub: str) -> bool:
 
 
 def test_fixture_version():
-    assert VirtualGoogle().fx["wersja"] == 3 and S["wersja"] == 3 and VirtualGoogle().today == TODAY.isoformat()
+    assert VirtualGoogle().fx["wersja"] == 4 and S["wersja"] == 4 and VirtualGoogle().today == TODAY.isoformat()
 
 
 # ───────────────────────────── Firma: podatki do zapłaty ─────────────────────────────
@@ -125,6 +125,37 @@ def test_poczekalnia_zatwierdz(vg, e):
     for p in e.get("utworzone", []):
         assert p in vg.created, (p, vg.created)
     assert f"/00-inbox/{e['przeniesione_do']}/" in vg.file(e["plik"])["path"]
+
+
+def test_trening_plan(vg):
+    from app.services import poczekalnia as pcz
+    e = S["trening_poczekalnia"]["plan"]
+    it = next(i for i in pcz.scan()["items"] if i.base + ".json" == e["plik"])
+    assert it.here
+    ex, fields = it.trening["exercises"], it.trening["fields"]
+    assert {**{x["name"]: [x["state"], x["target"]] for x in ex}, **{f["name"]: [f["state"], ""] for f in fields}} == e["stany"]
+    for k, want in e["podobne"].items():
+        assert next(x for x in ex if x["name"] == k)["similar"] == want
+
+
+@pytest.mark.parametrize("c", S["trening_poczekalnia"]["zapis"], ids=range(len(S["trening_poczekalnia"]["zapis"])))
+def test_trening_zapis(vg, c):
+    from app.services import poczekalnia as pcz
+    t = vg.book("vault-osobiste").tabs["Treningi"]
+    fid, before = vg.file(c["plik"])["id"], json.dumps(t.rows)
+    if "blad" in c:
+        with pytest.raises(ValueError, match=c["blad"]):
+            pcz.approve(fid, c["wybory"])
+        assert json.dumps(t.rows) == before and "przetworzone" not in vg.file(c["plik"])["path"]
+        return
+    r = pcz.approve(fid, c["wybory"])
+    row = vg.display_row("vault-osobiste", "Treningi", c["wiersz"])
+    assert r["row"] == c["wiersz"] and r["skipped"] == c["pominiete"] and pick(row, c["komorki"]) == c["komorki"]
+    if "naglowki" in c:
+        assert [x["v"] for x in t.rows[0]] == c["naglowki"]
+    if "nastepny" in c:
+        assert vg.display_row("vault-osobiste", "Treningi", c["wiersz"] + 1)["Data"] == c["nastepny"]
+    assert "/przetworzone/" in vg.file(c["plik"])["path"]
 
 
 # ───────────────────────────── Dodaj z plikiem ─────────────────────────────

@@ -4,7 +4,8 @@ Dwa razy dziennie (SLOTS) i po starcie, gdy przebieg przepadł; ręcznie: `pytho
 - BIO: jeden wiersz = jeden dzień, szukany po dacie. Ostatnie RECENT_DAYS dni poprawiamy (pliki się spóźniają), w starszych
   tylko uzupełniamy puste komórki. Pustym nic nie zastępujemy, „Masa ciała (kg)” należy do właściciela, a w „Uwagach”
   podmieniamy wyłącznie zdania, które sami piszemy.
-- Treningi: tylko bieżnia i rower („Kardio: …”); siłę dopisuje zadanie z dziennika treningowego.
+- Treningi: tylko bieżnia i rower („Kardio: …”); siłę dopisuje zadanie z dziennika treningowego
+  albo trening zatwierdzony w poczekalni (`trening_write`).
 - Archiwum: po udanym zapisie pliki starsze niż KEEP_DAYS dni i zastąpione pliki zbiorcze idą do „Health Sync/archiwum/RRRR-MM”.
   Nic nie jest kasowane.
 Rodzaj pliku bierzemy z nazwy: „RHR” i „Heart rate” mają w dziennych plikach ten sam nagłówek.
@@ -398,7 +399,7 @@ class Sheet:
             self.head.insert(at, header)
             self.rows = [r[:at] + [""] + r[at:] for r in self.rows]
             return at
-        google.sheet_insert_col(SHEET_ID, self.gid, at, inherit_before=self.head[at - 1].lower().startswith("kardio:"))
+        google.sheet_insert_col(SHEET_ID, self.gid, at, inherit_before=":" in self.head[at - 1] or at >= len(self.head))
         self._put(0, at, [header])
         self.read()
         return at
