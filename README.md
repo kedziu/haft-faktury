@@ -99,6 +99,8 @@ uvicorn app.main:app --reload
 pytest
 ```
 
+Aplikacja na telefon: osobne repo kedziu/vault-android.
+
 ## Serwer (LXC 102 „invoice”, 192.168.123.102)
 
 Kod w `/opt/invoice`, usługa `invoice` (systemd), port 8000. Dane w `/opt/invoice/data` (baza, logo).
