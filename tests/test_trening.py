@@ -7,16 +7,19 @@ from app.services import google, osobiste, trening
 
 
 @pytest.mark.parametrize("text,want", [
-    ("45×10/10/8/6", (1530, 0)), ("20×8/7/5, 15×5", (475, 0)), ("2,5x10/10, 5×8", (90, 0)), ("5×30/30/30 s", (0, 0)),
-    ("45/45/45 s", (0, 0)), ("35 min", (0, 35)), ("25/10 min", (0, 35)), ("", (0, 0))])
+    ("45×10/10/8/6", (4, True, 1530, 0)), ("20×8/7/5, 15×5", (4, True, 475, 0)), ("2,5x10/10, 5×8", (3, True, 90, 0)),
+    ("12/10/8", (3, False, 0, 0)), ("12", (1, False, 0, 0)), ("+10×8/8, 6", (3, True, 160, 0)), ("5×30/30/30 s", (3, False, 0, 0)),
+    ("45/45/45 s", (3, False, 0, 0)), ("35 min", (0, False, 0, 35)), ("25/10 min", (0, False, 0, 35)), ("", (0, False, 0, 0))])
 def test_cell(text, want):
     assert trening.cell(text) == want
 
 
-def test_new_exercise_column_and_skipped_elbow():
-    rows = [["Data", "Zmęczenie", "Komentarz", "NOGI", "Przysiad", "RDL", "ŁOKIEĆ – REHABILITACJA", "Nadgarstek"],
-            ["2026-12-01", "4", "x", "", "", "50×10", "", "5×15"], ["2026-12-02", "", "", "", "", "", "", "5×15"], []]
-    assert trening.sessions(rows) == [{"date": date(2026, 12, 1), "groups": ["Nogi"], "volume": 500, "cardio": 0, "fatigue": 4}]
+def test_any_exercise_set_prefix_and_bodyweight():
+    rows = [["Data", "Zmęczenie", "Komentarz", "Nogi: RDL", "Rehabilitacja: Nadgarstek", "Plecy: Podciąganie", "Burpees"],
+            ["2026-12-01", "4", "x", "50×10", "5×15"], ["2026-12-02", "", "", "", "5×15"], ["2026-12-03", "", "", "", "", "8/7/6", "15"], []]
+    assert trening.sessions(rows) == [
+        {"date": date(2026, 12, 1), "groups": ["Nogi"], "sets": 1, "volume": 500, "cardio": 0, "fatigue": 4},
+        {"date": date(2026, 12, 3), "groups": ["Plecy", "Inne"], "sets": 4, "volume": None, "cardio": 0, "fatigue": None}]
 
 
 def test_stale_data_uses_last_night_and_31_day_window():
@@ -41,7 +44,7 @@ def _page(client, monkeypatch, gym):
 
 def test_page_shows_cards(logged_in, monkeypatch):
     today = date.today().isoformat()
-    tabs = {"BIO": [["Data", "Sen razem", "HRV (ms)"], [today, "7:30", "80"]], "Treningi": [["Data", "NOGI", "Przysiad"], [today, "", "50×10"]]}
+    tabs = {"BIO": [["Data", "Sen razem", "HRV (ms)"], [today, "7:30", "80"]], "Treningi": [["Data", "Nogi: Przysiad"], [today, "50×10"]]}
     html = _page(logged_in, monkeypatch, tabs.get)
     assert 'id="gymBox"' in html and '"volume": 500' in html
 

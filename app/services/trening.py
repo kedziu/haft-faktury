@@ -22,10 +22,10 @@ TRAIN_LOOKBACK = 3   # zmęczenie z ostatniego dnia treningowego, najwyżej sprz
 GOOD, FAIR = 80, 60
 MAX = {"sleep": 35, "rhr": 25, "hrv": 20, "fatigue": 10}   # razem 90; wynik to % punktów z dostępnych części
 META = ("data", "zmęczenie", "komentarz", "uwagi")
-SKIP_GROUP = "łokieć"   # rehabilitacji łokcia nie śledzimy (decyzja właściciela 2026-12-24)
+SKIP_GROUP = ("rehabilitacja", "łokieć")   # prefiks w nagłówku: rehabilitacja to nie obciążenie treningowe, a łokcia nie śledzimy (właściciel, 2026-12-24)
 
-_SETS = re.compile(r"(\d+(?:[.,]\d+)?)\s*[×x]\s*(\d+(?:\s*/\s*\d+)*)(\s*(?:s|min)(?![a-ząćęłńóśźż]))?", re.I)
-_MINS = re.compile(r"(\d+(?:[.,]\d+)?(?:\s*/\s*\d+(?:[.,]\d+)?)*)\s*min(?![a-ząćęłńóśźż])", re.I)
+_NUM = r"\d+(?:[.,]\d+)?"
+_ITEM = re.compile(rf"\+?(?:({_NUM})\s*(?:kg)?\s*[×x]\s*)?({_NUM}(?:\s*/\s*{_NUM})*)\s*(s|min)?", re.I)
 
 
 def _round(x: float) -> int:
@@ -66,42 +66,48 @@ def bio(rows: list[list]) -> list[dict]:
     return out
 
 
-def cell(text: str) -> tuple[float, float]:
-    """(objętość kg × powt., minuty kardio): „45×10/8, 50×6” → objętość, „35 min” → minuty, serie w sekundach → nic."""
-    def total(s: str) -> float:
-        return sum(float(v.strip().replace(",", ".")) for v in s.split("/"))
-    volume = sum(float(m[1].replace(",", ".")) * total(m[2]) for m in _SETS.finditer(text) if not m[3])
-    return volume, sum(total(m[1]) for m in _MINS.finditer(text))
+def cell(text: str) -> tuple[int, bool, float, float]:
+    """(serie, czy z ciężarem, objętość kg × powt., minuty kardio). Pozycje rozdziela „, ”: „45×10/8” ciężar × powtórzenia,
+    „+10×8” masa ciała z dociążeniem, „12/10/8” masa ciała, „45/45 s” serie na czas, „35 min” kardio."""
+    sets, load, volume, cardio = 0, False, 0.0, 0.0
+    for item in re.split(r"[,;]\s+", text):
+        m = _ITEM.fullmatch(item.strip())
+        if not m:
+            continue
+        reps, unit = [float(v.strip().replace(",", ".")) for v in m[2].split("/")], (m[3] or "").lower()
+        if unit == "min":
+            cardio += sum(reps)
+            continue
+        sets += len(reps)
+        if m[1] and not unit:
+            load, volume = True, volume + float(m[1].replace(",", ".")) * sum(reps)
+    return sets, load, volume, cardio
 
 
 def sessions(rows: list[list]) -> list[dict]:
-    """Zakładka „Treningi” → [{date, groups, volume, cardio, fatigue}]. Pusta kolumna z nagłówkiem WIELKIMI literami = nazwa grupy."""
+    """Zakładka „Treningi” → [{date, groups, sets, volume, cardio, fatigue}]; volume None = trening bez ciężarów.
+    Każda kolumna poza META to ćwiczenie „Kategoria: Nazwa”; zestaw ćwiczeń jest dowolny, nowa kolumna liczy się sama."""
     head = [str(h).strip() for h in (rows[0] if rows else [])]
     low = [h.lower() for h in head]
     if "data" not in low:
         return []
     c_date, c_fat = low.index("data"), low.index("zmęczenie") if "zmęczenie" in low else -1
-    cols, group = [], ""
-    for i, h in enumerate(head):
-        if not h or low[i] in META:
-            continue
-        if h == h.upper() and h != h.lower() and not any(_at(r, i) for r in rows[1:]):
-            group = h
-        elif not group.lower().startswith(SKIP_GROUP):
-            cols.append((i, group[0] + group[1:].lower() if group else "Inne"))
+    cols = [(i, h.split(":")[0].strip() if h.find(":") > 0 else "Inne") for i, h in enumerate(head)
+            if h and low[i] not in META and not low[i].startswith(SKIP_GROUP)]
     out = []
     for r in rows[1:]:
         day, fatigue = parse_date(_at(r, c_date)), _num(_at(r, c_fat))
-        groups, volume, cardio = [], 0.0, 0.0
+        groups, sets, load, volume, cardio = [], 0, False, 0.0, 0.0
         for i, g in cols:
             t = _at(r, i)
             if t:
-                v, c = cell(t)
-                volume, cardio = volume + v, cardio + c
+                n, w, v, c = cell(t)
+                sets, load, volume, cardio = sets + n, load or w, volume + v, cardio + c
                 if g not in groups:
                     groups.append(g)
         if day and (groups or fatigue is not None):
-            out.append({"date": day, "groups": groups, "volume": _round(volume), "cardio": _round(cardio), "fatigue": fatigue})
+            out.append({"date": day, "groups": groups, "sets": sets, "volume": None if sets and not load else _round(volume),
+                        "cardio": _round(cardio), "fatigue": fatigue})
     return out
 
 
@@ -169,7 +175,7 @@ def stats(days: list[dict], train: list[dict], today: date) -> dict | None:
         # dzień bez wiersza między pierwszym a ostatnim wpisem = wolny (0); poza tym zakresem nie wiadomo (None)
         none = 0 if trained and trained[0] <= d <= trained[-1] else None
         out.append({"date": d.isoformat(), "score": r["score"], "level": r["level"], "sleepMin": n.get("sleepMin"),
-                    "cut": n.get("cut", False), "hrv": n.get("hrv"), "rhr": n.get("rhr"), "volume": s["volume"] if s else none,
+                    "cut": n.get("cut", False), "hrv": n.get("hrv"), "rhr": n.get("rhr"), "sets": s["sets"] if s else none, "volume": s["volume"] if s else none,
                     "cardio": s["cardio"] if s else none, "groups": s["groups"] if s else []})
     last = max(nights) if nights else today
     return {"today": today.isoformat(), "from": start.isoformat(), "late": (today - last).days, "ready": ready(by, train, last), "days": out}
