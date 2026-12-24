@@ -27,13 +27,14 @@ function gymCard(d) {
 }
 const GYM_ROWS = [
   { k: 'score', t: 'Gotowość', u: '/100', kind: 'line', c: 'r', lo: 0, hi: 100, f: v => v },
+  { k: 'sets', t: 'Siła: serie', u: '', kind: 'bar', c: 't', f: v => lcNf(v, 0) },
   { k: 'volume', t: 'Siła: objętość', u: 'kg', kind: 'bar', c: 't', f: v => lcNf(v, 0) },
   { k: 'cardio', t: 'Kardio', u: 'min', kind: 'bar', c: 't', f: v => lcNf(v, 0) },
   { k: 'sleepMin', t: 'Sen', u: 'h', kind: 'bar', c: 'r', avg: true, f: gymH },
   { k: 'hrv', t: 'HRV', u: 'ms', kind: 'line', c: 'r', avg: true, f: v => lcNf(v, 0) },
   { k: 'rhr', t: 'Tętno spoczynkowe', u: '/min', kind: 'line', c: 'r', avg: true, f: v => lcNf(v, 0) },
 ];
-/** Sześć wąskich wykresów na wspólnej osi dni (każdy ma własną skalę, więc nie ma dwóch osi na jednym wykresie). */
+/** Siedem wąskich wykresów na wspólnej osi dni (każdy ma własną skalę, więc nie ma dwóch osi na jednym wykresie). */
 function gymChart(days, W) {
   const L = 38, R = 12, T = 20, PH = 46, RH = T + PH + 10, H = RH * GYM_ROWS.length + 18, slot = (W - L - R) / days.length, bw = Math.min(18, slot * .62), cx = i => L + slot * (i + .5);
   let s = '';
@@ -65,7 +66,7 @@ function gymBind(box, days) {
   const show = i => {
     cur = Math.max(0, Math.min(days.length - 1, i)); const d = days[cur], W = host.clientWidth, x = 38 + (W - 50) / days.length * (cur + .5), line = host.querySelector('.gy-x');
     line.setAttribute('x1', x); line.setAttribute('x2', x); line.setAttribute('visibility', 'visible');
-    tip.innerHTML = `<b>${gymDay(d.date)}</b>` + GYM_ROWS.map(g => `<div><i class="gy-k ${g.c}"></i><strong>${d[g.k] === null ? '—' : g.f(d[g.k])}</strong> ${g.t}${g.k === 'sleepMin' && d.cut ? ' (ucięty zapis)' : ''}</div>`).join('') + `<small>${d.volume === null ? 'brak wpisu o treningu' : esc(d.groups.join(', ')) || 'bez treningu'}</small>`;
+    tip.innerHTML = `<b>${gymDay(d.date)}</b>` + GYM_ROWS.map(g => `<div><i class="gy-k ${g.c}"></i><strong>${d[g.k] === null ? '—' : g.f(d[g.k])}</strong> ${g.t}${g.k === 'sleepMin' && d.cut ? ' (ucięty zapis)' : ''}</div>`).join('') + `<small>${d.sets === null ? 'brak wpisu o treningu' : esc(d.groups.join(', ')) || 'bez treningu'}</small>`;
     tip.hidden = false; const w = tip.offsetWidth; tip.style.left = Math.max(0, x + 14 + w > W ? x - 14 - w : x + 14) + 'px';
   };
   const hide = () => { tip.hidden = true; const l = host.querySelector('.gy-x'); if (l) l.setAttribute('visibility', 'hidden'); };
@@ -83,7 +84,7 @@ async function gymLoad(box) {
   const cell = (g, x) => x[g.k] === null ? '—' : g.f(x[g.k]) + (g.k === 'sleepMin' && x.cut ? '*' : '');
   box.innerHTML = `<div class="gy">${gymCard(d)}<section class="card"><header class="card-h"><h2>Trening kontra regeneracja</h2><span class="lc-leg" style="margin:0"><span><i class="gy-k t"></i>trening</span><span><i class="gy-k r"></i>regeneracja</span></span></header>
       <div class="gy-w"><div class="gy-c"></div><div class="gy-tip" hidden></div></div>
-      <details class="gy-tab"><summary>Tabela dni</summary><div class="tablewrap"><table><thead><tr><th>Dzień</th>${GYM_ROWS.map(g => `<th class="num">${g.t} (${g.u})</th>`).join('')}</tr></thead><tbody>${d.days.slice().reverse().map(x => `<tr><td class="mono">${gymDay(x.date)}</td>${GYM_ROWS.map(g => `<td class="num mono">${cell(g, x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">* ucięty zapis snu, pominięty w średnich</p></details></section></div>`;
+      <details class="gy-tab"><summary>Tabela dni</summary><div class="tablewrap"><table><thead><tr><th>Dzień</th>${GYM_ROWS.map(g => `<th class="num">${g.t}${g.u ? ` (${g.u})` : ''}</th>`).join('')}</tr></thead><tbody>${d.days.slice().reverse().map(x => `<tr><td class="mono">${gymDay(x.date)}</td>${GYM_ROWS.map(g => `<td class="num mono">${cell(g, x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">* ucięty zapis snu, pominięty w średnich</p></details></section></div>`;
   gymBind(box, d.days);
 }
 // </gym>
