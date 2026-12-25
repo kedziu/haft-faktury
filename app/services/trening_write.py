@@ -15,6 +15,7 @@ from .trening import META, TAB_TRAIN
 
 ORDER = ["kardio", "klatka", "plecy", "barki", "ramiona", "nogi", "brzuch", "rehabilitacja"]   # kolejność partii w arkuszu
 NEW = "+"   # wybór na karcie: załóż nową kolumnę
+ADD = "&"   # przedrostek wyboru: dopisz serie do wpisu, który już jest („&” albo „&Nagłówek kolumny”)
 MAX_EX, MAX_NAME, MAX_COMMENT = 40, 80, 500
 # słowa, które nie świadczą o podobieństwie ćwiczeń (sprzęt, pozycja, spójniki); porównujemy pierwsze 5 liter
 STOP = {"maszy", "sztan", "hantl", "hante", "wycia", "gumy", "guma", "gumam", "lina", "linki", "jedno", "obura", "siedz", "stoja",
@@ -130,9 +131,11 @@ def _state(cur: str, text: str) -> str:
     return "same" if (set_text(cur) or norm(cur)) == (set_text(text) or norm(text)) else "conflict"
 
 
-def plan_rows(rows: list[list], v: dict, today: str, choices: list[str] | None = None) -> dict:
+def plan_rows(rows: list[list], v: dict, today: str, choices: list[str] | None = None, live: bool = False) -> dict:
     """Plan zapisu (czyste, jak trnPlan_). choices = wybory z karty wg kolejności ćwiczeń (nagłówek istniejącej kolumny, NEW albo '').
-    Stany: write (pusta komórka), same (już wpisane), conflict (inny wpis, zostaje), new (nowa kolumna), choose (podobna już jest)."""
+    Stany: write (pusta komórka), same (już wpisane), conflict (inny wpis, zostaje), new (nowa kolumna), choose (podobna już jest).
+    live = trening wykonany w aplikacji (plan_treningu), często drugi tego dnia: zmęczenie = wyższe, komentarz dopisany, serie można
+    dopisać wyborem ADD, a brak zmian nie jest błędem (ponowiony zapis)."""
     head = [_s(h) for h in (rows[0] if rows else [])]
     low = [h.lower() for h in head]
     errors: list[str] = []
@@ -164,12 +167,20 @@ def plan_rows(rows: list[list], v: dict, today: str, choices: list[str] | None =
             warnings.append(f"Brak kolumny „{name}”, pomijam.")
             continue
         c = cur(low.index(name.lower()))
-        p["fields"].append({"name": name, "text": text, "state": _state(c, text), "target": name, "current": c, "similar": []})
+        state = _state(c, text)
+        if live and state == "conflict":
+            note = name == "Komentarz"
+            state = "same" if (text in c if note else c.isdigit() and int(c) >= int(text)) else "write"
+            if note and state == "write":
+                text = f"{c}; {text}"
+        p["fields"].append({"name": name, "text": text, "state": state, "target": name, "current": c, "similar": []})
 
     for i, e in enumerate(v["cwiczenia"]):
         name, text = e["name"], e["text"]
         group, short = split(name)
         pick = (choices or [])[i] if i < len(choices or []) else ""
+        add = live and pick.startswith(ADD)
+        pick = pick[len(ADD):] if add else pick
         x = {"name": name, "text": text, "state": "", "target": "", "current": "", "similar": []}
         hit = exact(name)
         if not hit:   # ta sama nazwa pod inną partią (albo bez partii w JSON)
@@ -186,6 +197,11 @@ def plan_rows(rows: list[list], v: dict, today: str, choices: list[str] | None =
                     errors.append(f"Nie ma już kolumny „{pick}”. Odśwież pulpit.")
         if hit:
             x["target"], x["current"], x["state"] = hit["h"], hit["cur"], _state(hit["cur"], text)
+            if live and x["state"] == "conflict":
+                if hit["cur"].endswith(", " + text):   # ponowiony zapis po zerwanym połączeniu
+                    x["state"] = "same"
+                elif add:
+                    x["state"], x["text"] = "write", f"{hit['cur']}, {text}"
         else:
             g = next((q for c in cols if norm(q := split(c["h"])[0]) == norm(group)), "")   # pisownia partii jak w arkuszu
             x["target"] = f"{g or group[:1].upper() + group[1:]}: {short}"
@@ -194,7 +210,7 @@ def plan_rows(rows: list[list], v: dict, today: str, choices: list[str] | None =
                 errors.append(f"„{name}”: nie ma takiej kolumny, a do nowej potrzebna jest partia, np. „Klatka: {name}”")
             elif not g and norm(group) not in ORDER:
                 warnings.append("Nowa partia: " + group)
-        if re.fullmatch(r"[1-5]×[0-9]+", text):
+        if not live and re.fullmatch(r"[1-5]×[0-9]+", text):
             warnings.append(f"{name}: „{text}” znaczy {text[0]} kg i jedna seria, nie liczba serii. Sprawdź.")
         p["exercises"].append(x)
 
@@ -209,7 +225,7 @@ def plan_rows(rows: list[list], v: dict, today: str, choices: list[str] | None =
     if any(kardio(x["target"]) and x["state"] in ("write", "new", "choose") for x in p["exercises"]):
         warnings += [f"Tego dnia jest już {c['h']} {c['cur']}. Sprawdź, czy to nie to samo kardio (np. z zegarka)."
                      for c in cols if kardio(c["h"]) and c["cur"]]
-    if not errors and all(x["state"] in ("same", "conflict") for x in p["exercises"] + p["fields"]):
+    if not live and not errors and all(x["state"] in ("same", "conflict") for x in p["exercises"] + p["fields"]):
         errors.append(f"Nie ma nic do dopisania: ten trening jest już w arkuszu (wiersz {p['row']}).")
     return p
 
@@ -219,18 +235,18 @@ def _today() -> str:
     return dt.datetime.now(TZ).date().isoformat()
 
 
-def plan(v: dict, choices: list[str] | None = None, fresh: bool = True) -> dict:
+def plan(v: dict, choices: list[str] | None = None, fresh: bool = True, live: bool = False) -> dict:
     with google.fresh(fresh):
         rows = google.sheet_values(SHEET_ID, f"{TAB_TRAIN}!A1:GZ3000")
-    return plan_rows(rows, v, _today(), choices)
+    return plan_rows(rows, v, _today(), choices, live)
 
 
-def commit(v: dict, choices: list[str] | None = None) -> dict:
+def commit(v: dict, choices: list[str] | None = None, live: bool = False) -> dict:
     """Zapis po zatwierdzeniu: plan na świeżym stanie → nowe kolumny → wiersz dnia → puste komórki → weryfikacja odczytem.
     Wypełnionych komórek nie zmienia (skipped). Blokada wspólna z zapisem z zegarka."""
     from . import health_sync as hs
     with hs._lock:
-        p = plan(v, choices)
+        p = plan(v, choices, live=live)
         if p["errors"]:
             raise ValueError("\n".join(p["errors"]))
         if left := [x["name"] for x in p["exercises"] if x["state"] == "choose"]:

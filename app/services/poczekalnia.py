@@ -11,6 +11,7 @@ Kontener zatwierdza (jak `pczApproveApi` w Apps Script):
 - przelew: PDF potwierdzenia przelewu ZUS/PIT/VAT → kolumna „Plik ZUS/PIT/VAT” w Podatkach (`vault_write.tax_proof_commit`),
 - licznik (`liczniki.add`),
 - trening: zakładka Treningi, tylko puste komórki (`trening_write`); kolumnę dla nowego ćwiczenia wybiera się na karcie.
+- plan-treningu: bez zatwierdzania, wykonuje się go w Osobiste › Zdrowie › Treningi (`plan_treningu`).
 - lot: formularz „＋ Dodaj → ✈ Lot” z wartościami od agenta (braki do uzupełnienia), zapis przez `flight_write`.
 Faktury wystawione nadal zatwierdza się w aplikacji vault; odrzucić można każdy zestaw.
 """
@@ -33,7 +34,7 @@ FOLDER_MIME = "application/vnd.google-apps.folder"
 LISTS = {"to-do": ("To-Do", "task", "To-Do"), "to-buy": ("To-Buy", "item", "To-Buy")}
 LABELS = {"rachunek": "Rachunek", "umowa": "Umowa / polisa", "auto": "Auto", "faktura-wystawiona": "Faktura wystawiona",
           "faktura-firmowa": "Faktura kosztowa firmy", "podatki": "Podatki", "przelew": "Potwierdzenie przelewu",
-          "licznik": "Licznik", "trening": "Trening", "zdrowie": "Zdrowie",
+          "licznik": "Licznik", "trening": "Trening", "plan-treningu": "Plan treningu", "zdrowie": "Zdrowie",
           "dokument": "Dokument", "crs": "CRS", "ubezpieczenie": "Ubezpieczenie", "lot": "Lot",
           "to-do": "To-Do", "to-buy": "To-Buy", "sp-aox": "SP-AOX", "certyfikat": "Dokument", "uprawnienie": "Dokument",
           "licencja": "Dokument"}
@@ -41,7 +42,8 @@ ALIASES = {"liczniki": "licznik", "odczyt": "licznik", "zuzycie": "licznik", "fl
            "tobuy": "to-buy", "faktura-kosztowa": "rachunek", "rachunki": "rachunek", "polisa": "umowa", "umowy": "umowa",
            "podatek": "podatki", "faktura-kosztowa-firma": "faktura-firmowa", "faktura-firmy": "faktura-firmowa",
            "przelewy": "przelew", "potwierdzenie": "przelew", "potwierdzenie-przelewu": "przelew",
-           "treningi": "trening", "silownia": "trening", "siłownia": "trening"}
+           "treningi": "trening", "silownia": "trening", "siłownia": "trening",
+           "plan": "plan-treningu", "plan-treningowy": "plan-treningu"}
 WITH_FILES = {"rachunek", "umowa", "auto", "faktura-wystawiona", "faktura-firmowa", "przelew", "zdrowie", "dokument", "crs",
               "ubezpieczenie", "sp-aox", "certyfikat", "uprawnienie", "licencja"}
 # typy zapisywane przez silnik „＋ Dodaj”: typ → (zakładka, pola JSON, wymagane) — jak PCZ.TYPES (kind tab) w Apps Script
@@ -85,6 +87,7 @@ class Item:
     file_names: list = field(default_factory=list)
     amount: str = ""
     trening: dict | None = None   # plan treningu (trening_write.plan): co trafi do której kolumny
+    plan: bool = False   # plan treningu: otwiera się w Zdrowie › Treningi (plan_treningu)
     lot: bool = False   # lot: zatwierdzenie w formularzu Dodaj → ✈ Lot
 
 
@@ -399,6 +402,12 @@ def _item(f: dict, names: dict) -> Item:
         return it
     if typ == "lot":
         return _lot_item(it, doc, names)
+    if typ == "plan-treningu":
+        from . import plan_treningu
+        v, it.errors = plan_treningu.clean(doc)
+        it.plan, it.title, it.note = True, v["tytul"], v["uwagi"]
+        it.meta = " · ".join(x for x in (v["data"], f"ćwiczenia: {len(v['cwiczenia'])}") if x)
+        return it
     if typ in AS_ONLY:
         it.title = _s(doc.get("text") or doc.get("title") or doc.get("opis") or doc.get("dokument") or doc.get("kontrahent")) or base
         missing = [n for n in files_of(doc, base, typ) if n not in names]
@@ -556,6 +565,8 @@ def approve(item_id: str, choices: list[str] | None = None) -> dict:
         res = add_to_list(typ, v)
     elif typ == "lot":
         raise ValueError("Lot zatwierdzasz w „＋ Dodaj → ✈ Lot” (tam można uzupełnić braki).")
+    elif typ == "plan-treningu":
+        raise ValueError("Plan treningu wykonujesz w Osobiste › Zdrowie › Treningi.")
     elif typ in TAB_TYPES or typ in ("licznik", "przelew", "trening"):
         res = _approve_other(doc, j, group, choices)
     else:
