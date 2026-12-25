@@ -37,7 +37,7 @@ RECENT_DAYS = 3
 KEEP_DAYS = 5
 SILENT_DAYS = 2      # po tylu dniach bez nowego pliku ostrzegamy
 SLOTS = (7, 21)
-RETRY = dt.timedelta(hours=1)
+RETRY = dt.timedelta(minutes=15)
 TZ = ZoneInfo("Europe/Warsaw")
 STATE_FILE = BASE_DIR / "data" / "health_sync.json"
 EPOCH = dt.date(1899, 12, 30)
@@ -288,6 +288,8 @@ def merge_note(old: str, v: dict) -> str:
 def cardio(a: dict) -> str | None:
     """Rodzaj treningu z zegarka → „Bieżnia” / „Rower”; None = nie kardio z siłowni."""
     t = f"{a.get('Activity type', '')} {a.get('Activity name', '')}".lower().replace("_", " ")
+    if a.get("indoor") and re.search(r"walk|run", t):
+        return "Bieżnia"
     if re.search(r"treadmill|bieżni|indoor (run|walk)|(run|walk)\w* indoor", t):
         return "Bieżnia"
     if re.search(r"\b(bike|biking|cycl\w*|spinning|rower\w*)\b|indoor cycl", t):
@@ -491,6 +493,23 @@ def run(dry: bool = False, now: dt.datetime | None = None) -> dict:
     return rep
 
 
+def _mark_indoor(data: Data, files: list[File]) -> None:
+    """Zegarek zapisuje bieżnię jako zwykły „WALKING”/„RUNNING”; w pomieszczeniu ślad TCX tego treningu nie ma pozycji GPS."""
+    for t, a in data.acts.items():
+        if not re.search(r"walk|run", a["Activity type"], re.I):
+            continue
+        tcx = next((f for f in files if f.name.lower().endswith(".tcx") and f.name.startswith(f"{t:%Y.%m.%d %H.%M}-")), None)
+        if not tcx:
+            continue
+        try:
+            text = google.drive_text(tcx.id)
+        except google.GoogleError as e:
+            if not _gone(e):
+                raise
+            continue
+        a["indoor"] = "<Trackpoint" in text and "<Position" not in text
+
+
 def _gone(e: Exception) -> bool:
     """Health Sync podmienia pliki (kasuje i tworzy nowe z innym id), więc plik z listy może zniknąć w trakcie przebiegu."""
     return "Google API 404" in str(e)
@@ -510,6 +529,7 @@ def _run(dry: bool, today: dt.date, rep: dict) -> None:
         except (ValueError, IndexError, KeyError) as e:   # jeden zły plik nie zatrzymuje reszty; zostaje na miejscu
             broken.add(f.id)
             rep["warnings"].append(f"Nie umiem odczytać pliku „{f.name}” ({e}).")
+    _mark_indoor(data, files)
     newest = max((f.modified for f in files), default="")
     if newest and dt.datetime.fromisoformat(newest.replace("Z", "+00:00")).astimezone(TZ).date() < today - SILENT_DAYS * DAY:
         rep["warnings"].append(f"Brak nowych plików z Health Sync od {newest[:10]}.")

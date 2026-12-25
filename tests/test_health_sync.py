@@ -161,6 +161,17 @@ def test_cardio_columns(g):
     assert hs.cardio({"Activity type": "RUNNING"}) is None
 
 
+def test_walking_without_gps_is_treadmill(g):
+    act = "Health Sync,WALKING,null,2026.12.{0} 10:40:54,x,3123,112,122\n"
+    for day, track in (("23", "<Position><LatitudeDegrees>1</LatitudeDegrees></Position>"), ("24", "")):
+        put(g, "Activities", f"WALKING 2026.12.{day} 10.40.csv", HEAD_ACT + act.format(day))
+        put(g, "Activities", f"2026.12.{day} 10.40-WALKING.tcx", f"<Track><Trackpoint>{track}</Trackpoint></Track>")
+    run()
+    t = rows(g, "Treningi")
+    assert t[D(2026, 12, 24)]["Kardio: Bieżnia pod górę"] == "52 min"
+    assert D(2026, 12, 23) not in t   # spacer na dworze zostaje tylko w BIO
+
+
 def test_archive(g):
     s = points("2026.12.18", "Steps", [("10:00:00", 5)])
     old = put(g, "Steps", "Steps 2026.12.18 Health Connect.csv", s)
@@ -207,3 +218,4 @@ def test_due():
     assert hs.due(t(21), ok(t(12)))
     assert not hs.due(t(3), ok(t(21, 23)))
     assert hs.due(t(12), {"at": t(10).isoformat(), "ok": False})
+    assert not hs.due(t(12), {"at": (t(12) - dt.timedelta(minutes=5)).isoformat(), "ok": False})
