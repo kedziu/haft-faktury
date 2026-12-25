@@ -47,7 +47,7 @@ async def plan(request: Request):
     try:
         tab, values, files = await _read(request)
         p = svc.plan(tab, values, files)
-        return JSONResponse({k: v for k, v in p.items() if k != "folder_parts"})
+        return JSONResponse({k: v for k, v in p.items() if k not in ("folder_parts", "folder_root")})
     except (svc.VaultError, google.GoogleError) as e:
         return JSONResponse({"errors": [str(e)], "warnings": []})
 
