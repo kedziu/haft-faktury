@@ -260,6 +260,26 @@
    "oczekiwane": {"akcja": "insert", "wiersz": 3, "folder": "dokumenty", "pliki": ["2026-12-20_karta-pobytu.pdf"]}
   },
   {
+   "nazwa": "Dokument: certyfikat firmy trafia do 02-firma/certyfikaty",
+   "zakladka": "Dokumenty",
+   "wartosci": {"obszar": "firma", "nazwa": "Kurs testowy", "wazneDo": "2028-05-01", "dataPliku": "2026-12-20"},
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"akcja": "insert", "wiersz": 3, "folder": "certyfikaty", "pliki": ["2026-12-20_kurs-testowy.pdf"]},
+   "zapis": {
+    "arkusz": "vault-osobiste",
+    "wiersz": 3,
+    "komorki": {"Obszar": "firma", "Dokument": "Kurs testowy", "Ważne do": "2028-05-01", "Plik": "PDF"},
+    "utworzone": ["vault/02-firma/certyfikaty/2026-12-20_kurs-testowy.pdf"]
+   }
+  },
+  {
+   "nazwa": "Dokument: uprawnienie lotnicze trafia do 03-samolot/uprawnienia",
+   "zakladka": "Dokumenty",
+   "wartosci": {"obszar": "samolot", "nazwa": "Uprawnienie testowe", "wazneDo": "2028-05-01", "dataPliku": "2026-12-20"},
+   "pliki": [{"name": "skan.pdf", "mime": "application/pdf"}],
+   "oczekiwane": {"akcja": "insert", "wiersz": 3, "folder": "uprawnienia", "pliki": ["2026-12-20_uprawnienie-testowe.pdf"]}
+  },
+  {
    "nazwa": "Zdrowie: dwa zdjęcia, stara nazwa kategorii",
    "zakladka": "Zdrowie",
    "wartosci": {"data": "2026-12-01", "kategoria": "badania obrazowe", "badanie": "USG"},
