@@ -2,7 +2,7 @@
 {% from "_macros.html" import tag, files, chipf, days, refresh, search, chip %}
 {% block title %}Osobiste{% endblock %}
 {% block content %}
-{# podsekcje Zdrowia, w jednym rzędzie z przyciskami, na telefonie trzecia belka pod sekcjami: te same co SUB_TABS w aplikacji Apps Script #}
+{# podsekcje Zdrowia, trzecia belka pod sekcjami: te same co SUB_TABS w aplikacji Apps Script #}
 {% set keys = (items | map(attribute='category') if tab == 'zdrowie' else docs | map(attribute='area')) | select | unique | sort %}
 <div class="toolbar">{% if tab in ('zdrowie', 'bio', 'trening', 'wyniki') %}<div class="chips subs">{% for k, label in [('zdrowie', 'Badania'), ('bio', 'BIO'), ('trening', 'Trening'), ('wyniki', 'Wyniki')] %}{{ chip('/osobiste?tab=' ~ k, label, tab == k) }}{% endfor %}</div>{% endif %}
   {% if tab in ('zdrowie', 'dokumenty') %}{% if keys %}<div class="chips">{{ chipf(keys) }}</div>{% endif %}{{ search('#rows', 'Szukaj w ' ~ ('Badaniach' if tab == 'zdrowie' else 'Dokumentach') ~ '…') }}{% else %}<span class="sp"></span>{% endif %}
