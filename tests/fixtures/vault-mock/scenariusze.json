@@ -1,6 +1,6 @@
 {
  "opis": "Scenariusze weryfikacyjne na atrapie vault.json: wejście i oczekiwany wynik, wspólne dla obu aplikacji. Klucze `as` / `kontener` = różnica zamierzona albo znany rozjazd (opisany w `rozjazdy`).",
- "wersja": 4,
+ "wersja": 5,
  "podatki_do_zaplaty": {
   "okresy": [
    {"okres": "2026-10", "termin": "2026-11-20", "termin_vat": "2026-11-25", "suma": 17831.98},
@@ -142,7 +142,9 @@
   {"plik": "trening_2026-12-19.json", "status": "ok", "typ": "trening", "wiersz": 12, "tytul": "Trening 2026-12-19"},
   {"plik": "trening_2026-12-13.json", "status": "ok", "typ": "trening", "wiersz": 7, "tytul": "Trening 2026-12-13"},
   {"plik": "trening_powtorka.json", "status": "error", "typ": "trening", "blad": "Nie ma nic do dopisania"},
-  {"plik": "trening_zly.json", "status": "error", "typ": "trening", "blad": "nie umiem odczytać serii"}
+  {"plik": "trening_zly.json", "status": "error", "typ": "trening", "blad": "nie umiem odczytać serii"},
+  {"plik": "plan_2026-12-20.json", "status": "ok", "typ": "plan-treningu", "tytul": "Dzień 4 – góra ciała"},
+  {"plik": "plan_zly.json", "status": "error", "typ": "plan-treningu", "blad": "„serie” to liczba serii"}
  ],
  "poczekalnia_zatwierdz": [
   {
@@ -487,6 +489,23 @@
    {"plik": "trening_2026-12-19.json", "wybory": ["", "", "", "Nogi: Przysiad", "Klatka: Pompki", "Kardio: Bieżnia"], "wiersz": 12, "pominiete": ["Brzuch: Plank"], "naglowki": ["Data", "Zmęczenie", "Komentarz", "Kardio: Bieżnia", "Klatka: Wyciskanie płasko", "Plecy: Wiosłowanie", "Nogi: Przysiad", "Brzuch: Plank", "Rehabilitacja: Zginanie nadgarstka", "Plecy: Podciąganie", "Klatka: Pompki"], "komorki": {"Kardio: Bieżnia": "20 min", "Nogi: Przysiad": "12×10/10", "Klatka: Pompki": "7,5×12/12"}},
    {"plik": "trening_2026-12-13.json", "wybory": [], "wiersz": 7, "pominiete": [], "komorki": {"Data": "2026-12-13", "Zmęczenie": "", "Klatka: Pompki": "20/15, 12"}, "nastepny": "2026-12-14"},
    {"plik": "trening_2026-12-19.json", "wybory": [], "blad": "Wybierz kolumnę dla: Nogi: Przysiad bułgarski"}
+  ]
+ },
+ "plan_treningu": {
+  "uwaga": "Plan z poczekalni wykonany w aplikacji. ostatnio = ostatni wpis z arkusza przy ćwiczeniu. zapis: wynik jak JSON typu trening; „&” = dopisz do wpisu z tego dnia; każdy zapis powtarzamy drugi raz (zerwane połączenie) i arkusz ma się nie zmienić.",
+  "plik": "plan_2026-12-20.json",
+  "cwiczenia": [
+   {"name": "Klatka: Wyciskanie płasko", "sets": 4, "lo": 8, "hi": 10, "unit": "", "weight": 47.5, "plus": false, "rest": 180, "note": "łokcie przy ciele", "ostatnio": ["2026-12-19", "45×10/10/10, 50×6"]},
+   {"name": "plecy: podciąganie", "sets": 3, "lo": 8, "hi": 8, "unit": "", "weight": 5, "plus": true, "rest": 90, "note": "", "ostatnio": ["2026-12-18", "+5×6/6, 8"]},
+   {"name": "Brzuch: Plank", "sets": 3, "lo": 45, "hi": 45, "unit": "s", "weight": null, "plus": false, "rest": 60, "note": "", "ostatnio": ["2026-12-19", "55/50/45 s"]},
+   {"name": "Kardio: Rower", "sets": 1, "lo": 20, "hi": 25, "unit": "min", "weight": null, "plus": false, "rest": 90, "note": "", "ostatnio": null}
+  ],
+  "bledy": {"plan_zly.json": ["Nogi: Przysiad: „serie”", "Plank: dodaj partię", "Nogi: Hack: „przerwa”"]},
+  "zapis": [
+   {"wynik": {"data": "2026-12-20", "zmeczenie": 5, "komentarz": "Ok", "cwiczenia": [{"cwiczenie": "Klatka: Wyciskanie płasko", "serie": "47,5×10/9/8"}, {"cwiczenie": "plecy: podciąganie", "serie": "+5×8/7"}, {"cwiczenie": "Kardio: Rower", "serie": "25 min"}]}, "wybory": [], "wiersz": 13, "pominiete": [], "komorki": {"Data": "2026-12-20", "Zmęczenie": "5", "Komentarz": "Ok", "Klatka: Wyciskanie płasko": "47,5×10/9/8", "Plecy: Podciąganie": "+5×8/7", "Kardio: Rower": "25 min", "Brzuch: Plank": ""}},
+   {"wynik": {"data": "2026-12-19", "zmeczenie": 9, "komentarz": "Wieczorem", "cwiczenia": [{"cwiczenie": "Klatka: Wyciskanie płasko", "serie": "40×12"}, {"cwiczenie": "Brzuch: Plank", "serie": "60/60 s"}]}, "wybory": ["", "&"], "wiersz": 12, "pominiete": ["Klatka: Wyciskanie płasko"], "komorki": {"Zmęczenie": "9", "Komentarz": "Wieczorem", "Klatka: Wyciskanie płasko": "45×10/10/10, 50×6", "Brzuch: Plank": "55/50/45 s, 60/60 s"}},
+   {"wynik": {"data": "2026-12-19", "zmeczenie": 3, "cwiczenia": [{"cwiczenie": "Nogi: Przysiad bułgarski", "serie": "3×10"}]}, "wybory": ["&Brzuch: Plank"], "wiersz": 12, "pominiete": [], "komorki": {"Zmęczenie": "7", "Brzuch: Plank": "55/50/45 s, 3×10"}},
+   {"wynik": {"data": "2026-12-19", "cwiczenia": [{"cwiczenie": "Nogi: Przysiad bułgarski", "serie": "12×10"}]}, "wybory": [], "blad": "Wybierz kolumnę dla: Nogi: Przysiad bułgarski"}
   ]
  },
  "rozjazdy": [

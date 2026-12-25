@@ -42,7 +42,7 @@ def has(items, sub: str) -> bool:
 
 
 def test_fixture_version():
-    assert VirtualGoogle().fx["wersja"] == 4 and S["wersja"] == 4 and VirtualGoogle().today == TODAY.isoformat()
+    assert VirtualGoogle().fx["wersja"] == 5 and S["wersja"] == 5 and VirtualGoogle().today == TODAY.isoformat()
 
 
 # ───────────────────────────── Firma: podatki do zapłaty ─────────────────────────────
@@ -156,6 +156,40 @@ def test_trening_zapis(vg, c):
     if "nastepny" in c:
         assert vg.display_row("vault-osobiste", "Treningi", c["wiersz"] + 1)["Data"] == c["nastepny"]
     assert "/przetworzone/" in vg.file(c["plik"])["path"]
+
+
+def test_plan_treningu(vg):
+    """Odczyt planów z poczekalni: cele serii, przerwy, ostatni wpis z arkusza, błędy."""
+    from app.services import plan_treningu, poczekalnia as pcz
+    e, r = S["plan_treningu"], plan_treningu.plans()
+    of = {p["base"] + ".json": p for p in r["plans"]}
+    got = [{**{k: v for k, v in x.items() if k != "last"}, "ostatnio": x["last"] and [x["last"]["date"], x["last"]["text"]]} for x in of[e["plik"]]["exercises"]]
+    assert got == e["cwiczenia"] and of[e["plik"]]["errors"] == []
+    assert "Brzuch: Plank" in r["columns"] and "Data" not in r["columns"]
+    for f, want in e["bledy"].items():
+        assert all(x.startswith(w) for x, w in zip(of[f]["errors"], want, strict=True)), of[f]["errors"]
+    with pytest.raises(ValueError, match="wykonujesz"):
+        pcz.approve(vg.file(e["plik"])["id"])
+
+
+@pytest.mark.parametrize("c", S["plan_treningu"]["zapis"], ids=range(len(S["plan_treningu"]["zapis"])))
+def test_plan_treningu_zapis(vg, c):
+    from app.services import plan_treningu
+    f = S["plan_treningu"]["plik"]
+    t, fid = vg.book("vault-osobiste").tabs["Treningi"], vg.file(f)["id"]
+    before = json.dumps(t.rows)
+    if "blad" in c:
+        with pytest.raises(ValueError, match=c["blad"]):
+            plan_treningu.finish(fid, c["wynik"], c["wybory"])
+        assert json.dumps(t.rows) == before and "przetworzone" not in vg.file(f)["path"]
+        return
+    assert plan_treningu.check(c["wynik"], c["wybory"])["errors"] == []
+    r = plan_treningu.finish(fid, c["wynik"], c["wybory"])
+    assert r["row"] == c["wiersz"] and r["skipped"] == c["pominiete"] and "note" not in r
+    assert pick(vg.display_row("vault-osobiste", "Treningi", c["wiersz"]), c["komorki"]) == c["komorki"]
+    assert "/przetworzone/" in vg.file(f)["path"]
+    after = json.dumps(t.rows)
+    assert plan_treningu.finish(fid, c["wynik"], c["wybory"])["row"] == c["wiersz"] and json.dumps(t.rows) == after
 
 
 # ───────────────────────────── Dodaj z plikiem ─────────────────────────────

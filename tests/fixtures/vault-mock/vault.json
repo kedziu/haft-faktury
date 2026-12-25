@@ -1,6 +1,6 @@
 {
  "opis": "Wspólna atrapa vault dla testów weryfikacyjnych obu aplikacji (google-vault: tests/verify.test.js, haft-faktury: tests/test_verify.py). Plik identyczny w obu repo — zmieniaj w obu naraz. Dane zmyślone.",
- "wersja": 4,
+ "wersja": 5,
  "today": "2026-12-20",
  "cell_format": "komórka: tekst | liczba | {date: RRRR-MM-DD} | {time: GG:MM} | {f: formuła, v: wartość, d: tekst wyświetlany} | {v, d}",
  "spreadsheets": {
@@ -328,6 +328,8 @@
    {"name": "trening_2026-12-13.json", "parent": "inbox", "text": {"typ": "trening", "data": "2026-12-13", "cwiczenia": [{"cwiczenie": "Klatka: Pompki", "serie": "20/15"}, {"cwiczenie": "Klatka: Pompki", "serie": "12"}]}},
    {"name": "trening_powtorka.json", "parent": "inbox", "text": {"typ": "trening", "data": "2026-12-16", "cwiczenia": [{"cwiczenie": "Plecy: Podciąganie", "serie": "8/7/6"}, {"cwiczenie": "Klatka: Pompki", "serie": "20/18/15"}]}},
    {"name": "trening_zly.json", "parent": "inbox", "text": {"typ": "trening", "data": "2026-12-18", "cwiczenia": [{"cwiczenie": "Nogi: Przysiad", "serie": "3 serie po 10"}]}},
+   {"name": "plan_2026-12-20.json", "parent": "inbox", "text": {"typ": "plan-treningu", "data": "2026-12-20", "tytul": "Dzień 4 – góra ciała", "uwagi": "Pierwsze ćwiczenie zacznij od 2 lekkich serii.", "cwiczenia": [{"cwiczenie": "Klatka: Wyciskanie płasko", "serie": 4, "powtorzenia": "8-10", "ciezar": 47.5, "przerwa": "3 min", "uwagi": "łokcie przy ciele"}, {"cwiczenie": "plecy: podciąganie", "serie": "3", "powtorzenia": 8, "ciezar": "+5"}, {"cwiczenie": "Brzuch: Plank", "serie": 3, "powtorzenia": "45 s", "przerwa": 60}, {"cwiczenie": "Kardio: Rower", "serie": 1, "powtorzenia": "20-25 min"}]}},
+   {"name": "plan_zly.json", "parent": "inbox", "text": {"typ": "plan", "data": "2026-12-20", "cwiczenia": [{"cwiczenie": "Nogi: Przysiad", "serie": "3x10", "powtorzenia": 10}, {"cwiczenie": "Plank", "serie": 3, "powtorzenia": "45 s"}, {"cwiczenie": "Nogi: Hack", "serie": 3, "powtorzenia": 10, "przerwa": 2}]}},
    {
     "name": "kontrahenci.json",
     "parent": "1JzBJnvVCMyCh0aYiD9htTHrlJZ6Yw73k",

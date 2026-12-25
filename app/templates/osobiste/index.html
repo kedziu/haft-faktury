@@ -14,9 +14,11 @@
 {% if watch %}{% for w in watch.warnings %}<div class="flash bad">Dane z zegarka: {{ w }}</div>{% endfor %}{% endif %}
 {% if not error %}
 <link rel="stylesheet" href="/static/zdrowie.css?v={{ static_v }}">
+{% if tab == 'treningi' %}<div id="planBox"></div>{% endif %}
 <div id="gymBox" data-view="{{ tab }}"></div>
 <script type="application/json" id="gymData">{{ gym | tojson }}</script>
 <script src="/static/zdrowie.js?v={{ static_v }}"></script>
+{% if tab == 'treningi' %}<script src="/static/plan.js?v={{ static_v }}"></script>{% endif %}
 {% endif %}
 {% elif tab == 'zdrowie' %}
 <section class="card"><div class="tablewrap"><table class="list">
@@ -36,6 +38,6 @@
   {% else %}<tr><td colspan="5" class="empty">Brak dokumentów.</td></tr>{% endfor %}</tbody>
 </table></div></section>
 {% endif %}
-<p class="foot">Tylko odczyt, z arkusza vault-osobiste. „↻ Odśwież” czyta dane od razu, bez tego mogą być sprzed chwili.{% if watch and watch.ok %} Dane z zegarka sprawdzone {{ watch.when }}.{% endif %}{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
+<p class="foot">{% if tab == 'treningi' %}Historia z arkusza vault-osobiste, dopisuje ją „Zapisz w historii” na końcu treningu.{% else %}Tylko odczyt, z arkusza vault-osobiste.{% endif %} „↻ Odśwież” czyta dane od razu, bez tego mogą być sprzed chwili.{% if watch and watch.ok %} Dane z zegarka sprawdzone {{ watch.when }}.{% endif %}{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
 <script src="/static/chipfilter.js"></script>
 {% endblock %}

@@ -1,8 +1,11 @@
 """Osobiste: Dokumenty, Zdrowie, BIO i Treningi z vault-osobiste (Google Sheets, tylko odczyt)."""
-from fastapi import APIRouter, Depends, Request
+from typing import Any
+
+from fastapi import APIRouter, Body, Depends, Request
+from fastapi.responses import JSONResponse
 
 from ..auth import require_user
-from ..services import google, health_sync, osobiste as svc, trening
+from ..services import google, health_sync, osobiste as svc, plan_treningu, trening
 from ..templating import templates
 from .common import pop_flash
 
@@ -38,3 +41,18 @@ def index(request: Request, tab: str = "dokumenty", area: str = "", q: str = "",
     except google.GoogleError as e:
         ctx["error"] = str(e)
     return templates.TemplateResponse(request, "osobiste/index.html", ctx)
+
+
+# wołane z app/static/plan.js; nazwy jak w Apps Script, bo blok <plan> jest wspólny
+PLAN_API = {"planyApi": plan_treningu.plans, "planCheckApi": plan_treningu.check, "planFinishApi": plan_treningu.finish, "pczRejectApi": plan_treningu.reject}
+
+
+@router.post("/plan/{name}")
+def plan_api(name: str, args: list[Any] = Body([])):
+    """Plan treningu: argumenty jako lista JSON, wynik {"ok": …} albo {"error": …}."""
+    if name not in PLAN_API:
+        return JSONResponse({"error": "Nieznane polecenie"}, status_code=404)
+    try:
+        return {"ok": PLAN_API[name](*args)}
+    except Exception as e:   # noqa: BLE001 — komunikat pokazuje strona
+        return JSONResponse({"error": str(e)}, status_code=400)
