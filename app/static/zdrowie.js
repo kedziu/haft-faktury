@@ -89,7 +89,7 @@ function gymBioView(box, d) {
       <details class="gy-tab"><summary>Tabela dni</summary><div class="tablewrap"><table><thead><tr><th>Dzień</th>${cols.map(g => `<th class="num">${g.t}${g.u ? ` (${g.u})` : ''}</th>`).join('')}</tr></thead><tbody>${d.days.slice().reverse().map(x => `<tr><td class="mono">${gymDay(x.date)}</td>${cols.map(g => `<td class="num mono">${cell(g, x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">* ucięty zapis snu albo kroki i kalorie z trwającego dnia, pominięte w średnich</p></details></section></div>`;
   gymBind(box, d.days);
 }
-/* Treningi: lista ćwiczeń według partii i jeden wykres, dla wybranego ćwiczenia. */
+/* Wyniki: lista ćwiczeń według partii i jeden wykres, dla wybranego ćwiczenia. */
 const GYM_KIND = { kg: ['kg', 'Największy ciężar dnia (kg)'], reps: ['powt.', 'Najwięcej powtórzeń w serii'], s: ['s', 'Najdłuższa seria (s)'], min: ['min', 'Czas w ciągu dnia (min)'] };
 const gymV = v => lcNf(v, 2);
 const gymSets = n => n + ' ' + (n === 1 ? 'seria' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 'serie' : 'serii');
@@ -137,12 +137,20 @@ function gymTrainView(box, d) {
   new ResizeObserver(draw).observe(view);
   pick(0);
 }
+/* Ostatnie treningi: dzień po dniu, najnowszy rozwinięty. */
+function gymLogView(box, d) {
+  const wd = iso => ['nd.', 'pn.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'][new Date(iso + 'T12:00:00').getDay()];
+  box.innerHTML = !d.log.length ? '' : `<section class="card gl"><header class="card-h"><h2>Ostatnie treningi</h2></header>${d.log.map((x, i) => `<details${i ? '' : ' open'}><summary><b>${x.date === d.today ? 'Dziś' : wd(x.date) + ' ' + gymDay(x.date)}</b><span>${esc(x.items.map(e => e.group).filter((g, j, a) => a.indexOf(g) === j).join(', '))}</span>${x.fatigue ? `<i>zmęczenie ${esc(x.fatigue)}/10</i>` : ''}</summary>
+      <div class="gl-b">${x.comment ? `<p class="muted">${esc(x.comment)}</p>` : ''}${x.items.map(e => `<div class="gl-i"><span>${esc(e.name)}</span><b>${esc(e.text)}</b></div>`).join('')}</div></details>`).join('')}</section>`;
+}
 async function gymLoad(box, view) {
   let d;
   try { d = await api('gymApi'); } catch (e) { box.innerHTML = err(e); return; }
   if (!box.isConnected) return;
-  if (!d || !(view === 'bio' ? d.days.length : d.training)) { box.innerHTML = `<div class="note">Brak danych do pokazania: zakładka ${view === 'bio' ? 'BIO' : 'Treningi'} w arkuszu vault-osobiste jest pusta albo jej nie ma.</div>`; return d; }
-  (view === 'bio' ? gymBioView : gymTrainView)(box, d);
+  if (!d || !(view === 'bio' ? d.days.length : d.training || d.log.length)) { box.innerHTML = `<div class="note">Brak danych do pokazania: zakładka ${view === 'bio' ? 'BIO' : 'Treningi'} w arkuszu vault-osobiste jest pusta albo jej nie ma.</div>`; return d; }
+  if (view === 'bio') { gymBioView(box, d); return d; }
+  box.innerHTML = '<div></div><div></div>';
+  gymLogView(box.firstChild, d); if (d.training) gymTrainView(box.lastChild, d);
   return d;
 }
 // </gym>

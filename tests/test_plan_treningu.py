@@ -25,8 +25,12 @@ def test_clean_reps_and_weight():
 def test_endpoints(logged_in, client, monkeypatch):
     from tests.vmock import VirtualGoogle
     vg = VirtualGoogle().install(monkeypatch)
-    page = logged_in.get("/osobiste?tab=treningi").text
-    assert 'id="planBox"' in page and "plan.js" in page and 'id="planBox"' not in logged_in.get("/osobiste?tab=bio").text
+    for tab in ("trening", "treningi"):   # drugi to adres sprzed podziału: otwarta na nim strona wraca tu po zapisie
+        page = logged_in.get(f"/osobiste?tab={tab}").text
+        assert 'id="planBox" data-view="trening"' in page and "plan.js" in page and "gymBox" not in page
+        assert '<a class="chip on" href="/osobiste?tab=trening">Trening</a>' in page
+    page = logged_in.get("/osobiste?tab=wyniki").text
+    assert 'id="planBox"></div>' in page and "plan.js" in page and "gymBox" in page
     r = logged_in.post("/osobiste/plan/planyApi", json=[]).json()["ok"]
     assert [p["title"] for p in r["plans"] if not p["errors"]] == ["Dzień 4 – góra ciała"]
     bad = logged_in.post("/osobiste/plan/planCheckApi", json=[{"data": "x"}, []])

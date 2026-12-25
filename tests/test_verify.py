@@ -42,7 +42,7 @@ def has(items, sub: str) -> bool:
 
 
 def test_fixture_version():
-    assert VirtualGoogle().fx["wersja"] == 5 and S["wersja"] == 5 and VirtualGoogle().today == TODAY.isoformat()
+    assert VirtualGoogle().fx["wersja"] == 6 and S["wersja"] == 6 and VirtualGoogle().today == TODAY.isoformat()
 
 
 # ───────────────────────────── Firma: podatki do zapłaty ─────────────────────────────
@@ -350,6 +350,9 @@ def test_bio_i_treningi(vg):
     for key, want in (("awake", "wybudzenia"), ("awakeN", "wybudzenia_liczba"), ("kcal", "aktywne_kalorie")):
         assert {d["date"]: d[key] for d in r["days"] if d[key] is not None} == e[want]
     assert [d["date"] for d in r["days"] if d["cut"]] == e["uciete"]
+    assert len(r["log"]) == 7
+    assert [{"data": x["date"], "zmeczenie": x["fatigue"], "komentarz": x["comment"], "serie": {f"{i['group']}: {i['name']}": i["text"] for i in x["items"]}}
+            for x in r["log"][:len(e["ostatnie_treningi"])]] == e["ostatnie_treningi"]
     groups = r["training"]["groups"]
     assert {g["name"]: [g["min"], g["prevMin"]] if g["name"] == "Kardio" else [g["sets"], g["prevSets"]] for g in groups} == e["tydzien"]
     items = {x["name"]: x for g in groups for x in g["items"]}

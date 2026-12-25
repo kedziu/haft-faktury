@@ -11,7 +11,7 @@ Kontener zatwierdza (jak `pczApproveApi` w Apps Script):
 - przelew: PDF potwierdzenia przelewu ZUS/PIT/VAT → kolumna „Plik ZUS/PIT/VAT” w Podatkach (`vault_write.tax_proof_commit`),
 - licznik (`liczniki.add`),
 - trening: zakładka Treningi, tylko puste komórki (`trening_write`); kolumnę dla nowego ćwiczenia wybiera się na karcie.
-- plan-treningu: bez zatwierdzania, wykonuje się go w Osobiste › Zdrowie › Treningi (`plan_treningu`).
+- plan-treningu: bez zatwierdzania, wykonuje się go w Osobiste › Zdrowie › Trening (`plan_treningu`).
 - lot: formularz „＋ Dodaj → ✈ Lot” z wartościami od agenta (braki do uzupełnienia), zapis przez `flight_write`.
 Faktury wystawione nadal zatwierdza się w aplikacji vault; odrzucić można każdy zestaw.
 """
@@ -87,7 +87,7 @@ class Item:
     file_names: list = field(default_factory=list)
     amount: str = ""
     trening: dict | None = None   # plan treningu (trening_write.plan): co trafi do której kolumny
-    plan: bool = False   # plan treningu: otwiera się w Zdrowie › Treningi (plan_treningu)
+    plan: bool = False   # plan treningu: otwiera się w Zdrowie › Trening (plan_treningu)
     lot: bool = False   # lot: zatwierdzenie w formularzu Dodaj → ✈ Lot
 
 
@@ -566,7 +566,7 @@ def approve(item_id: str, choices: list[str] | None = None) -> dict:
     elif typ == "lot":
         raise ValueError("Lot zatwierdzasz w „＋ Dodaj → ✈ Lot” (tam można uzupełnić braki).")
     elif typ == "plan-treningu":
-        raise ValueError("Plan treningu wykonujesz w Osobiste › Zdrowie › Treningi.")
+        raise ValueError("Plan treningu wykonujesz w Osobiste › Zdrowie › Trening.")
     elif typ in TAB_TYPES or typ in ("licznik", "przelew", "trening"):
         res = _approve_other(doc, j, group, choices)
     else:

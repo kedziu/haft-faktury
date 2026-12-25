@@ -39,8 +39,8 @@
 {% elif path.startswith('/osobiste') %}
 <div class="chips cats">
   {{ chip('/osobiste/przeglad', 'Przegląd', path == '/osobiste/przeglad') }}
-  {{ chip('/osobiste?tab=zdrowie', 'Zdrowie', path == '/osobiste' and qtab in ('zdrowie', 'bio', 'treningi')) }}
-  {{ chip('/osobiste?tab=dokumenty', 'Dokumenty', path == '/osobiste' and qtab not in ('zdrowie', 'bio', 'treningi')) }}
+  {{ chip('/osobiste?tab=zdrowie', 'Zdrowie', path == '/osobiste' and qtab in ('zdrowie', 'bio', 'trening', 'treningi', 'wyniki')) }}
+  {{ chip('/osobiste?tab=dokumenty', 'Dokumenty', path == '/osobiste' and qtab not in ('zdrowie', 'bio', 'trening', 'treningi', 'wyniki')) }}
 </div>
 {% elif path.startswith('/dom') %}
 <div class="chips cats">

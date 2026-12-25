@@ -1,4 +1,4 @@
-"""Osobiste › Zdrowie › BIO i Treningi: sen, kroki i postęp w ćwiczeniach (tylko odczyt).
+"""Osobiste › Zdrowie › BIO i Wyniki: sen, kroki i postęp w ćwiczeniach (tylko odczyt).
 
 Port `src/Trening.gs` z aplikacji vault (google-vault); wspólny scenariusz `bio_treningi` w tests/fixtures/vault-mock pilnuje
 zgodności. Źródło: zakładki „BIO” (zegarek) i „Treningi” (siłownia) w vault-osobiste, jeden wiersz = jeden dzień.
@@ -16,6 +16,7 @@ from .osobiste import SHEET_ID, parse_date
 TAB_BIO, TAB_TRAIN = "BIO", "Treningi"
 WINDOW = 31          # tyle ostatnich dni pokazuje wykres BIO
 CUT_SLEEP_MIN = 240  # krótszy zapis snu = ucięty: nie wchodzi do średniej
+LOG_DAYS = 7         # tyle ostatnich treningów (dni) pokazują Wyniki
 PROG_DAYS = 56       # tyle dni przed ostatnim treningiem ćwiczenia sięga jego wykres
 OLD_DAYS = 30        # po tylu dniach bez treningu ćwiczenie jest zwinięte
 META = ("data", "zmęczenie", "komentarz", "uwagi")
@@ -174,11 +175,31 @@ def progress(rows: list[list], today: date) -> dict | None:
     return {"oldDays": OLD_DAYS, "groups": list(groups.values())} if groups else None
 
 
+def log(rows: list[list], today: date) -> list[dict]:
+    """Ostatnie treningi, od najnowszego: [{date, fatigue, comment, items: [{group, name, text}]}]; tu także rehabilitacja, bo to zapis dnia, nie postęp."""
+    head = [str(h).strip() for h in (rows[0] if rows else [])]
+    low = [h.lower() for h in head]
+    if "data" not in low:
+        return []
+    out = []
+    for r in rows[1:]:
+        day, items = parse_date(_at(r, low.index("data"))), []
+        for i, h in enumerate(head):
+            text = _at(r, i)
+            if h and text and h.lower() not in META:
+                group, sep, name = h.partition(":")
+                items.append({"group": group.strip(), "name": name.strip(), "text": text} if sep and group else {"group": "Inne", "name": h, "text": text})
+        if day and day <= today and items:
+            fatigue, comment = (_at(r, low.index(n)) if n in low else "" for n in ("zmęczenie", "komentarz"))
+            out.append({"date": day.isoformat(), "fatigue": fatigue, "comment": comment, "items": items})
+    return sorted(out, key=lambda x: x["date"], reverse=True)[:LOG_DAYS]
+
+
 def load(refresh: bool = False, today: date | None = None) -> dict | None:
-    """{today, days, training}; None = brak danych w obu zakładkach."""
+    """{today, days, training, log}; None = brak danych w obu zakładkach."""
     with google.fresh(refresh):
         b = google.sheet_values(SHEET_ID, f"{TAB_BIO}!A1:Z3000")
         t = google.sheet_values(SHEET_ID, f"{TAB_TRAIN}!A1:GZ3000")
     today = today or date.today()
-    res = {"today": today.isoformat(), "days": days(bio(b), today), "training": progress(t, today)}
-    return res if res["days"] or res["training"] else None
+    res = {"today": today.isoformat(), "days": days(bio(b), today), "training": progress(t, today), "log": log(t, today)}
+    return res if res["days"] or res["log"] else None

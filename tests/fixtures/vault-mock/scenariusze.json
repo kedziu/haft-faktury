@@ -1,6 +1,6 @@
 {
  "opis": "Scenariusze weryfikacyjne na atrapie vault.json: wejście i oczekiwany wynik, wspólne dla obu aplikacji. Klucze `as` / `kontener` = różnica zamierzona albo znany rozjazd (opisany w `rozjazdy`).",
- "wersja": 5,
+ "wersja": 6,
  "podatki_do_zaplaty": {
   "okresy": [
    {"okres": "2026-10", "termin": "2026-11-20", "termin_vat": "2026-11-25", "suma": 17831.98},
@@ -468,6 +468,7 @@
  },
  "wskazniki": {"panele": 2, "serie": 2, "flagi": 1, "opis_zaczyna_sie": "## Podsumowanie"},
  "bio_treningi": {
+   "ostatnie_treningi": [{"data": "2026-12-19", "zmeczenie": "7", "komentarz": "", "serie": {"Klatka: Wyciskanie płasko": "45×10/10/10, 50×6", "Brzuch: Plank": "55/50/45 s"}}, {"data": "2026-12-18", "zmeczenie": "6", "komentarz": "", "serie": {"Kardio: Bieżnia": "20 min", "Nogi: Przysiad": "75×10/10/8", "Plecy: Podciąganie": "+5×6/6, 8"}}, {"data": "2026-12-17", "zmeczenie": "5", "komentarz": "", "serie": {"Kardio: Bieżnia": "35 min", "Plecy: Wiosłowanie": "62,5×12/12/10", "Rehabilitacja: Zginanie nadgarstka": "5×15/15/15"}}, {"data": "2026-12-16", "zmeczenie": "4", "komentarz": "Kalistenika", "serie": {"Kardio: Bieżnia": "30 min", "Plecy: Podciąganie": "8/7/6", "Klatka: Pompki": "20/18/15"}}],
   "uwaga": "Zakładki BIO i Treningi w vault-osobiste, dziś niedziela 2026-12-20. 3.12 ucięty (< 4 h), 6.12 ucięty wg Uwag. Postęp: kg = największy ciężar dnia, rekord = [data, wynik, seria] ze wszystkich treningów, „+5×6” to masa ciała, rehabilitacja pominięta. tydzien = [ten, poprzedni], dla kardio minuty.",
   "fazy_snu": {"2026-12-01": [111, 88, 245], "2026-12-02": [103, 82, 229], "2026-12-03": [46, 37, 103], "2026-12-04": [108, 86, 238], "2026-12-05": [114, 91, 251], "2026-12-06": [75, 60, 165], "2026-12-07": [109, 87, 242], "2026-12-08": [105, 84, 231], "2026-12-09": [84, 67, 185], "2026-12-10": [96, 76, 212], "2026-12-11": [112, 90, 248], "2026-12-12": [117, 93, 258], "2026-12-13": [106, 85, 235], "2026-12-14": [93, 74, 205], "2026-12-15": [103, 82, 229], "2026-12-16": [111, 88, 245], "2026-12-17": [115, 92, 255], "2026-12-18": [99, 79, 218], "2026-12-19": [88, 70, 196], "2026-12-20": null},
   "kroki": {"2026-12-01": 5000, "2026-12-02": 5137, "2026-12-03": 5274, "2026-12-04": 5411, "2026-12-05": 5548, "2026-12-06": 5685, "2026-12-07": 5822, "2026-12-08": 5959, "2026-12-09": 6096, "2026-12-10": 6233, "2026-12-11": 6370, "2026-12-12": 6507, "2026-12-13": 6644, "2026-12-14": 6781, "2026-12-15": 6918, "2026-12-16": 7055, "2026-12-17": 7192, "2026-12-18": 7329, "2026-12-19": 7466, "2026-12-20": null},
