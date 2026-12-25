@@ -66,7 +66,7 @@ def _page(client, monkeypatch, gym, tab):
     return html
 
 
-@pytest.mark.parametrize("tab", ["bio", "treningi"])
+@pytest.mark.parametrize("tab", ["bio", "wyniki"])
 def test_own_tabs_show_charts(logged_in, monkeypatch, tab):
     today = date.today().isoformat()
     tabs = {"BIO": [["Data", "Sen razem", "HRV (ms)"], [today, "7:30", "80"]], "Treningi": [["Data", "Nogi: Przysiad"], [today, "50×10"]]}
@@ -80,7 +80,7 @@ def test_health_tab_has_only_medical_tests(logged_in, monkeypatch):
         raise AssertionError("Zdrowie nie czyta zakładek BIO i Treningi")
     html = _page(logged_in, monkeypatch, boom, "zdrowie")
     assert "Morfologia" in html and "gymBox" not in html
-    assert '?tab=bio"' in html and '?tab=treningi"' in html
+    assert '?tab=bio"' in html and '?tab=trening"' in html and '?tab=wyniki"' in html
     assert '<a class="chip on" href="/osobiste?tab=zdrowie">Zdrowie</a>' in html and '<a class="chip on" href="/osobiste?tab=zdrowie">Badania</a>' in html
 
 

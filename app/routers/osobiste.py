@@ -1,4 +1,4 @@
-"""Osobiste: Dokumenty, Zdrowie, BIO i Treningi z vault-osobiste (Google Sheets, tylko odczyt)."""
+"""Osobiste: Dokumenty i Zdrowie (Badania, BIO, Trening, Wyniki) z vault-osobiste (Google Sheets)."""
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, Request
@@ -14,6 +14,8 @@ router = APIRouter(prefix="/osobiste", dependencies=[Depends(require_user)])
 
 @router.get("")
 def index(request: Request, tab: str = "dokumenty", area: str = "", q: str = "", refresh: int = 0):
+    if tab == "treningi":   # adres sprzed podziału na Trening i Wyniki
+        tab = "trening"
     ctx = {"tab": tab, "area": area, "q": q, "error": None, "docs": [], "items": [], "areas": [], "gym": None, "watch": None,
            "flashes": pop_flash(request)}
     try:
@@ -22,7 +24,9 @@ def index(request: Request, tab: str = "dokumenty", area: str = "", q: str = "",
             if q:
                 items = [h for h in items if q.lower() in f"{h.title} {h.category}".lower()]
             ctx["items"] = items
-        elif tab in ("bio", "treningi"):
+        elif tab == "trening":
+            pass   # plany pobiera strona (plan.js), więc trwający trening działa też bez arkusza
+        elif tab in ("bio", "wyniki"):
             ctx["watch"] = health_sync.status()
             try:
                 ctx["gym"] = trening.load(bool(refresh))

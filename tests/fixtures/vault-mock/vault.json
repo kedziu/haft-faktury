@@ -1,6 +1,6 @@
 {
  "opis": "Wspólna atrapa vault dla testów weryfikacyjnych obu aplikacji (google-vault: tests/verify.test.js, haft-faktury: tests/test_verify.py). Plik identyczny w obu repo — zmieniaj w obu naraz. Dane zmyślone.",
- "wersja": 5,
+ "wersja": 6,
  "today": "2026-12-20",
  "cell_format": "komórka: tekst | liczba | {date: RRRR-MM-DD} | {time: GG:MM} | {f: formuła, v: wartość, d: tekst wyświetlany} | {v, d}",
  "spreadsheets": {

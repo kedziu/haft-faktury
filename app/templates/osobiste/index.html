@@ -4,21 +4,25 @@
 {% block content %}
 {# podsekcje Zdrowia, w jednym rzędzie z przyciskami, na telefonie trzecia belka pod sekcjami: te same co SUB_TABS w aplikacji Apps Script #}
 {% set keys = (items | map(attribute='category') if tab == 'zdrowie' else docs | map(attribute='area')) | select | unique | sort %}
-<div class="toolbar">{% if tab in ('zdrowie', 'bio', 'treningi') %}<div class="chips subs">{% for k, label in [('zdrowie', 'Badania'), ('bio', 'BIO'), ('treningi', 'Treningi')] %}{{ chip('/osobiste?tab=' ~ k, label, tab == k) }}{% endfor %}</div>{% endif %}
+<div class="toolbar">{% if tab in ('zdrowie', 'bio', 'trening', 'wyniki') %}<div class="chips subs">{% for k, label in [('zdrowie', 'Badania'), ('bio', 'BIO'), ('trening', 'Trening'), ('wyniki', 'Wyniki')] %}{{ chip('/osobiste?tab=' ~ k, label, tab == k) }}{% endfor %}</div>{% endif %}
   {% if tab in ('zdrowie', 'dokumenty') %}{% if keys %}<div class="chips">{{ chipf(keys) }}</div>{% endif %}{{ search('#rows', 'Szukaj w ' ~ ('Badaniach' if tab == 'zdrowie' else 'Dokumentach') ~ '…') }}{% else %}<span class="sp"></span>{% endif %}
-  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{{ sheet_link("osobiste:" ~ tab) }}{% if tab in ('zdrowie', 'dokumenty') %}<a class="btn primary" href="/dodaj?tab={{ 'Zdrowie' if tab == 'zdrowie' else 'Dokumenty' }}">+ Dodaj</a>{% endif %}</div>
+  {{ refresh('?tab=' ~ tab ~ '&refresh=1') }}{% if tab != 'trening' %}{{ sheet_link("osobiste:" ~ tab) }}{% endif %}{% if tab in ('zdrowie', 'dokumenty') %}<a class="btn primary" href="/dodaj?tab={{ 'Zdrowie' if tab == 'zdrowie' else 'Dokumenty' }}">+ Dodaj</a>{% endif %}</div>
 {% if error %}<div class="flash bad">Nie udało się odczytać z Google: {{ error }}</div>{% endif %}
 
-{% if tab in ('bio', 'treningi') %}
+{% if tab == 'trening' %}
+<link rel="stylesheet" href="/static/zdrowie.css?v={{ static_v }}">
+<div id="planBox" data-view="trening"></div>
+<script src="/static/plan.js?v={{ static_v }}"></script>
+{% elif tab in ('bio', 'wyniki') %}
 {% if watch and watch.error %}<div class="flash bad">Dopisywanie danych z zegarka nie powiodło się ({{ watch.when }}): {{ watch.error }}</div>{% endif %}
 {% if watch %}{% for w in watch.warnings %}<div class="flash bad">Dane z zegarka: {{ w }}</div>{% endfor %}{% endif %}
 {% if not error %}
 <link rel="stylesheet" href="/static/zdrowie.css?v={{ static_v }}">
-{% if tab == 'treningi' %}<div id="planBox"></div>{% endif %}
+<div id="planBox"></div>
 <div id="gymBox" data-view="{{ tab }}"></div>
 <script type="application/json" id="gymData">{{ gym | tojson }}</script>
 <script src="/static/zdrowie.js?v={{ static_v }}"></script>
-{% if tab == 'treningi' %}<script src="/static/plan.js?v={{ static_v }}"></script>{% endif %}
+<script src="/static/plan.js?v={{ static_v }}"></script>
 {% endif %}
 {% elif tab == 'zdrowie' %}
 <section class="card"><div class="tablewrap"><table class="list">
@@ -38,6 +42,6 @@
   {% else %}<tr><td colspan="5" class="empty">Brak dokumentów.</td></tr>{% endfor %}</tbody>
 </table></div></section>
 {% endif %}
-<p class="foot">{% if tab == 'treningi' %}Historia z arkusza vault-osobiste, dopisuje ją „Zapisz w historii” na końcu treningu.{% else %}Tylko odczyt, z arkusza vault-osobiste.{% endif %} „↻ Odśwież” czyta dane od razu, bez tego mogą być sprzed chwili.{% if watch and watch.ok %} Dane z zegarka sprawdzone {{ watch.when }}.{% endif %}{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
+<p class="foot">{% if tab == 'trening' %}Plan ze skrzynki vault. „Zapisz w historii” dopisuje wykonane serie do arkusza vault-osobiste, zobaczysz je w Wynikach.{% else %}Tylko odczyt, z arkusza vault-osobiste.{% endif %}{% if tab != 'trening' %} „↻ Odśwież” czyta dane od razu, bez tego mogą być sprzed chwili.{% endif %}{% if watch and watch.ok %} Dane z zegarka sprawdzone {{ watch.when }}.{% endif %}{% if tab == 'dokumenty' %} „Pozostało” liczy aplikacja z daty „Ważne do”.{% endif %}</p>
 <script src="/static/chipfilter.js"></script>
 {% endblock %}

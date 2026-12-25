@@ -1,9 +1,9 @@
-/* Osobiste › Zdrowie › Treningi: plan treningu z minutnikiem. Dane i zapis: app/services/plan_treningu.py (POST /osobiste/plan/…).
+/* Osobiste › Zdrowie › Trening: plan treningu z minutnikiem. Dane i zapis: app/services/plan_treningu.py (POST /osobiste/plan/…).
    Blok <plan> kopiujemy z aplikacji vault bez zmian; niżej tylko to, czego tam używa z otoczenia. */
 (() => {
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const gymDay = iso => (+iso.slice(8)) + '.' + iso.slice(5, 7);
-const HOME = '/osobiste?tab=treningi';
+const HOME = '/osobiste?tab=trening';
 const api = async (fn, ...args) => {
   let r; try { r = await fetch('/osobiste/plan/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); } catch (e) { throw new Error('Brak połączenia z serwerem.'); }
   if (r.redirected) { if (confirm('Sesja wygasła. Przejść do logowania? Trening zostanie w przeglądarce.')) location.href = '/login?next=' + encodeURIComponent(HOME); throw new Error('Sesja wygasła, zaloguj się ponownie.'); }
@@ -74,19 +74,26 @@ function plnNext(from) {   // pierwsza niezrobiona seria: najpierw w tym ćwicze
   return '';
 }
 
-/** box = miejsce na plan, rest = reszta widoku (ukryta w czasie treningu), done() = odśwież widok po zapisie. */
-async function plnMount(box, rest, done) {
-  const show = () => { rest.hidden = !!plnS; plnAwake(!!plnS); plnTimer(); if (plnS) plnTrain(box, show, done); else plnList(box, show, done); };
-  document.onvisibilitychange = () => { if (!document.hidden && plnS) { plnAwake(true); plnTimer(); } };
+const plnWatch = () => { plnAwake(!!plnS); plnTimer(); document.onvisibilitychange = () => { if (!document.hidden && plnS) { plnAwake(true); plnTimer(); } }; };
+const plnTop = () => { let m = ''; try { m = sessionStorage.getItem(PLN_MSG) || ''; sessionStorage.removeItem(PLN_MSG); } catch (e) { } return m ? `<div class="pln-ok" role="status">${esc(m)}</div>` : ''; };   // komunikat po zapisie, raz
+/** Zakładka Trening: box = miejsce na plan, done() = przejście do Wyników po zapisie. */
+function plnMount(box, done) {
+  const show = () => { plnWatch(); if (plnS) plnTrain(box, show, done); else plnList(box, show); };
   show();
 }
-async function plnList(box, show, done) {
-  let msg = ''; try { msg = sessionStorage.getItem(PLN_MSG) || ''; sessionStorage.removeItem(PLN_MSG); } catch (e) { }
-  const top = msg ? `<div class="pln-ok" role="status">${esc(msg)}</div>` : '';
-  box.innerHTML = top;
+/** BIO i Wyniki: komunikat po zapisie i powrót do trwającego treningu; minutnik odlicza dalej. */
+function plnBand(box, open) {
+  box.innerHTML = plnTop() + (plnS ? `<div class="pln-band"><span>Trwa trening: <b>${esc(plnS.title)}</b>, ${plnDone()} z ${plnDone() + plnLeft()} serii</span><button type="button" class="btn primary">Wróć do treningu</button></div>` : '');
+  if (!plnS) return;
+  plnWatch(); box.querySelector('button').onclick = open;
+}
+async function plnList(box, show) {
+  const top = plnTop();
+  box.innerHTML = top + '<p class="muted">Sprawdzam plany…</p>';
   let d; try { d = await api('planyApi'); } catch (e) { if (!plnS && box.isConnected) box.innerHTML = top + `<div class="pln-err">Nie udało się sprawdzić planów treningu: ${esc(e.message || e)}</div>`; return; }
   if (plnS || !box.isConnected) return;
   const when = p => p.date === d.today ? 'na dziś' : 'na ' + gymDay(p.date);
+  if (!d.plans.length) { box.innerHTML = top + '<section class="card pln"><div class="pln-b"><p><b>Nie ma planu treningu</b></p><p class="muted">Pojawi się tutaj, gdy trener zapisze go w skrzynce vault. Potem kliknij „↻ Odśwież”.</p></div></section>'; return; }
   box.innerHTML = top + d.plans.map((p, i) => `<section class="card pln"><header class="card-h"><h2>${esc(p.title)}</h2><span class="muted">plan ${p.date ? when(p) : ''}</span></header><div class="pln-b">
     ${p.errors.map(e => `<div class="pln-err">${esc(e)}</div>`).join('')}${p.note ? `<p>${esc(p.note)}</p>` : ''}
     ${p.exercises.map(e => `<div class="pln-l"><span>${esc(plnShort(e.name))}</span><span class="muted">${esc(plnGoal(e))}</span></div>`).join('')}
@@ -186,5 +193,7 @@ function plnFinish(box, show, done) {
 }
 // </plan>
 
-plnMount(document.getElementById('planBox'), document.getElementById('gymBox'), () => { location.href = HOME; });
+const box = document.getElementById('planBox');
+if (box.dataset.view === 'trening') plnMount(box, () => { location.href = '/osobiste?tab=wyniki'; });
+else plnBand(box, () => { location.href = HOME; });
 })();

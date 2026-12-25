@@ -1,4 +1,4 @@
-"""Osobiste › Zdrowie › Treningi: plan treningu z poczekalni, wykonywany w aplikacji (minutnik i odhaczanie serii: app/static/plan.js).
+"""Osobiste › Zdrowie › Trening: plan treningu z poczekalni, wykonywany w aplikacji (minutnik i odhaczanie serii: app/static/plan.js).
 
 Port `src/Plan.gs` z aplikacji vault (google-vault); wspólny scenariusz `plan_treningu` w tests/fixtures/vault-mock.
 Trener (czat) wgrywa do 00-inbox JSON typu `plan-treningu`, jeden plik = jeden trening. Plan nic nie zapisuje, więc nie wymaga zatwierdzania.

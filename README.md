@@ -29,10 +29,10 @@ FastAPI + SQLite + szablony HTML, PDF przez WeasyPrint. Model danych przygotowan
   (kolumny po nagłówkach w wierszu „Column 1”, „time” i „total Time” formułami). Listy z `Settings` (B4:H), wartości domyślne
   (SE, Day, dowódca; SP-AOX → Acro), duplikat = data + rejestracja + start. Weryfikacja odczytem, przy błędzie wpisane komórki
   są czyszczone. Lot z poczekalni: „Uzupełnij i zatwierdź →” na karcie otwiera ten formularz z wartościami od agenta.
-- **Osobiste › Zdrowie: BIO i Treningi** (podsekcje obok Badań) (`/osobiste?tab=bio`, `/osobiste?tab=treningi`, `app/services/trening.py` — port `src/Trening.gs`, rysuje `app/static/zdrowie.js`):
-  BIO = sen z fazami i liczbą wybudzeń, kroki, aktywne kalorie, czas treningów i masa ciała, Treningi = lista ćwiczeń według partii z postępem i wykresem wybranego ćwiczenia; dane z zakładek BIO i Treningi
+- **Osobiste › Zdrowie: BIO i Wyniki** (podsekcje obok Badań i Treningu) (`/osobiste?tab=bio`, `/osobiste?tab=wyniki`, `app/services/trening.py` — port `src/Trening.gs`, rysuje `app/static/zdrowie.js`):
+  BIO = sen z fazami i liczbą wybudzeń, kroki, aktywne kalorie, czas treningów i masa ciała, Wyniki = ostatnie treningi dzień po dniu i lista ćwiczeń według partii z postępem i wykresem wybranego ćwiczenia; dane z zakładek BIO i Treningi
   w vault-osobiste (tylko odczyt). Zmiana liczenia albo wyglądu = w obu repo naraz (scenariusz `bio_treningi` w atrapie).
-- **Plan treningu z minutnikiem** (Osobiste › Zdrowie › Treningi, `app/services/plan_treningu.py` — port `src/Plan.gs`, widok `app/static/plan.js`):
+- **Plan treningu z minutnikiem** (Osobiste › Zdrowie › Trening, `/osobiste?tab=trening`, `app/services/plan_treningu.py` — port `src/Plan.gs`, widok `app/static/plan.js`):
   trener wgrywa do `00-inbox` JSON typu `plan-treningu` (instrukcja: google-vault `docs/grok-poczekalnia.md` 3.16), strona pokazuje plan, odhacza serie
   i odlicza przerwy, a „Zapisz w historii” dopisuje wykonane serie do zakładki Treningi (`trening_write`, `live=True`) i przenosi plan do `przetworzone`.
   Trwający trening jest w localStorage przeglądarki (przetrwa brak zasięgu). Blok `<plan>` jest ten sam co w `Index.html`; scenariusz `plan_treningu` w atrapie.
