@@ -270,6 +270,8 @@ a.tvl { color: inherit; text-decoration: none; } a.tvl:hover { color: var(--acce
   main { padding-top: 16px; } .bar { gap: 8px; } nav a { padding: 7px 8px; } .ext form { display: none; }
   .chips.cats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; } .chips.cats > * { flex: none; }
   .addtabs .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; } .addtabs .chips > .muted { flex-basis: 4.2rem; }
+  .toolbar .chips.subs { flex: 0 0 calc(100% + 32px); margin: -16px -16px 6px; padding: 6px 16px; gap: 3px; background: var(--panel); border-bottom: 1px solid var(--line); }  /* podsekcje jako trzecia belka pod sekcjami */
+  .subs .chip { border-color: transparent; border-radius: 6px; padding: 5px 11px; background: none; } .subs .chip.on { background: var(--accent-soft); }
   .toolbar .sp { display: none; } .toolbar .search { flex-basis: 100%; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi { padding: 12px 14px; } .kpi b { font-size: 17px; }
   th, td { padding-left: 10px; padding-right: 10px; }
