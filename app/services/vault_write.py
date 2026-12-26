@@ -66,7 +66,6 @@ class Tab:
     file_name: Callable         # (v, ext, i, n) -> nazwa pliku
     dup_key: Callable
     renew_key: Callable | None = None
-    root: Callable | None = None   # v -> (obszar, id folderu), gdy folder zależy od wartości, a nie od arkusza
 
     @property
     def sheet_fields(self) -> list:
@@ -182,14 +181,10 @@ def _year(x) -> str:
     return str(x or "")[:4]
 
 
-def _doc_folder(v: dict) -> tuple[str, str, list[str]]:
-    """Folder dokumentu wg obszaru (jak docFolder_): (obszar, id folderu obszaru, podfoldery)."""
+def _doc_folder(v: dict) -> list[str]:
+    """Folder dokumentu wg obszaru (jak docFolder_): dokumenty/{osobiste|firma|samolot}; brak albo inny → osobiste."""
     o = norm(v.get("obszar"))
-    if o == "firma":
-        return "firma", FIRMA[1], ["certyfikaty"]
-    if o == "samolot":
-        return "samolot", SAMOLOT[1], ["uprawnienia"]
-    return "osobiste", OSOBISTE[1], ["dokumenty"]
+    return ["dokumenty", o if o in ("firma", "samolot") else "osobiste"]
 
 
 # ─────────────────────────── zakładki (jak TABS w Code.gs) ───────────────────────────
@@ -202,9 +197,8 @@ TABS: dict[str, Tab] = {t.name: t for t in [
         F("pozostalo", "Pozostało (dni)", ("pozostało",), "formula", formula=_days_formula(False)),
         F("plik", "Plik", ("plik",), "file"),
         F("dataPliku", "Data dokumentu (do nazwy pliku)", type="date", form_only=True, default_today=True),
-    ], lambda v: _doc_folder(v)[2], lambda v, ext, i, n: f"{v.get('dataPliku') or _today()}_{slug(v['nazwa'])}{ext}",
-        lambda v: f"{norm(v.get('nazwa'))}|{v.get('wazneDo') or ''}", lambda v: doc_name_key(v.get("nazwa")),
-        root=lambda v: _doc_folder(v)[:2]),
+    ], _doc_folder, lambda v, ext, i, n: f"{v.get('dataPliku') or _today()}_{slug(v['nazwa'])}{ext}",
+        lambda v: f"{norm(v.get('nazwa'))}|{v.get('wazneDo') or ''}", lambda v: doc_name_key(v.get("nazwa"))),
     Tab("Zdrowie", "🩺", "Osobiste", OSOBISTE, ("data",), "asc", lambda v: v.get("data") or "", [
         F("data", "Data", ("data",), "date", required=True),
         F("kategoria", "Kategoria", ("kategoria",), "select", required=True, options=("badania-lab", "obrazowe", "inne")),
@@ -488,7 +482,6 @@ def plan(name: str, values: dict, files: list[dict] | None = None, fresh: bool =
     if name == "Dokumenty" and action == "update" and not v.get("obszar"):   # odnowienie bez obszaru: obszar (i folder) z wiersza
         fv = {**v, "obszar": next((r["v"].get("obszar") for r in tbl.rows if r["row"] == row), "")}
     folder = [] if errors else t.folder(fv)
-    area, root = t.root(fv) if t.root else (t.area.lower(), t.sheet[1])
     names = [] if errors or skip_files else [
         sanitize_file_name(t.file_name(v, "." + ext_of(f.get("name"), f.get("mime") or ""), i, len(files))) for i, f in enumerate(files)]
     neighbours = []
@@ -500,8 +493,8 @@ def plan(name: str, values: dict, files: list[dict] | None = None, fresh: bool =
     preview = ["(formuła)" if f.type == "formula" else (f"{n_up} pliki" if n_up > 1 else "PDF" if n_up else "") if f.type == "file"
                else "" if f.type == "proof" else ("" if v.get(f.key) in ("", None) else _show(v[f.key])) for f in order]
     return {"tab": name, "action": action, "row": row, "values": v, "fill": fill, "skip_files": skip_files,
-            "errors": errors, "warnings": warnings, "folder": "/".join([area] + folder) if folder else "",
-            "folder_root": root, "folder_parts": folder, "file_names": names, "columns": tbl.columns, "preview": preview, "neighbours": neighbours}
+            "errors": errors, "warnings": warnings, "folder": "/".join([t.area.lower()] + folder) if folder else "",
+            "folder_parts": folder, "file_names": names, "columns": tbl.columns, "preview": preview, "neighbours": neighbours}
 
 
 def _show(x) -> str:
@@ -591,7 +584,7 @@ def commit(name: str, values: dict, files: list[dict] | None = None) -> dict:
             up = [] if p["skip_files"] else files
             links, folder = [], ""
             if up:
-                folder = _folder_id(p["folder_root"], p["folder_parts"])
+                folder = _folder_id(t.sheet[1], p["folder_parts"])
                 for i, (f, fname) in enumerate(zip(up, p["file_names"])):
                     d = google.drive_upload(fname, f["data"], f.get("mime") or "application/octet-stream", folder)
                     created.append(d["id"])
